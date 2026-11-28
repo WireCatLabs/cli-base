@@ -179,13 +179,13 @@ describe("audit rules", () => {
   it("holds wa to the shared roots of the other CLIs in the shipped groups", () => {
     const found = cross(
       [
-        inputOf(tool("memo", notes("list notes", [["--limit <n>", "how many"]]))),
+        inputOf(tool("wcat", notes("list notes", [["--limit <n>", "how many"]]))),
         inputOf(tool("wa", notes("list notes"))),
       ],
       "same-path-contract",
       { groups: PARITY_GROUPS },
     )
-    expect(found).toEqual(["memo+wa notes list --limit: memo: <n>, wa: absent"])
+    expect(found).toEqual(["wa+wcat notes list --limit: wa: absent, wcat: <n>"])
   })
 
   it("reports a path one member of a whole-tree group lacks, and not one outside a group's roots or members", () => {
@@ -821,9 +821,9 @@ describe("audit --family", () => {
       ["linear", "@wirecat/linear-cli"],
       ["mail", "@wirecat/mail-cli"],
       ["max", "@wirecat/max-cli"],
-      ["memo", "@wirecat/cli-memo"],
       ["tg", "@wirecat/tg-cli"],
       ["wa", "@wirecat/whatsapp-cli"],
+      ["wcat", "@wirecat/wirecat"],
       ["wordpress", "@wirecat/wordpress-cli"],
       ["ydisk", "@wirecat/yandex-disk-cli"],
       ["zm", "@wirecat/zoom-cli"],
@@ -839,7 +839,10 @@ describe("audit --family", () => {
       status,
       signal: null,
     })
-    const packages = new Map([["tg", "@wirecat/tg-cli"]])
+    const packages = new Map([
+      ["tg", "@wirecat/tg-cli"],
+      ["wcat", "@wirecat/wirecat"],
+    ])
     const dropped = [answer(1, "npm error code ECONNRESET\nnpm error network read ECONNRESET"), answer(0, "")]
     const tries: string[][] = []
     const family = installFamily(
@@ -852,6 +855,7 @@ describe("audit --family", () => {
     )
     family.close()
     expect(tries).toHaveLength(2)
+    expect([...family.bins.values()].map((bin) => bin.split(/[\\/]/).pop())).toEqual(["tg", "wcat-wirecat"])
 
     let missing = 0
     expect(() =>

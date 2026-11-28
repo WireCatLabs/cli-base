@@ -1,17 +1,17 @@
 [
-  "drive+max+memo+tg --kind",
-  "drive+max+memo+tg --provider",
-  "drive+max+memo+tg+wa --kind",
-  "drive+max+memo+tg+wa --provider",
-  "drive+max+memo+tg+wa+zm --limit",
-  "drive+max+memo+tg+wa+zm --type",
-  "drive+max+memo+tg+zm --limit",
-  "drive+max+memo+tg+zm --type",
+  "drive+max+tg+wa+wcat --kind",
+  "drive+max+tg+wa+wcat --provider",
+  "drive+max+tg+wa+wcat+zm --limit",
+  "drive+max+tg+wa+wcat+zm --type",
   "drive+max+tg+wa+zm --model",
+  "drive+max+tg+wcat --kind",
+  "drive+max+tg+wcat --provider",
+  "drive+max+tg+wcat+zm --limit",
+  "drive+max+tg+wcat+zm --type",
   "drive+max+tg+zm --model",
-  "max+memo+tg+wa+zm --source",
   "max+tg --add",
   "max+tg+wa --add",
+  "max+tg+wa+wcat+zm --source",
   "max+tg+zm --topic",
-  "memo+zm --project"
+  "wcat+zm --project"
 ]

@@ -100,7 +100,9 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
   it("hands wcat's own commands, with every word, to wcat-wirecat, before any wcat-<word>", async () => {
     tool(other, "wcat-people", "exit 9")
     expect(await wcat(["people", "list"])).toBe(6)
-    expect(err).toContain("✗ wcat people is a command of wcat-wirecat, which is not on PATH")
+    expect(err).toContain(
+      "✗ wcat people is a command of wcat-wirecat, which is not on PATH; install it: npm install -g @wirecat/wirecat",
+    )
     err = ""
     expect(await wcat(["doctor"])).toBe(2)
     expect(err).toContain("wcat doctor is reserved for a later version of wcat")
@@ -120,6 +122,13 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     expect(await wcat(["beta"])).toBe(3)
     expect(await wcat(["mail"])).toBe(6)
     expect(err).toContain("no wcat-mail on PATH")
+
+    tool(other, "wcat-wirecat", describing("wirecat"))
+    out = ""
+    expect(await wcat([])).toBe(0)
+    expect(out).not.toMatch(/^ {2}wirecat/m)
+    expect(out).toMatch(/^ {2}files +npm install -g @wirecat\/files-cli$/m)
+    expect(out).not.toMatch(/memo/)
   })
 
   it("lists, adds and removes shortcuts, and refuses another action", async () => {

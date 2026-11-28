@@ -90,13 +90,15 @@ const column = (rows: readonly (readonly string[])[]) => {
 }
 
 const USAGE = [
+  "wcat <command> [arguments]              wcat's own commands, from @wirecat/wirecat: wcat search --help",
   "wcat <tool> [arguments]                 run a tool: wcat tg --help",
   "wcat shortcuts [add|remove] [tool...]   short names, such as tg, for installed tools",
   "wcat --json                             the list below as JSON",
 ]
 
 const listText = (tools: readonly ListedTool[]): string => {
-  const installed = tools.filter((tool) => tool.installed)
+  // wcat-wirecat's commands are wcat's top level, not a tool's.
+  const installed = tools.filter((tool) => tool.installed && tool.name !== WIRECAT_TOOL)
   const missing = tools.filter((tool) => !tool.installed)
   return [
     "wcat runs WireCat tools, and any other wcat-<name> program on PATH.",
