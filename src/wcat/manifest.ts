@@ -151,13 +151,58 @@ const desktopSignInSchema = v.strictObject({
   setupFrom: v.optional(v.literal("0.0.0")),
 })
 
+/** The account lists Desktop has words for (wirecat-desktop `ACCOUNT_REMOVES`, `ACCOUNT_KEEPS`). */
+export const ACCOUNT_REMOVES = ["signIn", "serverSession", "deviceKeys", "linkedDevice"] as const
+export const ACCOUNT_KEEPS = [
+  "appKeys",
+  "settings",
+  "folders",
+  "data",
+  "mail",
+  "listed",
+  "googleAccess",
+  "providerAccess",
+] as const
+
+const searchFieldSchema = v.strictObject({
+  name: v.pipe(v.string(), v.regex(/^[a-z][a-z_]*$/, "a lower-case field name")),
+  group: v.picklist(["who", "where", "when", "what", "files"]),
+  /** A query the person may pick, shown as typed: `from:"Ana Ruiz"`. */
+  example: line(80),
+  top: v.boolean(),
+  /** The `values` entry that lists this field's values, or a fixed list. */
+  values: v.nullable(v.union([v.string(), v.array(line(40))])),
+})
+
+const searchSchema = v.strictObject({
+  args: words,
+  shape: v.picklist(["items", "item.hits"]),
+  what: v.picklist(["messages", "meetings", "documents", "notes", "mail"]),
+  fields: v.array(searchFieldSchema),
+  values: v.record(v.string(), v.strictObject({ args: words, key: v.string() })),
+  context: v.optional(v.strictObject({ args: words })),
+})
+
+const settingsSchema = v.strictObject({
+  show: words,
+  set: words,
+  unset: v.nullable(words),
+  shape: v.picklist(["rows", "flat", "profiles"]),
+  perProfile: v.boolean(),
+  defaults: v.boolean(),
+  jsonValues: v.boolean(),
+  keys: v.nullable(v.record(v.string(), line(80))),
+  readOnly: v.array(v.string()),
+  choices: v.optional(v.record(v.string(), v.array(plainWord))),
+})
+
 /** Exactly the keys of a Desktop catalog entry that the tool itself knows; `null` when unused. */
 const desktopSchema = v.strictObject({
   tagline: line(55),
   profiles: v.nullable(v.strictObject({ args: words, shape: v.literal("items") })),
   doctor: words,
   runs: v.nullable(v.strictObject({ list: words, show: words })),
-  search: v.null(),
+  search: v.nullable(searchSchema),
   setup: v.nullable(words),
   signIn: v.nullable(desktopSignInSchema),
   skill: v.nullable(v.strictObject({ status: words, install: words, show: words })),
@@ -188,7 +233,7 @@ const desktopSchema = v.strictObject({
       schedule: v.optional(scheduleSchema),
     }),
   ),
-  storeInfo: v.null(),
+  storeInfo: v.nullable(words),
   storeTables: v.null(),
   storeTableSizes: v.null(),
   storeCheck: v.null(),
@@ -200,7 +245,7 @@ const desktopSchema = v.strictObject({
     app: v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "a folder name")),
     env: v.pipe(v.string(), v.regex(/^[A-Z][A-Z0-9_]*$/, "an upper-case environment prefix")),
   }),
-  settings: v.null(),
+  settings: v.nullable(settingsSchema),
   /**
    * Removing one account: `session end` signs it out, cli-core's `account remove` forgets it. `removes` and `keeps`
    * say what the sign-out alone takes and leaves. Left out when the CLI has neither, like `meetings`.
@@ -217,8 +262,8 @@ const desktopSchema = v.strictObject({
           confirm: plainWord,
         }),
       ),
-      removes: v.array(v.literal("signIn")),
-      keeps: v.array(v.picklist(["settings", "data", "listed"])),
+      removes: v.array(v.picklist(ACCOUNT_REMOVES)),
+      keeps: v.array(v.picklist(ACCOUNT_KEEPS)),
     }),
   ),
   /**
@@ -346,6 +391,35 @@ export interface ManifestIdentity extends WcatTool {
    * intervals it offers, and the command when it differs from the sync's own (`args`, without the profile).
    */
   syncSchedule?: { every: string; choices: readonly string[]; args?: readonly string[] }
+  /** What a sign-out alone removes and keeps, when it is more than the sign-in: tg's `serverSession`, `appKeys`. */
+  accountRemoves?: readonly (typeof ACCOUNT_REMOVES)[number][]
+  accountKeeps?: readonly (typeof ACCOUNT_KEEPS)[number][]
+  /**
+   * The search Desktop runs: the command and its flags without the profile (`["search", "messages", "--offline"]`),
+   * what it finds, the answer's shape and the fields the person can filter by. Desktop adds the paging and the query.
+   */
+  search?: {
+    command: readonly string[]
+    shape: "items" | "item.hits"
+    what: "messages" | "meetings" | "documents" | "notes" | "mail"
+    fields: readonly v.InferOutput<typeof searchFieldSchema>[]
+    values?: Record<string, { args: readonly string[]; key: string }>
+    context?: { args: readonly string[] }
+  }
+  /**
+   * Desktop's settings page over `config show`, `set` and `unset`: how `config show` answers, and which keys it
+   * shows read-only or with choices.
+   */
+  settings?: {
+    shape: "rows" | "flat" | "profiles"
+    defaults: boolean
+    jsonValues: boolean
+    keys?: Record<string, string>
+    readOnly?: readonly string[]
+    choices?: Record<string, readonly string[]>
+  }
+  /** Desktop shows the store's size and state with `store info`. */
+  storeInfo?: true
   /** A bot of the service's own Bot API beside the account, over `bot auth set`, `bot list` and `bot auth remove`. */
   bot?: {
     token: "telegram" | "opaque"
@@ -540,8 +614,8 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
           accountRemove: {
             signOut,
             remove,
-            removes: signOut ? ["signIn"] : [],
-            keeps: signOut ? ["settings", "data", "listed"] : [],
+            removes: signOut ? [...(identity.accountRemoves ?? ["signIn"])] : [],
+            keeps: signOut ? [...(identity.accountKeeps ?? ["settings", "data", "listed"])] : [],
           },
         }
       : {}
@@ -604,6 +678,57 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
         : {}),
     }
   }
+
+  const declared = identity.search
+  if (declared && commandAt(declared.command) === undefined)
+    throw new ManifestError([`search: \`${declared.command.join(" ")}\` names no command of this CLI`])
+  const search = declared
+    ? {
+        args: [
+          ...profile,
+          ...declared.command,
+          "--limit",
+          "{limit}",
+          "--page",
+          "{page}",
+          "--no-record",
+          "--json",
+        ].concat(["--", "{query}"]),
+        shape: declared.shape,
+        what: declared.what,
+        fields: declared.fields.map((field) => ({ ...field })),
+        values: Object.fromEntries(
+          Object.entries(declared.values ?? {}).map(([key, value]) => [key, { args: [...value.args], key: value.key }]),
+        ),
+        ...(declared.context ? { context: { args: [...declared.context.args] } } : {}),
+      }
+    : null
+
+  if (identity.settings) needs("settings", ["config show", "config set"], "Desktop's settings page runs them")
+  const settings = identity.settings
+    ? {
+        // `profiles` is one answer for every profile, so it is asked without one.
+        show: [...(identity.settings.shape === "profiles" ? [] : profile), "config", "show", "--no-record", "--json"],
+        set: [...profile, "config", "set", "--json"],
+        unset: has("config unset") ? [...profile, "config", "unset", "--json"] : null,
+        shape: identity.settings.shape,
+        perProfile: profiles !== null,
+        defaults: identity.settings.defaults,
+        jsonValues: identity.settings.jsonValues,
+        keys: identity.settings.keys ? { ...identity.settings.keys } : null,
+        readOnly: [...(identity.settings.readOnly ?? [])],
+        ...(identity.settings.choices
+          ? {
+              choices: Object.fromEntries(
+                Object.entries(identity.settings.choices).map(([key, list]) => [key, [...list]]),
+              ),
+            }
+          : {}),
+      }
+    : null
+
+  if (identity.storeInfo) needs("storeInfo", ["store info"], "Desktop runs it")
+  const storeInfo = identity.storeInfo ? ["store", "info", "--no-record", "--json"] : null
 
   if (identity.bot) {
     needs("bot", ["bot auth set", "bot auth remove", "bot list"], "Desktop runs them")
@@ -716,7 +841,7 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
             show: ["runs", "show", "{run}", "--no-record", "--json"],
           }
         : null,
-      search: null,
+      search,
       setup: setupPath ? [...profile, ...setupPath.split(" ")] : null,
       signIn: identity.signIn
         ? {
@@ -738,7 +863,7 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
       mcpServer,
       tasks: null,
       sync,
-      storeInfo: null,
+      storeInfo,
       storeTables: null,
       storeTableSizes: null,
       storeCheck: null,
@@ -747,7 +872,7 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
       storeResetPreview: null,
       storeReset: null,
       storage: { app: identity.appName, env: identity.envPrefix },
-      settings: null,
+      settings,
       ...accountRemove,
       ...meetings,
       ...desktopOnly,

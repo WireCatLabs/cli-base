@@ -249,7 +249,62 @@ describe("buildManifest", () => {
     expect(() => build({ signIn: { ...signIn, guide: "http://acme.example" } as never }, commands)).toThrow("https")
   })
 
-  it("writes the bot, background server and inbox only when declared", () => {
+  it("writes search, settings and store info from what the identity declares", () => {
+    const tree = program()
+    tree.addCommand(
+      new Command("config")
+        .addCommand(new Command("show").action(() => {}))
+        .addCommand(new Command("set").action(() => {})),
+    )
+    tree.addCommand(new Command("search").action(() => {}))
+    tree.addCommand(new Command("store").addCommand(new Command("info").action(() => {})))
+    const commands = describeProgram(tree)
+    const field = { name: "from", group: "who", example: 'from:"Ana Ruiz"', top: true, values: null } as const
+    const desktop = build(
+      {
+        search: { command: ["search", "--offline"], shape: "items", what: "notes", fields: [field] },
+        settings: { shape: "rows", defaults: true, jsonValues: false, readOnly: ["default_profile"] },
+        storeInfo: true,
+      },
+      commands,
+    ).desktop
+
+    expect(build({}, commands).desktop).toMatchObject({ search: null, settings: null, storeInfo: null })
+    expect(desktop.search).toEqual({
+      args: [
+        "{profile}",
+        "search",
+        "--offline",
+        "--limit",
+        "{limit}",
+        "--page",
+        "{page}",
+        "--no-record",
+        "--json",
+        "--",
+        "{query}",
+      ],
+      shape: "items",
+      what: "notes",
+      fields: [field],
+      values: {},
+    })
+    expect(desktop.settings).toEqual({
+      show: ["{profile}", "config", "show", "--no-record", "--json"],
+      set: ["{profile}", "config", "set", "--json"],
+      unset: null,
+      shape: "rows",
+      perProfile: true,
+      defaults: true,
+      jsonValues: false,
+      keys: null,
+      readOnly: ["default_profile"],
+    })
+    expect(desktop.storeInfo).toEqual(["store", "info", "--no-record", "--json"])
+    expect(() => build({ storeInfo: true })).toThrow("storeInfo needs `store info`")
+  })
+
+  it("writes the bot, background server and inbox only when declared, and what a sign-out keeps", () => {
     const tree = program()
     const leaf = (name: string) => new Command(name).action(() => {})
     tree.addCommand(
@@ -269,7 +324,10 @@ describe("buildManifest", () => {
       docs: "https://wirecat.dev/bot",
       fields: ["phone_id"],
     }
-    const desktop = build({ bot, background: true }, commands).desktop
+    const desktop = build(
+      { bot, background: true, accountRemoves: ["signIn", "serverSession"], accountKeeps: ["appKeys", "data"] },
+      commands,
+    ).desktop
 
     expect(build({}, commands).desktop).not.toHaveProperty("bot")
     expect(build({}, commands).desktop).not.toHaveProperty("background")
@@ -279,6 +337,7 @@ describe("buildManifest", () => {
       fields: [{ key: "phone_id", words: ["{profile}", "config", "set", "--bot", "phone_id", "{value}", "--json"] }],
     })
     expect(desktop.background?.status).toEqual(["{profile}", "server", "status", "--no-record", "--json"])
+    expect(desktop.accountRemove).toMatchObject({ removes: ["signIn", "serverSession"], keeps: ["appKeys", "data"] })
     expect(() => build({ background: true })).toThrow("background needs `server status`")
     expect(() => build({ mailInbox: { every: "1h", choices: ["1h"] } })).toThrow("mailInbox needs `inbox`")
   })
