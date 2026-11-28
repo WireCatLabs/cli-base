@@ -8,6 +8,49 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 2.1.0 — 28.11.2026
+
+### Added
+
+- **A CLI's sign-in can say more of what Desktop needs.** `signIn` in the identity takes `guide` (an https page on
+  making the token or app), `pick` (the methods are the person's first choice, such as the mail provider), `links`
+  (domains the setup flow may link to), `appSetup` (the words that print what to enter when the person makes the
+  service's app) and `checksAccount` (Desktop confirms each profile's account with `session status --check`, written
+  as `identity` and `identityCheck`). Words that name no command, a `session status` without `--check` and a link
+  that is not https are refused. Each is left out without its field, so other manifests stay the same, byte for byte.
+- **A WireCat tool can declare its bot, its background server and its inbox for Desktop.** `bot` (the token kind, the
+  page where the person makes the bot, the docs and the settings the bot needs) writes `desktop.bot` over `bot auth
+  set`, `bot list --check` and `bot auth remove`. `background: true` writes `desktop.background` over `server status`,
+  `install`, `start`, `stop` and `uninstall`. `mailInbox` (its timer) writes `desktop.mailInbox` over `inbox
+  --offline` and `inbox --yes`. A CLI without these commands is refused. Watch for: WireCat Desktop 0.9.3 and older
+  refuse a whole answer with any of these three keys and fall back to their own catalog, so declare them only for a
+  Desktop that reads them.
+- **`wcat` hands its own commands to `wcat-wirecat`.** `wcat search …`, `wcat people …`, `wcat mcp …` and the other
+  words in `WIRECAT_COMMANDS` run `wcat-wirecat` with every word, before any `wcat-<word>` program is looked up, so a
+  program on PATH can never take one over. An account group before such a word (`wcat work search all invoice`)
+  goes to `wcat-wirecat` too, when no `wcat-work` is installed. `wcat doctor` and `wcat upgrade` go to `wcat-wirecat` too. Until
+  `wcat-wirecat` is installed nothing runs differently: such a word is `not_found` (reason `tool.not-installed`,
+  `details.tool: "wirecat"`), and `doctor` and `upgrade` stay reserved. `RESERVED_NAMES` now holds `wirecat` and
+  these words, so `cli-dev` warns a third-party CLI that takes one
+  ([reference](docs/REFERENCE.md)).
+- **The `wcat` launcher starts `wcat-wirecat` when it is in the same bin folder**, and falls back to it first when
+  its target is gone. The launcher and shortcut files are now format 3, so a tool on an older cli-base leaves a
+  launcher this version wrote alone instead of rewriting it back. `parseShim` reads `format: 3`.
+- **`FIRST_PARTY_TOOLS` lists `wirecat` (`@wirecat/wirecat`) and `files` (`@wirecat/files-cli`) and no longer lists
+  `memo`.** memo became `wcat`, and its local files commands moved to the files CLI. `wcat --help` names their install
+  commands when they are missing, and no longer offers `@wirecat/cli-memo`. `wcat-wirecat` is not shown among the
+  installed tools: its commands are `wcat`'s top level, which a new usage line names. A word of `WIRECAT_COMMANDS`
+  without `wcat-wirecat` now says `npm install -g @wirecat/wirecat`.
+- **The parity groups and the audit baselines name `wcat` in place of `memo`**, and `audit --family` installs
+  `@wirecat/wirecat` and audits its `wcat-wirecat` program. A CLI's own `config/parity-groups.json` that names `memo`
+  renames it to `wcat`.
+
+### Fixed
+
+- **The last sync of a CLI whose `syncCommand` takes every chat (`--all`) is looked up in the last 200 runs, not 50.**
+  Desktop counts a run as the last sync only when it took every chat, and agents' one-chat runs come between the full
+  ones, so 50 runs could miss the last full sync. Other CLIs keep 50.
+
 ## 2.0.0 — 28.11.2026
 
 ### Added
