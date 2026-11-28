@@ -89,6 +89,21 @@ const signInMethodSchema = v.strictObject({
   appId: v.optional(v.literal("--client-id")),
 })
 
+const httpsUrl = v.pipe(v.string(), v.url(), v.startsWith("https://", "an https link"))
+const domain = v.pipe(v.string(), v.regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, "a lower-case domain name"))
+
+/** What Desktop reads besides the methods. Each is left out when the identity does not set it. */
+const signInExtras = {
+  /** The page Desktop links from the sign-in: how to make the token or the app. */
+  guide: v.optional(httpsUrl),
+  /** The methods are the person's first choice, such as the mail provider, rather than other ways in. */
+  pick: v.optional(v.literal(true)),
+  /** Domains the CLI's setup flow may link to, besides WireCat's. Desktop shows any other link as text. */
+  links: v.optional(v.pipe(v.array(domain), v.minLength(1))),
+  /** The words that print what to enter when the person makes the service's app: `["app", "--json"]`. */
+  appSetup: v.optional(words),
+}
+
 const signInSchema = v.strictObject({
   /** What signing in lets the agent do, in a sentence: "Lets your agent read your Acme contacts." */
   gives: line(300),
@@ -96,6 +111,12 @@ const signInSchema = v.strictObject({
   asks: line(300),
   /** Left out when the CLI signs in only at a terminal, so the manifest of every other CLI stays as it was. */
   methods: v.optional(v.pipe(v.array(signInMethodSchema), v.minLength(1))),
+  ...signInExtras,
+  /**
+   * Desktop confirms which account each profile is on with `session status --check`. Needs `session status` to take
+   * `--check`. Written to the manifest as `identity` and `identityCheck`.
+   */
+  checksAccount: v.optional(v.literal(true)),
 })
 
 export type SignIn = v.InferOutput<typeof signInSchema>
@@ -117,7 +138,12 @@ const scheduleSchema = v.strictObject({
 export type SyncSchedule = v.InferOutput<typeof scheduleSchema>
 
 const desktopSignInSchema = v.strictObject({
-  ...signInSchema.entries,
+  gives: signInSchema.entries.gives,
+  asks: signInSchema.entries.asks,
+  methods: signInSchema.entries.methods,
+  ...signInExtras,
+  identity: v.optional(words),
+  identityCheck: v.optional(v.literal("--check")),
   /**
    * Desktop asks `setup show` only from this version on. The manifest ships inside the version it describes, so that
    * version always has the flow.
@@ -206,6 +232,35 @@ const desktopSchema = v.strictObject({
       transcript: words,
     }),
   ),
+  /**
+   * The keys below need Desktop's own screens, so Desktop reads them only for a WireCat tool it has built in. Desktop
+   * 0.9.3 and older refuse a whole answer with any of them, so a CLI declares them only for a Desktop that reads them.
+   * Left out without their identity field.
+   */
+  bot: v.optional(
+    v.strictObject({
+      set: words,
+      list: words,
+      check: words,
+      remove: words,
+      token: v.picklist(["telegram", "opaque"]),
+      create: httpsUrl,
+      docs: httpsUrl,
+      fields: v.array(v.strictObject({ key: v.pipe(v.string(), v.regex(/^[a-z_]+$/)), words })),
+    }),
+  ),
+  background: v.optional(
+    v.strictObject({ status: words, install: words, start: words, stop: words, uninstall: words }),
+  ),
+  mailInbox: v.optional(
+    v.strictObject({
+      minVersion: v.literal("0.0.0"),
+      list: words,
+      run: words,
+      yes: v.literal("--yes"),
+      schedule: scheduleSchema,
+    }),
+  ),
 })
 
 /** @experimental */
@@ -291,6 +346,19 @@ export interface ManifestIdentity extends WcatTool {
    * intervals it offers, and the command when it differs from the sync's own (`args`, without the profile).
    */
   syncSchedule?: { every: string; choices: readonly string[]; args?: readonly string[] }
+  /** A bot of the service's own Bot API beside the account, over `bot auth set`, `bot list` and `bot auth remove`. */
+  bot?: {
+    token: "telegram" | "opaque"
+    /** Where the person makes the bot. */
+    create: string
+    docs: string
+    /** Settings the bot needs first, each set with `config set --bot <key>`. */
+    fields?: readonly string[]
+  }
+  /** A background server Desktop installs and runs, over `server status`, `install`, `start`, `stop`, `uninstall`. */
+  background?: true
+  /** Desktop's inbox page over `inbox`, which takes `--offline` and `--yes`, with its timer. */
+  mailInbox?: { every: string; choices: readonly string[] }
   /**
    * The fixed port of the CLI's MCP server in WireCat Desktop: 8765. Only WireCat's own tools set it, each a port no
    * other tool has; Desktop gives every other tool one of its own. Needs `mcp server start`, `stop`, `status` and
@@ -415,6 +483,8 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
     throw new ManifestError([`syncCommand: \`${identity.syncCommand.join(" ")}\` names no command of this CLI`])
   const syncPath = named?.path ?? at.get("sync")?.path ?? (nounSyncs.length === 1 ? nounSyncs[0]?.path : undefined)
   const syncWords = identity.syncCommand ?? syncPath ?? []
+  // Desktop counts a run as the last sync only when it took every chat (`--all`); agents' one-chat runs come between.
+  const wholeOnly = syncWords.includes("--all")
   if (syncPath && !identity.syncs)
     throw new ManifestError([
       `no syncs: \`${syncPath.join(" ")}\` exists, so add \`syncs\`, what it copies in at most 40 characters`,
@@ -422,7 +492,9 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
   const query =
     syncPath?.length === 1 ? ["command:sync", "status:success"] : [`command:"${syncPath?.join(" ")}" status:success`]
   const last =
-    syncPath && has("runs list") ? ["runs", "list", ...query, "--limit", "50", "--no-record", "--json"] : null
+    syncPath && has("runs list")
+      ? ["runs", "list", ...query, "--limit", wholeOnly ? "200" : "50", "--no-record", "--json"]
+      : null
   const sync = syncPath
     ? {
         run: [...profile, ...syncWords, "--record", "--json"],
@@ -511,6 +583,86 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
       throw new ManifestError([`signIn method ${method.id}: {profile} is the only slot Desktop fills in a sign-in`])
   }
 
+  const needs = (field: string, paths: string[], why: string) => {
+    const lacks = paths.filter((path) => !at.has(path))
+    if (lacks.length > 0)
+      throw new ManifestError([`${field} needs ${lacks.map((path) => `\`${path}\``).join(", ")}: ${why}`])
+  }
+  const signInExtrasOf = (signIn: SignIn) => {
+    const { guide, pick, links, appSetup, checksAccount } = signIn
+    if (appSetup && commandAt(appSetup) === undefined)
+      throw new ManifestError([`signIn.appSetup: \`${appSetup.join(" ")}\` names no command of this CLI`])
+    if (checksAccount && !takes("session status", "--check"))
+      throw new ManifestError(["signIn.checksAccount needs `session status` to take --check: Desktop runs it"])
+    return {
+      ...(guide ? { guide } : {}),
+      ...(pick ? { pick } : {}),
+      ...(links ? { links: [...links] } : {}),
+      ...(appSetup ? { appSetup: [...appSetup] } : {}),
+      ...(checksAccount
+        ? { identity: [...profile, "session", "status", "--no-record", "--json"], identityCheck: "--check" }
+        : {}),
+    }
+  }
+
+  if (identity.bot) {
+    needs("bot", ["bot auth set", "bot auth remove", "bot list"], "Desktop runs them")
+    if (!takes("bot list", "--check")) throw new ManifestError(["bot needs `bot list` to take --check"])
+    if ((identity.bot.fields ?? []).length > 0 && !takes("config set", "--bot"))
+      throw new ManifestError(["bot.fields needs `config set` to take --bot"])
+  }
+  if (identity.background)
+    needs(
+      "background",
+      ["server status", "server install", "server start", "server stop", "server uninstall"],
+      "Desktop runs them",
+    )
+  if (identity.mailInbox) {
+    needs("mailInbox", ["inbox"], "Desktop's inbox page runs it")
+    const lacks = ["--offline", "--yes"].filter((flag) => !takes("inbox", flag))
+    if (lacks.length > 0) throw new ManifestError([`mailInbox needs \`inbox\` to take ${lacks.join(" and ")}`])
+  }
+  const desktopOnly = {
+    ...(identity.bot
+      ? {
+          bot: {
+            set: [...profile, "bot", "auth", "set", "--record", "--json"],
+            list: ["bot", "list", "--no-record", "--json"],
+            check: ["bot", "list", "--check", "--no-record", "--json"],
+            remove: [...profile, "bot", "auth", "remove", "--record", "--json"],
+            token: identity.bot.token,
+            create: identity.bot.create,
+            docs: identity.bot.docs,
+            fields: (identity.bot.fields ?? []).map((key) => ({
+              key,
+              words: [...profile, "config", "set", "--bot", key, "{value}", "--json"],
+            })),
+          },
+        }
+      : {}),
+    ...(identity.background
+      ? {
+          background: Object.fromEntries(
+            ["status", "install", "start", "stop", "uninstall"].map((verb) => [
+              verb,
+              [...profile, "server", verb, ...(verb === "status" ? ["--no-record"] : []), "--json"],
+            ]),
+          ),
+        }
+      : {}),
+    ...(identity.mailInbox
+      ? {
+          mailInbox: {
+            minVersion: "0.0.0",
+            list: [...profile, "inbox", "--offline", "--no-record", "--json"],
+            run: [...profile, "inbox", "--json"],
+            yes: "--yes",
+            schedule: scheduleOf({ ...identity.mailInbox, args: ["inbox", "--yes"] }, ["inbox"]),
+          },
+        }
+      : {}),
+  }
+
   const twice = identity.hosts?.filter((host, index) => identity.hosts?.indexOf(host) !== index) ?? []
   if (twice.length > 0) throw new ManifestError(twice.map((host) => `hosts: ${host} is listed twice`))
   if (identity.userHosts && !identity.hosts)
@@ -571,6 +723,7 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
             gives: identity.signIn.gives,
             asks: identity.signIn.asks,
             ...(methods ? { methods } : {}),
+            ...signInExtrasOf(identity.signIn),
             ...(has("setup show", "setup apply", "setup run") ? { setupFrom: "0.0.0" } : {}),
           }
         : null,
@@ -597,6 +750,7 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
       settings: null,
       ...accountRemove,
       ...meetings,
+      ...desktopOnly,
     },
   }
   const parsed = v.safeParse(manifestSchema, manifest)
