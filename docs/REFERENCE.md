@@ -488,7 +488,9 @@ the word instead of writing anything else. `manifestSchema` (valibot) and `manif
 - `WIRECAT_COMMANDS` (`search`, `context`, `people`, `mcp`, `doctor`, `upgrade` and the rest) come next: when
   `wcat-wirecat` is on PATH, `wcat` starts it with every word, the first one included. Without it such a word is
   `not_found` with reason `tool.not-installed` and `details.tool: "wirecat"`, and `doctor` and `upgrade` stay
-  reserved. A `wcat-<word>` program never runs for one of these words. `mail` is not one: it is mail-cli's.
+  reserved. A `wcat-<word>` program never runs for one of these words. `mail` is not one: it is mail-cli's. A first
+  word that names no program, followed by one of these words, is an account group (`wcat work search all invoice`)
+  and goes to `wcat-wirecat` with the whole line.
 
 `wcat shortcuts [list|add|remove] [tool…]` gives installed tools their short names. `listShortcuts(search, names?)`
 says for each one `made`, `free`, `package` (the tool's package installs the name itself) or `taken` (with its path).

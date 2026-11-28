@@ -104,8 +104,14 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     err = ""
     expect(await wcat(["doctor"])).toBe(2)
     expect(err).toContain("wcat doctor is reserved for a later version of wcat")
+    err = ""
+    expect(await wcat(["work", "search", "all", "invoice"])).toBe(6)
+    expect(err).toContain("wcat search is a command of wcat-wirecat")
 
     tool(other, "wcat-wirecat", `printf "%s|" "$@" > ${join(other, "args")}; exit 4`)
+    expect(await wcat(["work", "search", "all", "invoice"])).toBe(4)
+    expect(readFileSync(join(other, "args"), "utf8")).toBe("work|search|all|invoice|")
+    expect(await wcat(["beta", "search"])).toBe(3)
     expect(await wcat(["people", "list", "--json"])).toBe(4)
     expect(readFileSync(join(other, "args"), "utf8")).toBe("people|list|--json|")
     expect(await wcat(["doctor", "--json"])).toBe(4)

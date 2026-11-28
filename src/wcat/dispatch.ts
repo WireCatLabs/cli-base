@@ -247,6 +247,10 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
     if ((WIRECAT_COMMANDS as readonly string[]).includes(name)) throw wirecatMissing(name)
     const [path, ...shadowed] = TOOL_NAME.test(name) ? findOnPath(`${PROGRAM_PREFIX}${name}`, context) : []
     if (path === undefined) {
+      // `wcat work search …`: wcat's first word may be an account group, which no program on PATH is named after.
+      const grouped = wirecatProgram(rest[0], context)
+      if (grouped !== undefined && TOOL_NAME.test(name)) return await runTool(grouped, args, context)
+      if ((WIRECAT_COMMANDS as readonly string[]).includes(rest[0] as string)) throw wirecatMissing(rest[0] as string)
       const installed = [...installedPrograms(context).keys()]
       throw new CliError(
         "not_found",
