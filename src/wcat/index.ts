@@ -26,6 +26,8 @@ export {
   PROGRAM_PREFIX,
   RESERVED_NAMES,
   TOOL_NAME,
+  WIRECAT_COMMANDS,
+  WIRECAT_TOOL,
 } from "./names.js"
 export { findOnPath, findTools, type SearchEnv } from "./path.js"
 export { parseShim, SHIM_FORMAT, type ShimKind, shimFiles } from "./shim.js"

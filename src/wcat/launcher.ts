@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { basename, dirname, join, resolve } from "node:path"
 import { installerOf } from "../installer.js"
-import { PROGRAM_PREFIX } from "./names.js"
+import { PROGRAM_PREFIX, WIRECAT_TOOL } from "./names.js"
 import { exists, type FileState, fileState, SHIM_FORMAT, shimFiles, writeShim } from "./shim.js"
 
 export interface BinFolderInput {
@@ -91,7 +91,8 @@ export const installed = (dir: string, program: string): boolean => {
 
 /**
  * - `kept`: the launcher is there and starts a tool that is installed.
- * - `written`: it was missing, broken or in an older format, and now starts the running tool.
+ * - `written`: it was missing, broken or in an older format, and now starts `wcat-wirecat` when that is in the
+ *   folder, else the running tool.
  * - `foreign`: a `wcat` that cli-base did not write is there, and stays untouched.
  * - `newer`: a newer cli-base wrote it; this one leaves it alone.
  * - `failed`: it could not be written, such as a bin folder only an administrator may change, or the folder holds
@@ -100,6 +101,12 @@ export const installed = (dir: string, program: string): boolean => {
 export type LauncherState = "kept" | "written" | "foreign" | "newer" | "failed"
 
 const NAME = "wcat"
+
+/** `wcat-wirecat` in `dir` when it is installed there: it answers wcat's own commands, so the launcher starts it. */
+const wirecatIn = (dir: string, platform: NodeJS.Platform): string | undefined =>
+  (platform === "win32" ? [".cmd", ".exe"] : [""])
+    .map((extension) => `${PROGRAM_PREFIX}${WIRECAT_TOOL}${extension}`)
+    .find((file) => installed(dir, file))
 
 /**
  * Makes sure the `wcat` launcher in `dir` starts an installed tool. It never prints and never throws: a tool calls it
@@ -120,7 +127,8 @@ export const ensureLauncher = ({
     if (ours.some(({ mark }) => mark.kind !== "launcher")) return "foreign"
     // Keep the tool it starts while that tool is installed, so two tools never take turns rewriting it.
     const current = ours.find(({ mark }) => installed(dir, mark.target))?.mark.target
-    const wanted = shimFiles("launcher", { dir, name: NAME, target: current ?? program, platform })
+    const target = wirecatIn(dir, platform) ?? current ?? program
+    const wanted = shimFiles("launcher", { dir, name: NAME, target, platform })
     const stale = wanted.filter((file, at) => {
       const state = states[at]
       return state?.state !== "ours" || state.text !== file.text

@@ -14,11 +14,79 @@ export const FIRST_PARTY_TOOLS: readonly { name: string; package?: string }[] = 
 /** `wcat` answers these itself, so a `wcat-<name>` program can never take one over. */
 export const BUILT_IN_COMMANDS = ["help", "version", "shortcuts", "doctor", "update", "upgrade", "app"] as const
 
-/** Names a third-party CLI must not take: WireCat's tools, the built-in commands and `wcat` itself. */
+/** The tool whose commands are `wcat`'s own: `wcat search …` runs `wcat-wirecat search …`. */
+export const WIRECAT_TOOL = "wirecat"
+
+/**
+ * The first words `wcat-wirecat` answers. They come before any `wcat-<word>` program, so a tool on PATH can never
+ * take one over. `mail` is not one: it is mail-cli's.
+ */
+export const WIRECAT_COMMANDS = [
+  "actions",
+  "agents",
+  "answers",
+  "bots",
+  "commands",
+  "config",
+  "context",
+  "contracts",
+  "deals",
+  "digest",
+  "doctor",
+  "documents",
+  "domain-lists",
+  "events",
+  "facts",
+  "groups",
+  "guide",
+  "invoices",
+  "jobs",
+  "leads",
+  "mcp",
+  "meetings",
+  "memories",
+  "mentions",
+  "messages",
+  "models",
+  "orders",
+  "organizations",
+  "payments",
+  "people",
+  "pipelines",
+  "products",
+  "projects",
+  "records",
+  "relationships",
+  "reminders",
+  "review",
+  "runs",
+  "schedule",
+  "search",
+  "show",
+  "skill",
+  "stages",
+  "stats",
+  "store",
+  "subscriptions",
+  "sync",
+  "tags",
+  "tasks",
+  "templates",
+  "transactions",
+  "upgrade",
+  "vocabulary",
+  "wallets",
+] as const
+
+/** Names a third-party CLI must not take: WireCat's tools, the built-in commands, wcat's own words and `wcat`. */
 export const RESERVED_NAMES: readonly string[] = [
-  ...FIRST_PARTY_TOOLS.map((tool) => tool.name),
-  ...BUILT_IN_COMMANDS,
-  "wcat",
+  ...new Set([
+    ...FIRST_PARTY_TOOLS.map((tool) => tool.name),
+    ...BUILT_IN_COMMANDS,
+    WIRECAT_TOOL,
+    ...WIRECAT_COMMANDS,
+    "wcat",
+  ]),
 ]
 
 /** A tool name `wcat` runs: lower case, as a command word and a file name on every system. */

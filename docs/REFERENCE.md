@@ -418,7 +418,9 @@ else await startCli(…)
   `failed`, or nothing when the tool is not a global npm, pnpm or bun install (npx, a checkout, a project's
   `node_modules/.bin`). It never prints and never throws. When the launcher works, the check is a few `stat` calls.
   It writes the launcher only when it is missing, starts a tool that is gone, or is in an older format; it never
-  replaces a `wcat` it did not write, and keeps the tool the launcher starts while that tool is installed.
+  replaces a `wcat` it did not write, and keeps the tool the launcher starts while that tool is installed. The one
+  exception is `wcat-wirecat`: when it is in the same folder, the launcher starts it, since it answers wcat's own
+  commands.
 
 The launcher, like a shortcut, is a marked file that starts a program in the same folder by its stable name, never a
 link into a package: pnpm keeps packages in folders named after their version. On Linux and macOS it is a `sh`
@@ -483,6 +485,10 @@ the word instead of writing anything else. `manifestSchema` (valibot) and `manif
   `details.installed`.
 - `BUILT_IN_COMMANDS` (`help`, `version`, `shortcuts`, `doctor`, `update`, `upgrade`, `app`) are answered by `wcat` before
   any program is looked up; those not built yet are a `validation_error`.
+- `WIRECAT_COMMANDS` (`search`, `context`, `people`, `mcp`, `doctor`, `upgrade` and the rest) come next: when
+  `wcat-wirecat` is on PATH, `wcat` starts it with every word, the first one included. Without it such a word is
+  `not_found` with reason `tool.not-installed` and `details.tool: "wirecat"`, and `doctor` and `upgrade` stay
+  reserved. A `wcat-<word>` program never runs for one of these words. `mail` is not one: it is mail-cli's.
 
 `wcat shortcuts [list|add|remove] [tool…]` gives installed tools their short names. `listShortcuts(search, names?)`
 says for each one `made`, `free`, `package` (the tool's package installs the name itself) or `taken` (with its path).
