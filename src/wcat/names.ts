@@ -5,9 +5,10 @@ export const FIRST_PARTY_TOOLS: readonly { name: string; package?: string }[] = 
   { name: "wa", package: "@wirecat/whatsapp-cli" },
   { name: "zm", package: "@wirecat/zoom-cli" },
   { name: "drive", package: "@wirecat/drive-cli" },
-  { name: "memo", package: "@wirecat/cli-memo" },
+  { name: "wirecat", package: "@wirecat/wirecat" },
+  { name: "files", package: "@wirecat/files-cli" },
   { name: "mail", package: "@wirecat/mail-cli" },
-  // memo reads email today; the name is held for a tool of its own.
+  // The name is held for a tool of its own.
   { name: "email" },
 ]
 

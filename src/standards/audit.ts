@@ -122,7 +122,7 @@ export const defineParityGroups = (input: unknown): ParityGroup[] =>
     ]),
   ])
 
-const MEMO_HAS_NO_PROFILES = [
+const WCAT_HAS_NO_PROFILES = [
   "mcp serve",
   "mcp revoke",
   "mcp server start",
@@ -131,26 +131,26 @@ const MEMO_HAS_NO_PROFILES = [
 ].map((path) => ({
   rule: "same-path-contract",
   target: `${path} --profiles`,
-  absent: "memo",
+  absent: "wcat",
   reason:
-    "memo has no profiles: it reads other CLIs' stores and selects their accounts with --source and --account " +
+    "wcat has no profiles: it reads other CLIs' stores and selects their accounts with --source and --account " +
     "(https://github.com/WireCatLabs/cli-base/issues/390)",
 }))
 
-/** cli-core's shared `mcp` summaries name the profile; memo, which has none, names itself (cli-memo 0.143.0). */
-const MEMO_MCP_SUMMARIES = ["mcp", "mcp serve"].map((path) => ({
+/** cli-core's shared `mcp` summaries name the profile; wcat, which has none, names itself (cli-memo 0.143.0). */
+const WCAT_MCP_SUMMARIES = ["mcp", "mcp serve"].map((path) => ({
   rule: "same-path-contract",
   target: `${path}: summary`,
-  differs: "memo",
-  reason: "memo has no profiles, so its mcp commands serve memo's commands rather than a profile's",
+  differs: "wcat",
+  reason: "wcat has no profiles, so its mcp commands serve wcat's commands rather than a profile's",
 }))
 
-const MEMO_DOCTOR_DEEP = {
+const WCAT_DOCTOR_DEEP = {
   rule: "same-path-contract",
   target: "doctor --deep",
-  only: "memo",
+  only: "wcat",
   reason:
-    "memo's doctor --deep also checks its own store (cli-memo #672); cli-core's shared doctor leaves --deep to " +
+    "wcat's doctor --deep also checks its own store (cli-memo #672); cli-core's shared doctor leaves --deep to " +
     "each CLI, and no other CLI has one",
 }
 
@@ -213,24 +213,24 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
   },
   {
     name: "all",
-    members: ["tg", "max", "memo", "zm", "wa"],
+    members: ["tg", "max", "wcat", "zm", "wa"],
     covers: ["commands", "doctor", "skill", "mcp", "upgrade", "search", "notes", "meetings"],
-    differences: [...MEMO_HAS_NO_PROFILES, ...MEMO_MCP_SUMMARIES, MEMO_DOCTOR_DEEP],
+    differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES, WCAT_DOCTOR_DEEP],
   },
   // mail's `search messages` is cli-core's mail search, not the messengers' command: --complete took their 20-odd
   // differences as inherited (https://github.com/WireCatLabs/cli-base/issues/390). mail is compared everywhere else
   // and moves back into "all" once its search is aligned with the messengers' or renamed.
   {
     name: "mail-shared",
-    members: ["tg", "max", "memo", "zm", "wa", "mail"],
+    members: ["tg", "max", "wcat", "zm", "wa", "mail"],
     covers: ["commands", "doctor", "skill", "mcp", "upgrade", "notes", "meetings"],
-    differences: [...MEMO_HAS_NO_PROFILES, ...MEMO_MCP_SUMMARIES, MEMO_DOCTOR_DEEP],
+    differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES, WCAT_DOCTOR_DEEP],
   },
   // gcal is compared on what it already shares with every CLI; doctor, mcp, search and skill wait until the published
   // CLIs agree there (https://github.com/WireCatLabs/cli-base/issues/390), then gcal moves back into "all".
   {
     name: "gcal-shared",
-    members: ["tg", "max", "memo", "zm", "wa", "gcal"],
+    members: ["tg", "max", "wcat", "zm", "wa", "gcal"],
     covers: ["commands", "upgrade", "notes", "meetings"],
     differences: FAMILY_SINCE_0_98,
   },
@@ -250,7 +250,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
     members: [
       "tg",
       "max",
-      "memo",
+      "wcat",
       "drive",
       "zm",
       "wa",
@@ -266,7 +266,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
       "linear",
     ],
     covers: ["commands", "doctor", "skill", "mcp", "upgrade"],
-    differences: [...MEMO_HAS_NO_PROFILES, ...MEMO_MCP_SUMMARIES, MEMO_DOCTOR_DEEP],
+    differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES, WCAT_DOCTOR_DEEP],
   },
   // The CRM CLIs on cli-core's shared CRM commands. hubspot-cli is not in the family packages, so `audit --family`
   // skips it, as beeline. Only b24 and hubspot have `leads` (amoCRM

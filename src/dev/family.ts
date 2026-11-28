@@ -4,11 +4,15 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import spawn from "cross-spawn"
 import type { ParityGroup } from "../standards/audit.js"
-import { FIRST_PARTY_TOOLS } from "../wcat/names.js"
+import { FIRST_PARTY_TOOLS, PROGRAM_PREFIX, WIRECAT_TOOL } from "../wcat/names.js"
 
 /** The published CLIs `audit --family` installs; beeline is not on npm yet. */
 const PACKAGES = new Map<string, string>([
-  ...FIRST_PARTY_TOOLS.flatMap((tool) => (tool.package ? [[tool.name, tool.package] as [string, string]] : [])),
+  ...FIRST_PARTY_TOOLS.flatMap((tool) =>
+    tool.package && tool.name !== WIRECAT_TOOL ? [[tool.name, tool.package] as [string, string]] : [],
+  ),
+  // Its commands document and the parity groups name it `wcat`, the command people type; its program is wcat-wirecat.
+  ["wcat", "@wirecat/wirecat"],
   ["gcal", "@wirecat/gcal-cli"],
   ["b24", "@wirecat/bitrix24-cli"],
   ["amo", "@wirecat/amo-cli"],
@@ -73,5 +77,6 @@ export const installFamily = (
     throw new Error(`npm install of the family failed: ${run.error?.message ?? String(run.stderr).trim()}`)
   }
   const bin = process.platform === "win32" ? prefix : join(prefix, "bin")
-  return { bins: new Map([...packages.keys()].map((name) => [name, join(bin, name)])), close }
+  const program = (name: string) => (name === "wcat" ? `${PROGRAM_PREFIX}${WIRECAT_TOOL}` : name)
+  return { bins: new Map([...packages.keys()].map((name) => [name, join(bin, program(name))])), close }
 }

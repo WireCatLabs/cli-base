@@ -396,8 +396,8 @@ and `manifest_sha256` of its bytes. Without it the answer stays format 1.
 A new CLI joins from its first release: that release installs `wcat-<name>` (a `"bin"` key) and its bin calls
 `wcatStart` first, so it answers `--wcat-describe`. That key is all the rule requires of the name. The short name
 beside it, the command word people type (`ydisk`, `gcal`), is fine and is what WireCat CLIs do: the template writes
-both keys, and tg, max, wa, zm, b24, gcal, drive, notion, memo, mail, pbx and ydisk each install `<name>` and
-`wcat-<name>` from the same file. The short word is lower-case letters, digits and `-`, and a CLI outside WireCat
+both keys, and tg, max, wa, zm, b24, gcal, drive, notion, mail, pbx and ydisk each install `<name>` and
+`wcat-<name>` from the same file. `@wirecat/wirecat` installs only `wcat-wirecat`: its commands are `wcat`'s own. The short word is lower-case letters, digits and `-`, and a CLI outside WireCat
 does not take a reserved one.
 
 - **Why:** `wcat <name>` runs any `wcat-<name>` program on PATH, and `wcat --help` lists each one with what it says
@@ -409,9 +409,10 @@ does not take a reserved one.
   `@wirecat/cli-base/wcat/start`. `wcat-gcal --wcat-describe` then prints
   `{"wcat_describe":1,"name":"gcal","version":"1.2.0","description":"…","docs_url":"…"}`. `cli-dev lint` warns when a
   `"bin"` key does not start with `wcat-`, when a package outside `@wirecat/` takes a name from `RESERVED_NAMES` in
-  `@wirecat/cli-base/wcat` (`tg`, `max`, `wa`, `zm`, `drive`, `memo`, `mail`, `email`, `wcat` and the built-in commands
-  `help`, `version`, `shortcuts`, `doctor`, `update`, `upgrade`, `app`), and, with `--cli`, when the built CLI does not
-  answer `--wcat-describe`. `cli-dev manifest --program dist/program.js --identity dist/wcat.js --check` fails when
+  `@wirecat/cli-base/wcat` (`tg`, `max`, `wa`, `zm`, `drive`, `wirecat`, `files`, `mail`, `email`, `wcat`, the built-in
+  commands `help`, `version`, `shortcuts`, `doctor`, `update`, `upgrade`, `app`, and the words of `WIRECAT_COMMANDS`,
+  which `wcat-wirecat` answers: `search`, `context`, `people`, `mcp` and the rest), and, with `--cli`, when the built
+  CLI does not answer `--wcat-describe`. `cli-dev manifest --program dist/program.js --identity dist/wcat.js --check` fails when
   `contracts/wirecat.json` is stale. `cli-dev release-pr` fails the pull request that raises the version from `0.0.0`,
   the version `new` writes, when `package.json` has no `wcat-` `"bin"` key.
 - **Exceptions:** a short `"bin"` key beside a `wcat-<name>` key that runs the same file is allowed, and `cli-dev lint`

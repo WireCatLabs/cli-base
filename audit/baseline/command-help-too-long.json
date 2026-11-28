@@ -118,8 +118,6 @@
   "max: tags list",
   "max: tasks",
   "max: tasks close",
-  "memo: skill install",
-  "memo: skill show",
   "tg: account list",
   "tg: account sessions",
   "tg: attachments",
@@ -239,6 +237,8 @@
   "tg: tasks close",
   "tg: topics create",
   "tg: watch",
+  "wcat: skill install",
+  "wcat: skill show",
   "zm: skill install",
   "zm: skill show"
 ]
