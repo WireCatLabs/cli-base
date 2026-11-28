@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Command } from "commander"
 import * as v from "valibot"
-import { beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { commandsDocument } from "../commands/document.js"
 import { annotate, type CommandMeta } from "../commands/index.js"
 import type { QueryRegistry } from "../query/fields.js"
@@ -1351,14 +1351,18 @@ else process.stdout.write(${JSON.stringify(tree)})\n`,
     const tree = JSON.stringify(commandsDocument(clean(), { cli: "tool", version: "1.0.0", contract: 0 }))
     writeFileSync(
       join(root, "bin.mjs"),
-      `import { existsSync, writeFileSync } from "node:fs"
-const kept = process.env.HOME + "/kept"
+      `import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { dirname } from "node:path"
+const kept = (process.env.WIRECAT_STATE_DIR ?? process.env.XDG_STATE_HOME ?? process.env.HOME) + "/kept"
 const [first, second] = process.argv.slice(2)
 if (first === "commands") process.stdout.write(${JSON.stringify(tree)})
 else if (first === "runs" && second === "list")
   process.stdout.write(JSON.stringify({ items: existsSync(kept) ? [{ status: "failed" }] : [] }))
 else {
-  if (${keeps} && !process.env.XDG_STATE_HOME && !process.env.WIRECAT_STATE_DIR) writeFileSync(kept, "")
+  if (${keeps}) {
+    mkdirSync(dirname(kept), { recursive: true })
+    if (kept.startsWith(process.env.HOME + "/")) writeFileSync(kept, "")
+  }
   process.exitCode = 2
 }
 `,
@@ -1375,6 +1379,59 @@ else {
     fakeCli(false)
     await main(["lint", "--cli", "bin.mjs"], io)
     expect(err.join("\n")).toContain("missing-run-log  runs: a failing command left no failed run")
+  })
+
+  describe("the built CLI's environment", () => {
+    afterEach(() => vi.unstubAllEnvs())
+
+    const recorder = (cli: string) => {
+      const tree = JSON.stringify(commandsDocument(clean(), { cli, version: "1.0.0", contract: 0 }))
+      const file = join(root, `${cli}.mjs`)
+      writeFileSync(
+        file,
+        `import { appendFileSync } from "node:fs"
+appendFileSync(${JSON.stringify(join(root, "seen.jsonl"))}, JSON.stringify(process.env) + "\\n")
+process.stdout.write(${JSON.stringify(tree)})
+`,
+      )
+      return file
+    }
+    const seen = () =>
+      readFileSync(join(root, "seen.jsonl"), "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as Record<string, string>)
+
+    it("runs lint and audit's CLIs in a new home with no D-Bus and none of the caller's folders", async () => {
+      const caller = process.env.HOME as string
+      vi.stubEnv("XDG_STATE_HOME", "/owner/state")
+      vi.stubEnv("XDG_CONFIG_HOME", "/owner/config")
+      vi.stubEnv("TOOL_CONFIG_DIR", "/owner/tool")
+      vi.stubEnv("WCAT_STATE_DIR", "/owner/wcat")
+      vi.stubEnv("MESSAGING_STORE", "/owner/store.db")
+      vi.stubEnv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/owner/bus")
+      mkdirSync(join(root, "contracts"))
+      writeFileSync(join(root, "contracts/wirecat.json"), JSON.stringify({ storage: { app: "tool", env: "TOOL" } }))
+
+      await main(["lint", "--cli", recorder("tool")], io)
+      await main(["audit", "--cli", recorder("tg"), "--cli", recorder("max")], io)
+
+      const runs = seen()
+      expect(runs.length).toBeGreaterThanOrEqual(3)
+      for (const env of runs) {
+        const home = env.HOME as string
+        expect(home).not.toBe(caller)
+        expect(existsSync(home)).toBe(false)
+        expect(env.DBUS_SESSION_BUS_ADDRESS).toBe("disabled:")
+        for (const key of ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "MESSAGING_STORE"])
+          expect(env[key]?.startsWith(home)).toBe(true)
+        expect(env.TOOL_CONFIG_DIR?.startsWith(home)).toBe(true)
+        expect(env.TOOL_NO_UPDATE_CHECK).toBe("1")
+        expect(env.WCAT_STATE_DIR?.startsWith(home)).toBe(true)
+        expect(env.PATH).toBe(process.env.PATH)
+        expect(Object.values(env).some((value) => value.includes("/owner") || value.includes(caller))).toBe(false)
+      }
+    })
   })
 
   it("probes the run log in a new empty home, with none of the caller's state variables", () => {

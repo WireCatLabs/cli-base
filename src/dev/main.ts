@@ -3,8 +3,7 @@
  * reads and writes under `cwd` and reports through `out` and `err`; `main` returns the exit code.
  */
 import { randomUUID } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { isAbsolute, join, relative } from "node:path"
 import { pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
@@ -68,6 +67,7 @@ import { type NetworkContext, readSources } from "./network.js"
 import { levelCommand, nextVersion } from "./next-version.js"
 import { READY_USAGE, ready } from "./ready.js"
 import { readDeclarations } from "./result-shape.js"
+import { inEmptyHome } from "./sandbox.js"
 import type { ContractEdit } from "./shared-contracts.js"
 import { slowTests, type VitestReport } from "./slow-tests.js"
 import { matrixPage, matrixRows, type ProgramNode, parseArgvLog, type Untested } from "./test-matrix.js"
@@ -416,18 +416,10 @@ const commandsJson = (
   cli: string | undefined,
   file: string | undefined,
   commandArgs = ["commands", "--json"],
-  isolated = false,
 ): unknown => {
   if (file) return readJson(isAbsolute(file) ? file : join(io.cwd, file))
   const bin = cli ?? ""
-  const script = /\.[cm]?js$/.test(bin)
-  const run = isolated
-    ? inEmptyHome(io.cwd, bin, process.env, (call) => call(commandArgs))
-    : spawn.sync(script ? process.execPath : bin, [...(script ? [bin] : []), ...commandArgs], {
-        cwd: io.cwd,
-        encoding: "utf8",
-        maxBuffer: 64 * 1024 * 1024,
-      })
+  const run = inEmptyHome(io.cwd, bin, process.env, (call) => call(commandArgs))
   if (run.error || run.status !== 0)
     throw new Error(`${bin} commands --json failed: ${run.error?.message ?? String(run.stderr).trim().split("\n")[0]}`)
   return JSON.parse(String(run.stdout))
@@ -456,43 +448,6 @@ export const probeRunLog = (cwd: string, bin: string, environment: NodeJS.Proces
     const kept = Array.isArray(items) && items.some((item) => (item as { status?: unknown })?.status === "failed")
     return kept ? { kept } : { kept, detail: `\`runs list --json\` shows no failed run after \`${PROBE_FLAG}\`` }
   })
-
-type HomeCall = (args: string[]) => ReturnType<typeof spawn.sync>
-
-/** Runs the built CLI in a new empty home with only PATH from this environment, and removes the home after. */
-export const inEmptyHome = <T>(
-  cwd: string,
-  bin: string,
-  environment: NodeJS.ProcessEnv,
-  body: (call: HomeCall) => T,
-): T => {
-  const home = mkdtempSync(join(tmpdir(), "cli-dev-run-log-"))
-  const env: NodeJS.ProcessEnv = {
-    PATH: environment.PATH ?? "",
-    HOME: home,
-    USERPROFILE: home,
-    APPDATA: join(home, "AppData", "Roaming"),
-    LOCALAPPDATA: join(home, "AppData", "Local"),
-    CI: "true",
-    // An empty HOME does not hide the keyring: D-Bus reaches it all the same.
-    DBUS_SESSION_BUS_ADDRESS: "disabled:",
-    ...(environment.SystemRoot ? { SystemRoot: environment.SystemRoot } : {}),
-  }
-  const script = /\.[cm]?js$/.test(bin)
-  const call: HomeCall = (args) =>
-    spawn.sync(script ? process.execPath : bin, [...(script ? [bin] : []), ...args], {
-      cwd,
-      env,
-      encoding: "utf8",
-      timeout: 60_000,
-      maxBuffer: 64 * 1024 * 1024,
-    })
-  try {
-    return body(call)
-  } finally {
-    rmSync(home, { recursive: true, force: true })
-  }
-}
 
 const readBaseline = (dir: string, label: string, problems: string[]) => {
   const baseline: Record<string, string[]> = {}
@@ -727,7 +682,7 @@ const auditFamily = (args: string[], io: DevIo) => {
     io.err("audit --family takes one --cli: this CLI's built bin")
     return 2
   }
-  const name = (commandsJson(io, own, undefined, undefined, true) as { cli?: unknown }).cli
+  const name = (commandsJson(io, own, undefined) as { cli?: unknown }).cli
   if (typeof name !== "string") throw new Error(`${own} commands --json names no cli`)
   const local = (path: string) => (existsSync(join(io.cwd, path)) ? path : undefined)
   const groupsFile = (values.groups as string | undefined) ?? local("config/parity-groups.json")
@@ -772,7 +727,7 @@ const auditRun = (args: string[], io: DevIo, family = false) => {
     },
   })
   const raws = [
-    ...(values.cli ?? []).map((bin) => commandsJson(io, bin, undefined, undefined, family)),
+    ...(values.cli ?? []).map((bin) => commandsJson(io, bin, undefined)),
     ...(values.commands ?? []).map((file) => commandsJson(io, undefined, file)),
   ]
   if (raws.length < 2) {
@@ -797,7 +752,7 @@ const auditRun = (args: string[], io: DevIo, family = false) => {
   if (values.complete || family) {
     for (const [index, bin] of (values.cli ?? []).entries()) {
       const raw = raws[index] as { cli?: string }
-      const data = commandsJson(io, bin, undefined, ["commands", "info", "--json"], family) as {
+      const data = commandsJson(io, bin, undefined, ["commands", "info", "--json"]) as {
         schemas?: Record<string, unknown>
         reasons?: ErrorReason[]
         contracts?: Record<string, Record<string, unknown>>
