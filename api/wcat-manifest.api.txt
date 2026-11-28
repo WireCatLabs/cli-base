@@ -14,6 +14,17 @@ ManifestIdentity · interface · every: string;
 ManifestIdentity · interface · choices: readonly string[];
 ManifestIdentity · interface · args?: readonly string[];
 ManifestIdentity · interface · };
+ManifestIdentity · interface · bot?: {
+ManifestIdentity · interface · token: "telegram" | "opaque";
+ManifestIdentity · interface · create: string;
+ManifestIdentity · interface · docs: string;
+ManifestIdentity · interface · fields?: readonly string[];
+ManifestIdentity · interface · };
+ManifestIdentity · interface · background?: true;
+ManifestIdentity · interface · mailInbox?: {
+ManifestIdentity · interface · every: string;
+ManifestIdentity · interface · choices: readonly string[];
+ManifestIdentity · interface · };
 ManifestIdentity · interface · mcpPort?: number;
 ManifestIdentity · interface · hosts?: readonly string[];
 ManifestIdentity · interface · userHosts?: string;
@@ -32,6 +43,10 @@ ManifestPackage · interface · }
 SHARED_HOSTS · const · export declare const SHARED_HOSTS: readonly string[];
 SignIn · type · export type SignIn = v.InferOutput<typeof signInSchema>;
 SignIn · type · declare const signInSchema: v.StrictObjectSchema<{
+SignIn · type · readonly guide: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.UrlAction<string, undefined>, v.StartsWithAction<string, "https://", "an https link">]>, undefined>;
+SignIn · type · readonly pick: v.OptionalSchema<v.LiteralSchema<true, undefined>, undefined>;
+SignIn · type · readonly links: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "a lower-case domain name">]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
+SignIn · type · readonly appSetup: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
 SignIn · type · readonly gives: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "one line of text">, v.MaxLengthAction<string, number, undefined>]>;
 SignIn · type · readonly asks: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "one line of text">, v.MaxLengthAction<string, number, undefined>]>;
 SignIn · type · readonly methods: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.StrictObjectSchema<{
@@ -63,6 +78,7 @@ SignIn · type · oauth?: string[] | undefined;
 SignIn · type · portal?: "--portal" | undefined;
 SignIn · type · appId?: "--client-id" | undefined;
 SignIn · type · }[], 1, undefined>]>, undefined>;
+SignIn · type · readonly checksAccount: v.OptionalSchema<v.LiteralSchema<true, undefined>, undefined>;
 SignIn · type · }, undefined>;
 SyncSchedule · type · export type SyncSchedule = v.InferOutput<typeof scheduleSchema>;
 SyncSchedule · type · declare const scheduleSchema: v.StrictObjectSchema<{
@@ -109,6 +125,10 @@ manifestSchema · const · }, undefined>, undefined>;
 manifestSchema · const · readonly search: v.NullSchema<undefined>;
 manifestSchema · const · readonly setup: v.NullableSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
 manifestSchema · const · readonly signIn: v.NullableSchema<v.StrictObjectSchema<{
+manifestSchema · const · readonly guide: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.UrlAction<string, undefined>, v.StartsWithAction<string, "https://", "an https link">]>, undefined>;
+manifestSchema · const · readonly pick: v.OptionalSchema<v.LiteralSchema<true, undefined>, undefined>;
+manifestSchema · const · readonly links: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "a lower-case domain name">]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
+manifestSchema · const · readonly appSetup: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
 manifestSchema · const · readonly gives: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "one line of text">, v.MaxLengthAction<string, number, undefined>]>;
 manifestSchema · const · readonly asks: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "one line of text">, v.MaxLengthAction<string, number, undefined>]>;
 manifestSchema · const · readonly methods: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.StrictObjectSchema<{
@@ -140,6 +160,8 @@ manifestSchema · const · oauth?: string[] | undefined;
 manifestSchema · const · portal?: "--portal" | undefined;
 manifestSchema · const · appId?: "--client-id" | undefined;
 manifestSchema · const · }[], 1, undefined>]>, undefined>;
+manifestSchema · const · readonly identity: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
+manifestSchema · const · readonly identityCheck: v.OptionalSchema<v.LiteralSchema<"--check", undefined>, undefined>;
 manifestSchema · const · readonly setupFrom: v.OptionalSchema<v.LiteralSchema<"0.0.0", undefined>, undefined>;
 manifestSchema · const · }, undefined>, undefined>;
 manifestSchema · const · readonly skill: v.NullableSchema<v.StrictObjectSchema<{
@@ -197,6 +219,37 @@ manifestSchema · const · readonly meetings: v.OptionalSchema<v.StrictObjectSch
 manifestSchema · const · readonly provider: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "a provider name">]>;
 manifestSchema · const · readonly show: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
 manifestSchema · const · readonly transcript: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · }, undefined>, undefined>;
+manifestSchema · const · readonly bot: v.OptionalSchema<v.StrictObjectSchema<{
+manifestSchema · const · readonly set: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly list: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly check: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly remove: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly token: v.PicklistSchema<["telegram", "opaque"], undefined>;
+manifestSchema · const · readonly create: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.UrlAction<string, undefined>, v.StartsWithAction<string, "https://", "an https link">]>;
+manifestSchema · const · readonly docs: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.UrlAction<string, undefined>, v.StartsWithAction<string, "https://", "an https link">]>;
+manifestSchema · const · readonly fields: v.ArraySchema<v.StrictObjectSchema<{
+manifestSchema · const · readonly key: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, undefined>]>;
+manifestSchema · const · readonly words: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · }, undefined>, undefined>;
+manifestSchema · const · }, undefined>, undefined>;
+manifestSchema · const · readonly background: v.OptionalSchema<v.StrictObjectSchema<{
+manifestSchema · const · readonly status: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly install: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly start: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly stop: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly uninstall: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · }, undefined>, undefined>;
+manifestSchema · const · readonly mailInbox: v.OptionalSchema<v.StrictObjectSchema<{
+manifestSchema · const · readonly minVersion: v.LiteralSchema<"0.0.0", undefined>;
+manifestSchema · const · readonly list: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly run: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly yes: v.LiteralSchema<"--yes", undefined>;
+manifestSchema · const · readonly schedule: v.StrictObjectSchema<{
+manifestSchema · const · readonly every: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "minutes or hours: 15m, 1h">]>;
+manifestSchema · const · readonly choices: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "minutes or hours: 15m, 1h">]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · readonly args: v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>;
+manifestSchema · const · }, undefined>;
 manifestSchema · const · }, undefined>, undefined>;
 manifestSchema · const · }, undefined>;
 manifestSchema · const · }, undefined>;

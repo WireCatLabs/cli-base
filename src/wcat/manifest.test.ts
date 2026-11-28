@@ -188,11 +188,13 @@ describe("buildManifest", () => {
     expect(build({}, commands).desktop.sync).toBeNull()
     expect(build({ syncCommand: ["messages", "sync", "--all"] }, commands).desktop.sync).toEqual({
       run: ["{profile}", "messages", "sync", "--all", "--record", "--json"],
-      last: ["runs", "list", 'command:"messages sync" status:success', "--limit", "50", "--no-record", "--json"],
+      // One-chat runs by agents come between the full ones Desktop looks for, so it reads further back.
+      last: ["runs", "list", 'command:"messages sync" status:success', "--limit", "200", "--no-record", "--json"],
       lastShape: "runs",
       what: "contacts and deals",
       note: null,
     })
+    expect(build({ syncCommand: ["chats", "sync"] }, commands).desktop.sync?.last).toContain("50")
     expect(() => build({ syncCommand: ["calls", "sync"] }, commands)).toThrow("`calls sync` names no command")
   })
 
@@ -213,6 +215,72 @@ describe("buildManifest", () => {
     expect(() => build({ syncSchedule: { ...syncSchedule, choices: ["1 hour", "1h"] } }, commands)).toThrow(
       "minutes or hours",
     )
+  })
+
+  it("adds the sign-in's guide, links, app setup and account check only when the identity names them", () => {
+    const tree = program()
+    const session = tree.commands.find((command) => command.name() === "session")
+    session?.addCommand(new Command("status").option("--check", "ask the service").action(() => {}))
+    tree.addCommand(new Command("app").action(() => {}))
+    const commands = describeProgram(tree)
+    const signIn = {
+      ...identity.signIn,
+      guide: "https://wirecat.dev/en/docs/acme",
+      pick: true,
+      links: ["acme.example"],
+      appSetup: ["app", "--json"],
+      checksAccount: true,
+    } as ManifestIdentity["signIn"]
+
+    expect(build({}, commands).desktop.signIn).toEqual(identity.signIn)
+    expect(build({ signIn }, commands).desktop.signIn).toEqual({
+      ...identity.signIn,
+      guide: "https://wirecat.dev/en/docs/acme",
+      pick: true,
+      links: ["acme.example"],
+      appSetup: ["app", "--json"],
+      identity: ["{profile}", "session", "status", "--no-record", "--json"],
+      identityCheck: "--check",
+    })
+    expect(() => build({ signIn: { ...signIn, appSetup: undefined } as never })).toThrow(
+      "checksAccount needs `session status` to take --check",
+    )
+    expect(() => build({ signIn: { ...signIn, appSetup: ["apps"] } as never }, commands)).toThrow("names no command")
+    expect(() => build({ signIn: { ...signIn, guide: "http://acme.example" } as never }, commands)).toThrow("https")
+  })
+
+  it("writes the bot, background server and inbox only when declared", () => {
+    const tree = program()
+    const leaf = (name: string) => new Command(name).action(() => {})
+    tree.addCommand(
+      new Command("bot")
+        .addCommand(new Command("auth").addCommand(leaf("set")).addCommand(leaf("remove")))
+        .addCommand(leaf("list").option("--check", "ask the API")),
+    )
+    tree.addCommand(new Command("config").addCommand(leaf("set").option("--bot", "the bot's setting")))
+    const server = new Command("server")
+    for (const verb of ["status", "install", "start", "stop", "uninstall"]) server.addCommand(leaf(verb))
+    tree.addCommand(server)
+    tree.commands.find((command) => command.name() === "session")?.addCommand(leaf("end"))
+    const commands = describeProgram(tree)
+    const bot = {
+      token: "opaque" as const,
+      create: "https://acme.example/bots",
+      docs: "https://wirecat.dev/bot",
+      fields: ["phone_id"],
+    }
+    const desktop = build({ bot, background: true }, commands).desktop
+
+    expect(build({}, commands).desktop).not.toHaveProperty("bot")
+    expect(build({}, commands).desktop).not.toHaveProperty("background")
+    expect(desktop.bot).toMatchObject({
+      set: ["{profile}", "bot", "auth", "set", "--record", "--json"],
+      check: ["bot", "list", "--check", "--no-record", "--json"],
+      fields: [{ key: "phone_id", words: ["{profile}", "config", "set", "--bot", "phone_id", "{value}", "--json"] }],
+    })
+    expect(desktop.background?.status).toEqual(["{profile}", "server", "status", "--no-record", "--json"])
+    expect(() => build({ background: true })).toThrow("background needs `server status`")
+    expect(() => build({ mailInbox: { every: "1h", choices: ["1h"] } })).toThrow("mailInbox needs `inbox`")
   })
 
   it("names a fixed MCP port only when the identity sets one, so every other manifest stays as it was", () => {
