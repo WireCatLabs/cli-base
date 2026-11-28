@@ -97,6 +97,31 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     expect(await wcat(["app"])).toBe(2)
   })
 
+  it("hands wcat's own commands, with every word, to wcat-wirecat, before any wcat-<word>", async () => {
+    tool(other, "wcat-people", "exit 9")
+    expect(await wcat(["people", "list"])).toBe(6)
+    expect(err).toContain("✗ wcat people is a command of wcat-wirecat, which is not on PATH")
+    err = ""
+    expect(await wcat(["doctor"])).toBe(2)
+    expect(err).toContain("wcat doctor is reserved for a later version of wcat")
+    err = ""
+    expect(await wcat(["work", "search", "all", "invoice"])).toBe(6)
+    expect(err).toContain("wcat search is a command of wcat-wirecat")
+
+    tool(other, "wcat-wirecat", `printf "%s|" "$@" > ${join(other, "args")}; exit 4`)
+    expect(await wcat(["work", "search", "all", "invoice"])).toBe(4)
+    expect(readFileSync(join(other, "args"), "utf8")).toBe("work|search|all|invoice|")
+    expect(await wcat(["beta", "search"])).toBe(3)
+    expect(await wcat(["people", "list", "--json"])).toBe(4)
+    expect(readFileSync(join(other, "args"), "utf8")).toBe("people|list|--json|")
+    expect(await wcat(["doctor", "--json"])).toBe(4)
+    expect(readFileSync(join(other, "args"), "utf8")).toBe("doctor|--json|")
+    expect(await wcat(["update"])).toBe(2)
+    expect(await wcat(["beta"])).toBe(3)
+    expect(await wcat(["mail"])).toBe(6)
+    expect(err).toContain("no wcat-mail on PATH")
+  })
+
   it("lists, adds and removes shortcuts, and refuses another action", async () => {
     tool(other, "gamma", "echo someone else's gamma")
     expect(await wcat(["shortcuts"])).toBe(0)
@@ -107,7 +132,7 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     expect(await wcat(["shortcuts", "add", "alpha"])).toBe(0)
     expect(out).toBe(`  alpha  made: ${join(bin, "alpha")}\n`)
     expect(parseShim(readFileSync(join(bin, "alpha"), "utf8"))).toEqual({
-      format: 2,
+      format: 3,
       kind: "shortcut",
       target: "wcat-alpha",
     })

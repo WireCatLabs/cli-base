@@ -9,7 +9,7 @@ import { DISPATCH_FLAG } from "./names.js"
  *
  * Every file carries a mark line, so cli-base can tell its own files from anyone else's and never touches the rest.
  */
-export const SHIM_FORMAT = 2
+export const SHIM_FORMAT = 3
 
 export type ShimKind = "launcher" | "shortcut"
 
@@ -36,15 +36,15 @@ const shellQuote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`
 
 /**
  * The launcher is the entry point when the owner types `wcat`, so no tool has run to repair it: it looks for a
- * working program itself. Order: its target, another `wcat-*` of the same folder, the next `wcat` on PATH. The
- * variable stops two launchers from handing the start to each other.
+ * working program itself. Order: its target, `wcat-wirecat`, another `wcat-*` of the same folder, the next `wcat` on
+ * PATH. The variable stops two launchers from handing the start to each other.
  */
 const launcherBody = (dir: string, target: string, name: string): string[] => [
   'ok() { [ -f "$1" ] && [ -x "$1" ]; }',
   `dir=${shellQuote(dir)}`,
   `target=${shellQuote(join(dir, target))}`,
   'if ! ok "$target"; then',
-  '  for t in "$dir"/wcat-*; do',
+  '  for t in "$dir"/wcat-wirecat "$dir"/wcat-*; do',
   '    if ok "$t"; then target=$t; break; fi',
   "  done",
   "fi",

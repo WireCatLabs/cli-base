@@ -3,7 +3,14 @@ import { constants } from "node:os"
 import crossSpawn from "cross-spawn"
 import { CliError } from "../errors.js"
 import type { WcatTool } from "./describe.js"
-import { BUILT_IN_COMMANDS, FIRST_PARTY_TOOLS, PROGRAM_PREFIX, TOOL_NAME } from "./names.js"
+import {
+  BUILT_IN_COMMANDS,
+  FIRST_PARTY_TOOLS,
+  PROGRAM_PREFIX,
+  TOOL_NAME,
+  WIRECAT_COMMANDS,
+  WIRECAT_TOOL,
+} from "./names.js"
 import { findOnPath, type SearchEnv } from "./path.js"
 import { baseVersion, probeDescribe } from "./probe.js"
 import { addShortcuts, installedPrograms, listShortcuts, removeShortcuts, type Shortcut } from "./shortcuts.js"
@@ -184,9 +191,24 @@ const shortcuts = async (args: readonly string[], json: boolean, context: WcatCo
   return 0
 }
 
+const WIRECAT_PROGRAM = `${PROGRAM_PREFIX}${WIRECAT_TOOL}`
+
+/** `wcat-wirecat` answers this word, or undefined when it is not one of its words or not installed. */
+const wirecatProgram = (word: string | undefined, context: WcatContext): string | undefined =>
+  (WIRECAT_COMMANDS as readonly string[]).includes(word as string) ? findOnPath(WIRECAT_PROGRAM, context)[0] : undefined
+
+const wirecatMissing = (word: string): CliError => {
+  const pkg = FIRST_PARTY_TOOLS.find((tool) => tool.name === WIRECAT_TOOL)?.package
+  return new CliError(
+    "not_found",
+    `wcat ${word} is a command of ${WIRECAT_PROGRAM}, which is not on PATH${pkg ? `; install it: npm install -g ${pkg}` : ""}`,
+    { reason: "tool.not-installed", tool: WIRECAT_TOOL },
+  )
+}
+
 /**
- * `wcat` itself: the words after `wcat`. Built-in commands come first, so a `wcat-<name>` program can never take
- * one over; anything else names a tool, and the rest of the line is that tool's.
+ * `wcat` itself: the words after `wcat`. Built-in commands come first, then the words `wcat-wirecat` answers, so a
+ * `wcat-<name>` program can never take one over; anything else names a tool, and the rest of the line is that tool's.
  */
 export const runWcat = async (args: readonly string[], context: WcatContext): Promise<number> => {
   const [first, ...rest] = args
@@ -211,6 +233,8 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
       return 0
     }
     if (first === "shortcuts") return await shortcuts(words.slice(1), json, context)
+    const wirecat = wirecatProgram(first, context)
+    if (wirecat !== undefined) return await runTool(wirecat, args, context)
     if ((BUILT_IN_COMMANDS as readonly string[]).includes(first as string))
       throw new CliError("validation_error", `wcat ${first} is reserved for a later version of wcat`, {
         reason: "input.invalid",
@@ -220,8 +244,13 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
         reason: "input.invalid",
       })
     const name = first as string
+    if ((WIRECAT_COMMANDS as readonly string[]).includes(name)) throw wirecatMissing(name)
     const [path, ...shadowed] = TOOL_NAME.test(name) ? findOnPath(`${PROGRAM_PREFIX}${name}`, context) : []
     if (path === undefined) {
+      // `wcat work search …`: wcat's first word may be an account group, which no program on PATH is named after.
+      const grouped = wirecatProgram(rest[0], context)
+      if (grouped !== undefined && TOOL_NAME.test(name)) return await runTool(grouped, args, context)
+      if ((WIRECAT_COMMANDS as readonly string[]).includes(rest[0] as string)) throw wirecatMissing(rest[0] as string)
       const installed = [...installedPrograms(context).keys()]
       throw new CliError(
         "not_found",

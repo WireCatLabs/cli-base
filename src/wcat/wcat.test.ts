@@ -97,7 +97,7 @@ describe.skipIf(process.platform === "win32")("wcat, installed like npm installs
   it("writes the launcher on the tool's first run, and wcat <tool> then runs the tool", () => {
     expect(existsSync(launcher())).toBe(false)
     expect(run(join(bin, "wcat-alpha"), ["hello"]).stdout).toBe("alpha hello\n")
-    expect(parseShim(readFileSync(launcher(), "utf8"))).toEqual({ format: 2, kind: "launcher", target: "wcat-alpha" })
+    expect(parseShim(readFileSync(launcher(), "utf8"))).toEqual({ format: 3, kind: "launcher", target: "wcat-alpha" })
 
     const through = run(join(bin, "wcat"), ["beta", "one", "two words"])
     expect(through.stdout).toBe("beta one two words\n")

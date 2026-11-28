@@ -21,7 +21,7 @@ describe("the Windows launcher pair", () => {
     expect(cmd).toBe(
       [
         "@ECHO off",
-        "REM wirecat-shim 2 launcher wcat-tg.cmd",
+        "REM wirecat-shim 3 launcher wcat-tg.cmd",
         "REM Written by @wirecat/cli-base. Any WireCat tool rewrites it when it breaks; it is safe to delete.",
         '"%~dp0wcat-tg.cmd" --wcat-dispatch %*',
         "",
@@ -34,8 +34,8 @@ describe("the Windows launcher pair", () => {
     expect(ps1).toContain("$input | & $target --wcat-dispatch @args")
     expect(ps1).toContain("exit $LASTEXITCODE")
     expect(files.map((file) => parseShim(file.text))).toEqual([
-      { format: 2, kind: "launcher", target: "wcat-tg.cmd" },
-      { format: 2, kind: "launcher", target: "wcat-tg.cmd" },
+      { format: 3, kind: "launcher", target: "wcat-tg.cmd" },
+      { format: 3, kind: "launcher", target: "wcat-tg.cmd" },
     ])
   })
 
@@ -87,6 +87,20 @@ describe("the launcher", () => {
     touch(join(dir, "wcat"), "#!/bin/sh\n# wirecat-shim 1 launcher wcat-tg\nexec old\n")
     expect(ensureLauncher({ dir, program: "wcat-tg", platform: "linux" })).toBe("written")
     expect(readFileSync(join(dir, "wcat"), "utf8")).toBe(file?.text)
+  })
+
+  it("starts wcat-wirecat once it is in the folder, and falls back to it first", () => {
+    const dir = folder()
+    touch(join(dir, "wcat-tg"))
+    const [old] = shimFiles("launcher", { dir, name: "wcat", target: "wcat-tg", platform: "linux" })
+    touch(join(dir, "wcat"), old?.text.replace(`wirecat-shim ${SHIM_FORMAT}`, "wirecat-shim 2"))
+    expect(ensureLauncher({ dir, program: "wcat-tg", platform: "linux" })).toBe("written")
+    expect(parseShim(readFileSync(join(dir, "wcat"), "utf8"))?.target).toBe("wcat-tg")
+    touch(join(dir, "wcat-wirecat"))
+    expect(ensureLauncher({ dir, program: "wcat-tg", platform: "linux" })).toBe("written")
+    expect(parseShim(readFileSync(join(dir, "wcat"), "utf8"))?.target).toBe("wcat-wirecat")
+    expect(ensureLauncher({ dir, program: "wcat-tg", platform: "linux" })).toBe("kept")
+    expect(old?.text).toContain('for t in "$dir"/wcat-wirecat "$dir"/wcat-*; do')
   })
 
   it("quotes a folder with a quote in its name", () => {
