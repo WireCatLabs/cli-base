@@ -8,6 +8,19 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.1.0 — 29.11.2026
+
+### Changed — may break callers
+
+- **Releases raise the patch by default, a break raises the minor, and only the owner picks a major.** `cli-dev
+  changelog level`, `bin/release` and `release-start.yml` now read "Added", "Deprecated" and "Changed — experimental"
+  as a patch, and "Changed — may break callers" and "Removed" as a minor at any version; no heading needs a major. The
+  changelog guard no longer asks a break for the `major` label. Every package pins cli-base and cli-core exactly, so a
+  break reaches no caller through a version range, and a minor or a major on every release made the numbers
+  meaningless (cli-core 1.0.0 to 3.2.0 in four days). A large addition can still raise the minor by hand in
+  `package.json`; a major still needs `bin/release --major`, run by the owner
+  ([WC-REL-7](docs/standards/releases.md#wc-rel-7--versions-are-xyz-a-break-raises-the-minor-anything-else-the-patch-and-only-the-owner-picks-a-major)).
+
 ## 3.0.0 — 29.11.2026
 
 ### Added
