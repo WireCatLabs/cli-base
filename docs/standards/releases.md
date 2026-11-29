@@ -84,23 +84,26 @@ on the [CI](ci.md) page.
 
 <a id="wc-rel-7--versions-are-xyz-before-100-a-breaking-change-raises-the-minor"></a>
 
-### WC-REL-7 · Versions are `x.y.z`; a break of the stable API raises the major from 1.0.0 on, and the minor before it
+<a id="wc-rel-7--versions-are-xyz-a-break-of-the-stable-api-raises-the-major-from-100-on-and-the-minor-before-it"></a>
+### WC-REL-7 · Versions are `x.y.z`; a break raises the minor, anything else the patch, and only the owner picks a major
 
-- **Why:** npm's `^1.4.0` takes every `1.x`, so a minor reaches callers who never read its changelog: it must not break
-  what the package promises to keep. A library promises only its stable API; what it marks experimental may change in
-  a minor, so majors stay rare and work does not wait for them (NEED-2893).
+- **Why:** a minor or a major on every release made the numbers meaningless and confusing to readers: cli-core went
+  from 1.0.0 to 3.2.0 in four days with no patch, tg-cli reached 0.142.0. Every WireCat package that uses cli-base or
+  cli-core pins it to an exact version, and a cli-core release builds and tests every CLI against itself first, so a
+  break never reaches a caller through a version range. A major is kept for a change the owner names as a new epoch
+  (owner's decision 29.11.2026, which replaces NEED-2893).
 - **Enforced by:** `<app>: bin/release`, which also stops a version that raises the major unless it runs with
   --major; `release-start.yml:prepare`, which collects the changes/ fragments, takes the level they need and stops a
   major unless the release starts with major allowed; `node-ci.yml:check`, which runs cli-dev api-report --check;
-  `changelog-guard.yml:guard`, which asks for the heading a change to the API report needs and for the major label.
+  `changelog-guard.yml:guard`, which asks for the heading a change to the API report needs.
 - **Example:**
-  - A break of the stable API goes under "Changed — may break callers" or "Removed". Before 1.0.0 it raises the
-    minor (`0.40.4` to `0.41.0`); from 1.0.0 on, the major (`1.4.0` to `2.0.0`).
-  - A change to what the library marks experimental goes under "Changed — experimental". A stable API that a later
-    major removes is marked deprecated and listed under "Deprecated". Both raise the minor, as "Added" does.
-  - Raise the patch (`1.4.0` to `1.4.1`) only when every entry is a fix or a change to the documents.
-  - A stable break waits for a major the owner chose. Until then it lands as an addition beside the old API, which is
-    deprecated, never as a change in place.
+  - A fix, an addition ("Added"), a deprecation ("Deprecated") and a change to what the library marks experimental
+    ("Changed — experimental") raise the patch: `3.2.0` to `3.2.1`.
+  - A break goes under "Changed — may break callers" or "Removed" and raises the minor: `3.2.4` to `3.3.0`, and
+    `0.40.4` to `0.41.0`.
+  - A release with a large addition may raise the minor by hand: set the version in `package.json` in a pull request.
+  - A major only when the owner says so: the owner sets `x.0.0` and runs `bin/release --major`. An agent never passes
+    `--major` on its own.
   - **How a library marks its stable API.** `package.json` lists the stable entry points, the `exports` keys:
     `"wirecat": { "stable": [".", "./paths"] }`. An entry point not listed is experimental as a whole. Inside a stable
     entry point, a declaration whose TSDoc says `@experimental` is experimental; `@deprecated` keeps its usual meaning.
@@ -110,16 +113,15 @@ on the [CI](ci.md) page.
     without comments. Commit it with the change. In CI, `cli-dev api-report --check` fails when it differs from the
     build.
   - **The changelog guard reads the report's diff.** A pull request that removes or changes a line needs an entry under
-    "Changed — may break callers" or "Removed"; one that only adds lines needs one under "Added". From 1.0.0 on, a pull
-    request with an entry under either break heading also needs the `major` label, and waits for the next major. A
-    report the base did not have is a first one and needs nothing.
+    "Changed — may break callers" or "Removed"; one that only adds lines needs one under "Added". A report the base did
+    not have is a first one and needs nothing.
   - **What the report does not see:** a change in behaviour, in JSON output or in a type the stable declarations import
     from a file the entry point does not export; adding a required field to an options type shows as an addition. Pick
     the heading for those by hand.
 - **Exceptions:** a pre-release version (`1.0.0-rc.1`) is chosen by hand and published under npm's `next` tag; the
   version check reads the last plain release as the one below it.
-- **Applies to:** all CLIs and shared libraries. **Since:** cli-base 0.41.0; the 1.0.0 rules since the next release.
-  **Rulings:** NEED-2893.
+- **Applies to:** all CLIs and shared libraries. **Since:** cli-base 0.41.0; patch first since the next release.
+  **Rulings:** NEED-2893, replaced by the owner's decision of 29.11.2026.
 
 ### WC-REL-8 · Any package may release at any time
 

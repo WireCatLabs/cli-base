@@ -166,20 +166,20 @@ describe("release-start.yml settles the version as bin/release does", { timeout:
     expect(read("CHANGELOG.md")).toMatch(/## 1\.0\.1 — [\d.]+\n\n### Fixed\n\n- \*\*Fix\.\*\*/)
   })
 
-  it("follows a published 1.0.0 with a minor when a fragment adds something", () => {
+  it("follows a published 1.0.0 with a minor when a fragment breaks something", () => {
     const { run, read, output } = start({
       version: "1.0.0",
       published: ["0.131.0", "1.0.0"],
       changelog: above("## 1.0.0 — 23.11.2026\n\n### Added\n\n- **One.** A."),
-      fragment: "### Added\n\n- **Pages.** Pages are written.\n",
+      fragment: "### Removed\n\n- **Pages.** Pages are no longer written.\n",
     })
     expect(run.status).toBe(0)
     expect(output).toContain("version=1.1.0\n")
-    expect(read("CHANGELOG.md")).toMatch(/## 1\.1\.0 — [\d.]+\n\n### Added\n\n- \*\*Pages\.\*\*/)
+    expect(read("CHANGELOG.md")).toMatch(/## 1\.1\.0 — [\d.]+\n\n### Removed\n\n- \*\*Pages\.\*\*/)
     expect(read("CHANGELOG.md")).not.toContain("## 1.0.1")
   })
 
-  it("raises src/version.ts under a custom title and runs after-raise once, with the version that ships", () => {
+  it("raises src/version.ts under a custom title, keeps an Added a patch, and runs after-raise once, with the version that ships", () => {
     const { run, read, output } = start({
       version: "1.0.0",
       published: ["0.131.0", "1.0.0"],
@@ -188,10 +188,10 @@ describe("release-start.yml settles the version as bin/release does", { timeout:
       versionTs: true,
     })
     expect(run.status).toBe(0)
-    expect(output).toContain("version=1.1.0\n")
-    expect(read("src/version.ts")).toBe('export const VERSION = "1.1.0"\n')
-    expect(read("raised.log")).toBe("1.1.0\n")
-    expect(read("CHANGELOG.md")).toMatch(/## 1\.1\.0 — [\d.]+\n\n### Added\n\n- \*\*Two\.\*\*/)
+    expect(output).toContain("version=1.0.1\n")
+    expect(read("src/version.ts")).toBe('export const VERSION = "1.0.1"\n')
+    expect(read("raised.log")).toBe("1.0.1\n")
+    expect(read("CHANGELOG.md")).toMatch(/## 1\.0\.1 — [\d.]+\n\n### Added\n\n- \*\*Two\.\*\*/)
   })
 
   it("refuses an empty Unreleased section on a published version", () => {
@@ -208,12 +208,13 @@ describe("release-start.yml settles the version as bin/release does", { timeout:
     expect(read("CHANGELOG.md")).toBe(PUBLISHED)
   })
 
-  it("stops a major the fragments need unless major is allowed", () => {
+  it("stops a major the owner did not allow, and never raises one from the fragments", () => {
     const repo = {
-      version: "1.0.0",
+      version: "2.0.0",
       published: ["0.131.0", "1.0.0"],
-      changelog: above("## 1.0.0 — 23.11.2026\n\n### Added\n\n- **One.** A."),
-      fragment: "### Removed\n\n- **Gone.** A stable name is removed.\n",
+      changelog: above(
+        "## 2.0.0 — 23.11.2026\n\n### Fixed\n\n- **One.** A fix.\n\n## 1.0.0 — 22.11.2026\n\n### Added\n\n- **Zero.** A.",
+      ),
     }
     const refused = start(repo)
     expect(refused.run.status).toBe(1)
@@ -221,5 +222,12 @@ describe("release-start.yml settles the version as bin/release does", { timeout:
     const allowed = start({ ...repo, major: true })
     expect(allowed.run.status).toBe(0)
     expect(allowed.output).toContain("version=2.0.0\n")
+    const removed = start({
+      version: "1.0.0",
+      published: ["0.131.0", "1.0.0"],
+      changelog: above("## 1.0.0 — 23.11.2026\n\n### Added\n\n- **One.** A."),
+      fragment: "### Removed\n\n- **Gone.** A stable name is removed.\n",
+    })
+    expect(removed.output).toContain("version=1.1.0\n")
   })
 })

@@ -177,7 +177,7 @@ describe("changelog fragments and level", () => {
   })
 
   it("refuses a fragment with a journal id, and a release a level too low", async () => {
-    write("CHANGELOG.md", changelog.replace("1.4.0", "1.3.1").replace("### Fixed", "### Added"))
+    write("CHANGELOG.md", changelog.replace("1.4.0", "1.3.1").replace("### Fixed", "### Removed"))
     write("changes/fix-y.md", "### Fixed\n\n- BUG-7 is gone\n")
     expect(await main(["changelog", "fragments"], io)).toBe(1)
     expect(err).toEqual(["changes/fix-y.md:3: internal id BUG-7 — say what changed instead"])

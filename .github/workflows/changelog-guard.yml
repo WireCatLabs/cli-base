@@ -1,5 +1,4 @@
-# Called from each repository's own workflow on pull_request (types: opened, edited, synchronize, reopened, labeled,
-# unlabeled; the label ones re-run the `major` label rule):
+# Called from each repository's own workflow on pull_request (types: opened, edited, synchronize, reopened):
 #
 #   jobs:
 #     changelog:
@@ -11,7 +10,7 @@ name: Changelog guard
 on:
   workflow_call:
   pull_request:
-    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
@@ -41,5 +40,4 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: node .changelog-guard/scripts/changelog-guard.ts "$TITLE" "$BASE_SHA" "$HEAD_SHA"

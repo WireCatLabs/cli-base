@@ -169,7 +169,7 @@ if [ "$next" != "$version" ]; then
   trap undo EXIT
   renumber "$version" "$next" "$taken"
   [ "$count" -eq 0 ] || dev changelog fragments --collect "$next"
-  # The section, with the fragments now in it, may need more than the number npm left free: an Added is a minor.
+  # The section, with the fragments now in it, may need more than the number npm left free: a break is a minor.
   levelled=$(dev changelog level --next "$next")
   if [ "$levelled" != "$next" ]; then
     levelled=$(node scripts/next-version.mjs "$levelled" "$latest" "$versions")

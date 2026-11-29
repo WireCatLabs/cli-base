@@ -55,7 +55,7 @@ extends:
 | `scripts/version.ts` | `cli-dev version [--sync] [--file src/version.ts]` |
 | `scripts/docs-check.ts` | `cli-dev docs-check --rules scripts/release/checks.ts`, or `--ids CLI,MAX` with the English defaults |
 | `scripts/changelog-fragments.ts` | `cli-dev changelog fragments [--collect <x.y.z>]`: checks `changes/<branch>.md`, or collects them into that version's section and deletes them |
-| `scripts/version-level.ts` | `cli-dev changelog level [--next <x.y.z>]`: the top section's version against its headings (`Added` a minor, a break a major, a minor before 1.0.0); `--next` prints the version a release needs |
+| `scripts/version-level.ts` | `cli-dev changelog level [--next <x.y.z>]`: the top section's version against its headings (a break a minor, anything else a patch); `--next` prints the version a release needs |
 | `scripts/audit.sh` | `cli-dev audit --family --cli dist/bin/<cli>.js`: this CLI against the latest published CLIs of every parity group |
 | — | `cli-dev adopt <x.y.z> [--package @wirecat/cli-base]`: a cli-core (default) or cli-base bump: the pin, `pnpm install`, `generate` and `ci:quick` |
 | `scripts/test-matrix.ts` | `cli-dev test-matrix --program dist/program.js --untested scripts/test-matrix-untested.ts --name max [--check]` |

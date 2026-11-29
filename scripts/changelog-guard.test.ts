@@ -247,7 +247,7 @@ describe("restoring immutable release notes", () => {
   })
 })
 
-describe("the stable API report and the major label", () => {
+describe("the stable API report", () => {
   const report = [
     '# @acme/lib "."',
     "open · function · export declare function open(): void;",
@@ -256,12 +256,7 @@ describe("the stable API report and the major label", () => {
   const api = (head: string[], before = report): ApiReport[] => [
     { path: "api/index.api.txt", base: before?.join("\n"), head: head.join("\n") },
   ]
-  const guard = (options: {
-    api?: ReturnType<typeof api>
-    fragments?: string[]
-    version?: string
-    labels?: string[]
-  }) =>
+  const guard = (options: { api?: ReturnType<typeof api>; fragments?: string[] }) =>
     checkChangelog({ title: "feat: thing", base: base("Unreleased"), head: base("Unreleased"), tags: [], ...options })
 
   it("needs a break heading for a removed or changed stable line, and Added for a new one", () => {
@@ -280,13 +275,5 @@ describe("the stable API report and the major label", () => {
     const changed = api([report[0] as string])
     expect(checkChangelog({ title: "feat: x", base: base("Unreleased"), head, tags: [], api: changed })).toBeUndefined()
     expect(guard({ api: [{ path: "api/index.api.txt", head: report.join("\n") }] })).toBeUndefined()
-  })
-
-  it("needs the major label for a stable break from 1.0.0 on, and not before", () => {
-    const fragments = [`### Changed — may break callers\n\n${entry}\n`]
-    expect(guard({ fragments, version: "0.132.0" })).toBeUndefined()
-    expect(guard({ fragments, version: "1.2.0" })).toMatch(/needs a major: add the `major` label/)
-    expect(guard({ fragments, version: "1.2.0", labels: ["major"] })).toBeUndefined()
-    expect(guard({ fragments: ["### Added\n\n- **Added.** It.\n"], version: "1.2.0" })).toBeUndefined()
   })
 })
