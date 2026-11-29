@@ -22,6 +22,7 @@ import { isBuiltin } from "node:module"
 import { basename, dirname, join, relative, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import type { Plugin } from "esbuild"
+import { PROGRAM_PREFIX } from "../wcat/names.js"
 
 export interface BundleOptions {
   /** The CLI's root: `dist/` and `package.json` are under it. */
@@ -299,8 +300,17 @@ export const loaderSource = (
   version: string,
   chunks: readonly string[],
   preloads: readonly string[] = [],
+  wcatTool?: string,
 ): string => {
   const shared = preloads.length > 0
+  // An upgrade and Desktop run `--version` right after an install, as the tool's first start: it writes `wcat` too.
+  const launcher = wcatTool
+    ? `
+  try {
+    const { wcatStart } = await import("@wirecat/cli-base/wcat/start")
+    await wcatStart({ command: ${JSON.stringify(wcatTool)}, version: ${JSON.stringify(version)} })
+  } catch {}`
+    : ""
   return `#!/usr/bin/env node
 ${LOADER_MARK}import * as module from "node:module"
 
@@ -311,7 +321,7 @@ if (
   (words[0] === "--version" || words[0] === "-V") &&
   !Object.keys(process.env).some((key) => key.endsWith("_TEST_ARGV_LOG"))
 ) {
-  process.stdout.write(${JSON.stringify(`${version}\n`)})
+  process.stdout.write(${JSON.stringify(`${version}\n`)})${launcher}
 } else {
   // Before the bundle compiles: the bundle's own call comes after its chunks.
   module.enableCompileCache()
@@ -351,6 +361,13 @@ interface Manifest {
   optionalDependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
   peerDependenciesMeta?: Record<string, { optional?: boolean }>
+  bin?: string | Record<string, string>
+}
+
+/** The tool `wcat` starts this CLI as: the name after `wcat-` of the `wcat-<name>` program the package declares. */
+export const wcatToolOf = (manifest: { bin?: string | Record<string, string> }): string | undefined => {
+  const programs = typeof manifest.bin === "object" ? Object.keys(manifest.bin) : []
+  return programs.find((program) => program.startsWith(PROGRAM_PREFIX))?.slice(PROGRAM_PREFIX.length)
 }
 
 const readManifest = (file: string): Manifest | undefined =>
@@ -491,7 +508,7 @@ export const bundle = async (options: BundleOptions): Promise<BundleResult> => {
     const installedManifest = installed(name)
     return installedManifest !== undefined && exportOf(installedManifest, "./preload") !== undefined
   })
-  writeFileSync(bin, loaderSource(name, manifest.version ?? "", chunks, preloads))
+  writeFileSync(bin, loaderSource(name, manifest.version ?? "", chunks, preloads, wcatToolOf(manifest)))
   if (manifest.exports === undefined) {
     for (const file of readdirSync(dist, { recursive: true, encoding: "utf8" }))
       if (/\.js\.map$|\.d\.ts(\.map)?$/.test(file)) rmSync(join(dist, file))

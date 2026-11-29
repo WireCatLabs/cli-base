@@ -85,6 +85,31 @@ describe("bundle", () => {
     expect(run(["--version"], { DEMO_TEST_ARGV_LOG: join(root, "argv.jsonl") }).stdout).toBe("1.2.3 from the program\n")
   })
 
+  it("starts the wcat launcher check on --version when the package declares a wcat- program", async () => {
+    write(
+      "package.json",
+      json({ name: "demo", version: "1.2.3", type: "module", bin: { demo: "x", "wcat-demo": "x" } }),
+    )
+    write(
+      "node_modules/@wirecat/cli-base/package.json",
+      json({ name: "@wirecat/cli-base", type: "module", exports: { "./wcat/start": "./start.js" } }),
+    )
+    write(
+      "node_modules/@wirecat/cli-base/start.js",
+      `import { writeFileSync } from "node:fs"
+export const wcatStart = async (tool) => writeFileSync(process.env.STARTED, JSON.stringify([tool, process.argv.slice(2)]))
+`,
+    )
+    await main(["bundle", "--bin", "dist/bin/demo.js"], io)
+    const started = join(root, "started.json")
+    expect(run(["--version"], { STARTED: started }).stdout).toBe("1.2.3\n")
+    expect(JSON.parse(readFileSync(started, "utf8"))).toEqual([{ command: "demo", version: "1.2.3" }, ["--version"]])
+
+    write("node_modules/@wirecat/cli-base/start.js", "throw new Error('broken')\n")
+    const broken = run(["-V"], { STARTED: started })
+    expect([broken.stdout, broken.stderr, broken.status]).toEqual(["1.2.3\n", "", 0])
+  })
+
   it("names in the loader only the chunks it built, for a server to preload", async () => {
     await main(["bundle", "--bin", "dist/bin/demo.js"], io)
     const loader = readFileSync(join(root, "dist/bin/demo.js"), "utf8")
