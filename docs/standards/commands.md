@@ -84,8 +84,9 @@ per profile, and only `defaults` is filled.
 - **Why:** an option that turns a command into a different report hides that report from anyone reading the tree.
 - **Enforced by:** review only.
 - **Example:** ranking is `stats messages top`, not a ranking mode on `search messages`. Options choose the scope,
-  measure, order or format of the same action. No command both shows and changes something; saving what it read
-  into the local store is not a change ([WC-CMD-17](#wc-cmd-17--declare-effects-on-every-command)).
+  measure, order or format of the same action. No command both shows and changes something. A sync saving what it
+  read into the local store is not a change ([WC-CMD-17](#wc-cmd-17--declare-effects-on-every-command)), but a search
+  saves nothing: it shows what it found on the service and names the sync that would store it.
 - **Exceptions:** a documented preparatory fetch such as `--sync-first`. It keeps its own permissions and reports
   its outcome.
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0. **Rulings:** NEED-1880 (`mcp revoke` is its own command; it
@@ -217,6 +218,11 @@ store or files without reading the service first (`remote: "none"`, `local: "wri
 ([WC-MCP-4](mcp.md#wc-mcp-4--read-runs-only-reading-commands-and-write-only-writing-ones)) and as a next step
 ([WC-OUT-9](output.md#wc-out-9--offer-at-most-two-next-steps-and-mark-a-step-safe-only-when-it-changes-nothing-on-the-service)).
 
+A search is never such a read: it writes nothing to the local store, even when it asks the service
+(`--backend server|both`). It shows what the service found with `found_in: "server"` and `ingested: false`, and its
+`next` names the sync that stores it, such as `mail <profile> sync --query <query>` (owner's ruling, 2026-11-29;
+[wirecat#928](https://github.com/WireCatLabs/wirecat/issues/928)). Its effects are `{ remote: "read", local: "read" }`.
+
 - **Why:** retries and unasked next steps are judged on effects, and a command without them counts as a write.
 - **Enforced by:** `missing-command-effects` · `cli-core: src/cli/effects.test.ts` · `wirecat: src/effects.test.ts`.
 - **Example:** `annotate(send, { effects: { remote: "write", local: "write" } })`. Each side is `none`, `read` or
@@ -229,7 +235,8 @@ store or files without reading the service first (`remote: "none"`, `local: "wri
   an MCP tool never offers the option, so it runs through `read`, and `<PREFIX>_READ_ONLY` refuses only a run that
   gives the option.
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0 (what counts as a read: cli-base 0.65.0). **Rulings:** the
-  owner's ruling on what counts as a read over MCP (2026-10-27).
+  owner's ruling on what counts as a read over MCP (2026-10-27); the owner's ruling that a search never writes to the
+  store (2026-11-29).
 
 ### WC-CMD-18 · Declare `lifetime` and `cooperative` instead of matching command names
 
