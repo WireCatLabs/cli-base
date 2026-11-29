@@ -8,6 +8,14 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.1.3 — 30.11.2026
+
+### Fixed
+
+- **`wcat --help` and `wcat help <topic>` show wcat's own help** when `wcat-wirecat` is installed. They printed the
+  tool list, so the documented entry and `wcat help options`, where `--compact` is described, never reached wcat's
+  commands. Bare `wcat` and `wcat --help --json` still list the tools.
+
 ## 3.1.2 — 29.11.2026
 
 ### Added
