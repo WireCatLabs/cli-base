@@ -13,7 +13,6 @@ export const OTHER_REPOSITORIES: readonly string[] = [
   "bitrix24-cli",
   "cli-core",
   "cli-docs",
-  "cli-memo",
   "cli-testing",
   "community",
   "drive-cli",
@@ -21,6 +20,7 @@ export const OTHER_REPOSITORIES: readonly string[] = [
   "max-cli",
   "tg-cli",
   "whatsapp-cli",
+  "wirecat",
   "zoom-cli",
 ]
 

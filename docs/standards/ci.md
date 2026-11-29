@@ -10,7 +10,7 @@ Rule ids on this page are `WC-CI-<n>`. How to read a rule, how ids work and whic
 [Releases page](releases.md); which scanners must exist and how workflows are hardened is on the
 [Security page](security.md).
 
-"The WireCat repositories" on this page means every WireCat CLI (today tg, max, memo, drive, zoom, wa, gcal and b24; a
+"The WireCat repositories" on this page means every WireCat CLI (today tg, max, wcat, drive, zoom, wa, gcal and b24; a
 CLI made with `npx @wirecat/cli-template new` counts from its first commit), cli-base, cli-core, cli-testing, cli-docs,
 plus community itself. cli-template follows every rule here as a CLI does
 ([New CLI](new-cli.md#the-template-repository-itself)).
@@ -58,7 +58,7 @@ plus community itself. cli-template follows every rule here as a CLI does
 - **Why:** it is the first build-level answer on a pull request, so it must stay fast enough that nobody wants it gone.
 - **Enforced by:** `standards.yml:standards` · `pnpm ci:quick`.
 - **Example:** what each repository runs today:
-  - tg, max, memo, wa, b24 and cli-template: `pnpm typecheck && pnpm build && pnpm lint:commands`;
+  - tg, max, wcat, wa, b24 and cli-template: `pnpm typecheck && pnpm build && pnpm lint:commands`;
   - drive: `pnpm typecheck && pnpm lint:commands`, which builds first;
   - zoom, cli-base and cli-testing: `pnpm typecheck`;
   - cli-core: none since 2026-11-26, its `ci / check` types every pull request (WC-CI-3 exception);
@@ -103,7 +103,7 @@ plus community itself. cli-template follows every rule here as a CLI does
   cli-docs validates its site before each deployment instead, and community has no build. Third-party security apps
   may post their own checks.
 - **Applies to:** the CLIs, cli-base, cli-core and cli-testing. cli-base, whatsapp-cli, tg-cli, max-cli, cli-core,
-  cli-memo, zoom-cli, drive-cli, gcal-cli, bitrix24-cli and cli-template have `pr.yml`; cli-testing does not have it
+  wirecat, zoom-cli, drive-cli, gcal-cli, bitrix24-cli and cli-template have `pr.yml`; cli-testing does not have it
   yet. **Since:** cli-base 0.41.0 (pull request validation since cli-base 0.45.0). **Rulings:** none.
 
 ### WC-CI-6 · Run the changelog guard on every pull request
@@ -180,7 +180,7 @@ its prompt in cli-template says so from cli-template 0.8.0. A CLI on an older te
   | 02:20 | notion-cli |
   | 02:24 | whatsapp-cli |
   | 02:27 | gcal-cli |
-  | 02:31 | cli-memo |
+  | 02:31 | wirecat |
   | 02:34 | bitrix24-cli |
   | 02:36 | attio-cli |
   | 02:38 | cli-core |
@@ -228,7 +228,7 @@ its prompt in cli-template says so from cli-template 0.8.0. A CLI on an older te
 - **Why:** a red merge breaks `main` for every parallel branch, and an admin merge skips the only gate there is.
 - **Enforced by:** `whatsapp-cli: main ruleset required checks` · `cli-core: main ruleset required checks` ·
   `tg-cli: main ruleset required checks` · `max-cli: main ruleset required checks` ·
-  `cli-memo: main ruleset required checks` · `drive-cli: main ruleset required checks` ·
+  `wirecat: main ruleset required checks` · `drive-cli: main ruleset required checks` ·
   `gcal-cli: main ruleset required checks` · `bitrix24-cli: main ruleset required checks`, plus the main rulesets of
   cli-base and cli-template. In each repository with pr.yml, the ruleset requires the pull request validation jobs besides the
   standards job. cli-testing and cli-docs have no pr.yml, so their rulesets require only the standards job, and

@@ -166,7 +166,7 @@ and which run after merge is in [CI](ci.md).
   number. Each excluded file has its reason written beside it.
 - **Exceptions:** generated code, types-only files, the entry point, and code that only runs under Bun or as a
   separate process, each with its reason.
-- **Applies to:** all CLIs and the shared packages. memo has no thresholds yet; drive and zoom have no per-file
+- **Applies to:** all CLIs and the shared packages. drive and zoom have no per-file
   floor. **Since:** cli-base 0.41.0. **Rulings:** dev-process:4.
 
 ### WC-TEST-12 · Every command and option has a test, or a written reason
@@ -183,7 +183,7 @@ and which run after merge is in [CI](ci.md).
   It names two tests: one that checks every generated command's options against the snapshot, and one that drives a
   generated command through `run()` into the executor every generated command shares. A hand-written command in the
   same CLI still needs its own test or live scenario.
-- **Applies to:** all CLIs. memo's check fails only on a stale page, not yet on an option with no test.
+- **Applies to:** all CLIs. wcat's check fails only on a stale page, not yet on an option with no test.
   **Since:** cli-base 0.41.0. **Rulings:** NEED-359.
 
 ### WC-TEST-13 · Keep offline contracts for help, discovery, errors and the MCP tool list

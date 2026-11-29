@@ -21,7 +21,7 @@ cli-core serves `mcp serve --profiles`
 messengers and for the CLIs below that use its shared server.
 zoom serves the three shared tools over its own commands from zoom-cli 0.35.0 (`zm <profile> mcp serve`, cli-core's
 `toolsFromCommands` and `runCommandForAgent`), and gcal does the same (`gcal <profile> mcp serve`). b24 serves the
-same three tools through cli-core's `appMcpCommand` (`b24 <profile> mcp serve`). memo and drive have their own servers: memo has hand-written
+same three tools through cli-core's `appMcpCommand` (`b24 <profile> mcp serve`). wcat and drive have their own servers: wcat has hand-written
 tools, and drive builds one tool per command from its command tree and skips commands through its own list. Those two are known
 gaps against these rules.
 
@@ -157,7 +157,7 @@ and lists the profiles served. Each call follows its own profile's permissions.
 `--profiles` that the person installing it fills in. That argument is `"type": "named"`, `"isRequired": true`, with
 a `"placeholder"` such as `personal` and no `"value"`, so the client asks which profiles to serve. A fixed
 `"value": "all"` is the default this rule forbids: every client installed from the registry would reach every
-account on the computer. The person may still type `all`. memo, which has no profiles, passes `mcp serve` alone.
+account on the computer. The person may still type `all`. wcat, which has no profiles, passes `mcp serve` alone.
 The two `version` fields in `server.json`, the server's and its package's, are not kept by hand: `release.yml` sets
 both to the version it publishes, then runs `mcp-publisher validate`, so a new CLI leaves them at `0.0.0`.
 
@@ -177,11 +177,11 @@ both to the version it publishes, then runs `mcp-publisher validate`, so a new C
 - **Example:** `max work mcp serve`, `max mcp serve --profiles work,personal` or `max mcp serve --profiles all`.
   Under the last two, a call reads `max_read { "profile": "work", "command": "inbox", "arguments": {} }`.
   `max mcp serve` alone is refused, and its message lists `personal` and `work`.
-- **Exceptions:** the bot server needs no held connection: each Bot API call is plain HTTPS. memo has no profiles of
+- **Exceptions:** the bot server needs no held connection: each Bot API call is plain HTTPS. wcat has no profiles of
   its own, so `--profiles` stays absent on its `mcp serve`, `mcp revoke` and `mcp server start`, `status` and `stop`;
   it reads other CLIs' stores and selects their accounts with `--source email:<name>` or `--account telegram:1`
   ([cli-base#390](https://github.com/WireCatLabs/cli-base/issues/390), owner decision 2026-10-31). The audit declares
-  this once, as a difference of memo, not of the other CLIs.
+  this once, as a difference of wcat, not of the other CLIs.
 - **Applies to:** messenger CLIs; the MCP Registry entry above, every CLI that ships a `server.json`. **Since:**
   cli-base 0.41.0; the registry entry since cli-base 0.117.0. **Rulings:** NEED-1881.
 
