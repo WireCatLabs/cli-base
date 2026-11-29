@@ -225,6 +225,12 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
       context.stdout.write(`wcat ${baseVersion()} (@wirecat/cli-base${by})\n\n${listText(tools)}`)
       return 0
     }
+    // Help is about wcat's own commands, where `--compact` and the other global options are; bare `wcat` and
+    // `wcat --help --json` still list the tools.
+    if (!json && (first === "--help" || first === "-h" || first === "help")) {
+      const [wirecat] = findOnPath(WIRECAT_PROGRAM, context)
+      if (wirecat !== undefined) return await runTool(wirecat, args, context)
+    }
     if (words.length === 0 || first === "--help" || first === "-h" || first === "help") {
       const tools = await listTools(context)
       if (json) context.stdout.write(`${JSON.stringify(envelope(tools, started))}\n`)
