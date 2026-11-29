@@ -72,7 +72,7 @@ export const listTools = async (context: WcatContext): Promise<ListedTool[]> => 
       name: tool.name,
       installed: false,
       package: tool.package,
-      install: `npm install -g ${tool.package}`,
+      install: `pnpm add -g ${tool.package}`,
     }),
   )
   return [...found, ...missing]
@@ -203,7 +203,7 @@ const wirecatMissing = (word: string): CliError => {
   const pkg = FIRST_PARTY_TOOLS.find((tool) => tool.name === WIRECAT_TOOL)?.package
   return new CliError(
     "not_found",
-    `wcat ${word} is a command of ${WIRECAT_PROGRAM}, which is not on PATH${pkg ? `; install it: npm install -g ${pkg}` : ""}`,
+    `wcat ${word} is a command of ${WIRECAT_PROGRAM}, which is not on PATH${pkg ? `; install it: pnpm add -g ${pkg}` : ""}`,
     { reason: "tool.not-installed", tool: WIRECAT_TOOL },
   )
 }

@@ -115,7 +115,7 @@ describe.skipIf(process.platform === "win32")("wcat, installed like npm installs
     expect(byName.get("beta")).toMatchObject({ installed: true, version: "1.0.0", description: "the beta tool" })
     expect(byName.get("gamma")).toEqual({ name: "gamma", installed: true, path: join(other, "wcat-gamma") })
     expect(byName.has("help")).toBe(false)
-    expect(byName.get("tg")).toMatchObject({ installed: false, install: "npm install -g @wirecat/tg-cli" })
+    expect(byName.get("tg")).toMatchObject({ installed: false, install: "pnpm add -g @wirecat/tg-cli" })
 
     const text = run(join(bin, "wcat"), [])
     expect(text.stdout).toMatch(/^ {2}alpha +1\.0\.0 +the alpha tool$/m)
