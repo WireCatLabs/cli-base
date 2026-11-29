@@ -8,6 +8,15 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.1.2 — 29.11.2026
+
+### Added
+
+- **`--quick` is a vocabulary flag** (role `mode`): a search for typing as you go, as `search all --quick` in cli-core
+  runs it for WireCat Desktop's quick search. It finds words and word starts only: no meaning, no reranker, no typo
+  lookups, a 1–2 letter query reads the newest items only, and it writes nothing. `--exact` keeps its meaning, exact
+  word forms. The command lint no longer flags `--quick`.
+
 ## 3.1.1 — 29.11.2026
 
 ### Added
