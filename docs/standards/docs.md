@@ -28,7 +28,7 @@ Rule ids on this page are `WC-DOC-<n>`. How to read a rule, how ids work and whi
   `zoom-cli: pnpm docs:check` · `gcal-cli: pnpm docs:check` · `bitrix24-cli: pnpm docs:check`.
 - **Example:** write "`--limit` defaults to 50", not "~~20~~ 50 (correction 2026-10-01, NEED-12)".
 - **Exceptions:** none. `cli-dev docs-check` checks this when the CLI's rules module sets `userPage`. tg, max, wa,
-  zoom, gcal, b24 and cli-template set it; memo, drive and cli-base's default check do not.
+  zoom, gcal, b24 and cli-template set it; wcat, drive and cli-base's default check do not.
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0. **Rulings:** none.
 
 ### WC-DOC-3 · Every document states current facts; rewrite a wrong sentence in place
@@ -151,7 +151,7 @@ Rule ids on this page are `WC-DOC-<n>`. How to read a rule, how ids work and whi
   changelog fragments instead, so open pull requests stop conflicting on the same lines: each pull request adds
   `changes/<branch>.md` (lower case, `/` as `-`) with one or more of the WC-DOC-15 headings as `###` and its entries
   under them. Its release collects them into the version's section and deletes them, so `CHANGELOG.md` then usually
-  has no pending section at all. cli-core, cli-memo and bitrix24-cli do this, each with its own
+  has no pending section at all. cli-core, wirecat and bitrix24-cli do this, each with its own
   `scripts/changelog-fragments.ts` in `pnpm docs:check` for the fragments' names and headings; `cli-dev docs-check`
   does not read them.
 - **Applies to:** all CLIs and shared libraries. **Since:** cli-base 0.41.0; the empty-section check since the
@@ -172,7 +172,7 @@ Rule ids on this page are `WC-DOC-<n>`. How to read a rule, how ids work and whi
   ([WC-DOC-20](#wc-doc-20--a-released-section-is-frozen-and-a-new-entry-goes-under-an-existing-heading)). A CLI that
   moves to this set puts its last version with the old headings in its changelog rules as
   `legacyHeadingsThrough: "<version>"`, and the check skips heading names and repeats in every section at or below
-  that version. tg-cli keeps the old headings up to 0.69.0, still with its own copy of that rename. memo still
+  that version. tg-cli keeps the old headings up to 0.69.0, still with its own copy of that rename. wcat still
   writes `Changed — may break scripts`, `Documentation` and `Deprecated`, and drive writes `Changed`. Neither runs
   this check yet; they move to this set.
 - **Applies to:** all CLIs and shared libraries. **Since:** cli-base 0.41.0. **Rulings:** none.

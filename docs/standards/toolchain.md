@@ -15,7 +15,7 @@ The [community standards](https://github.com/WireCatLabs/community/blob/main/sta
 one source of the presets. Each repository holds a copy of them in `config/wirecat/`, installed by
 `adopt-standards.py`.
 
-"The WireCat repositories" on this page means every WireCat CLI (today tg, max, memo, drive, zoom, wa, gcal and b24; a
+"The WireCat repositories" on this page means every WireCat CLI (today tg, max, wcat, drive, zoom, wa, gcal and b24; a
 CLI made with `npx @wirecat/cli-template new` counts from its first commit), cli-base, cli-core, cli-testing, cli-docs,
 plus community itself. cli-template follows every rule here as a CLI does
 ([New CLI](new-cli.md#the-template-repository-itself)).
@@ -75,7 +75,7 @@ plus community itself. cli-template follows every rule here as a CLI does
   no `exclude` of its own. A file that sets the build's `exclude` again checks no test file and still passes.
   `tsconfig.scripts.json` extends `@wirecat/cli-base/tsconfig.scripts.json` and covers `scripts/`. The `typecheck`
   script runs all three projects.
-- **Exceptions:** a new folder of TypeScript goes into one of these projects in the same pull request. memo has no
+- **Exceptions:** a new folder of TypeScript goes into one of these projects in the same pull request. wcat has no
   `tsconfig.scripts.json` yet.
 - **Applies to:** the CLIs, cli-core, cli-base and cli-testing. **Since:** cli-base 0.41.0. **Rulings:** none.
 
@@ -92,10 +92,10 @@ plus community itself. cli-template follows every rule here as a CLI does
   tg, max and wa, in zoom's full validation, in cli-core's old-Node job and in cli-template's `node-22` job (Node
   22.16.0, from cli-template 0.11.0), which a CLI made from the template gets with `upgrade`; gcal has its own
   `node-22` job.
-- **Exceptions:** cli-docs and community publish no runtime package. tg needs `^22.19.0`. memo, drive, cli-base and
+- **Exceptions:** cli-docs and community publish no runtime package. tg needs `^22.19.0`. wcat, drive, cli-base and
   the CLIs made from a template before 0.11.0 do not run Node 22 in any workflow yet.
   The unit suite runs on Windows and macOS for tg, max and drive
-  (`platforms: true`), and for gcal at release, monthly and on a manual run; zoom and memo still fail tests there,
+  (`platforms: true`), and for gcal at release, monthly and on a manual run; zoom and wcat still fail tests there,
   so theirs is off.
 - **Applies to:** the CLIs, cli-core and cli-base. **Since:** cli-base 0.41.0. **Rulings:** NEED-11.
 
@@ -252,7 +252,7 @@ no-unbounded-spread ([WC-TOOL-12](#wc-tool-12--do-not-spread-a-list-of-user-data
 - **Example:** `rumdl check --config config/wirecat/rumdl.toml README.md docs/*.md`, inside `docs:check`. The preset
   turns off line length (MD013), first-line heading (MD041) and relative links (MD057), because other checks cover
   them.
-- **Exceptions:** memo, drive, cli-base and cli-core do not run `rumdl` yet.
+- **Exceptions:** wcat, drive, cli-base and cli-core do not run `rumdl` yet.
 - **Applies to:** the CLIs and cli-testing. **Since:** cli-base 0.41.0. **Rulings:** none.
 
 ### WC-TOOL-20 · Build a Go part with the version in `go.mod`, and check it with gofmt, vet and its tests

@@ -93,7 +93,7 @@ Rule ids on this page are `WC-CMP-<n>`. How to read a rule, how ids work and whi
 
 - **Why:** a quality claim against another tool is the claim a reader is most likely to test.
 - **Enforced by:** review only.
-- **Example:** "memo finds better answers than Hindsight" needs a result in cli-testing `performance/` and a link to
+- **Example:** "wcat finds better answers than Hindsight" needs a result in cli-testing `performance/` and a link to
   it. Without one, the row says what each tool does ("search by words and by meaning"), not which does it better.
 - **Exceptions:** none.
 - **Applies to:** all CLIs. **Since:** cli-base 0.50.4. **Rulings:** none.

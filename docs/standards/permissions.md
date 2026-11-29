@@ -17,7 +17,7 @@ Rule ids on this page are `WC-PERM-<n>`. How to read a rule, how ids work and wh
 
 ### Who follows these rules today
 
-tg, max and wa use cli-core's permissions and write guard in full. memo uses them for the shared commands only. drive
+tg, max and wa use cli-core's permissions and write guard in full. wcat uses them for the shared commands only. drive
 has its own policy and guard, with its own `--read-only` flag. zoom has per-profile `permissions` from zoom-cli 0.35.0,
 read with cli-core's `levelFor`; its writes change Zoom meetings, its built-in default is `remote-meetings: ask`, and
 it has no send journal or recipient list, since it sends no messages. gcal declares its own keys through cli-core's
@@ -375,7 +375,7 @@ A messenger's keys come from its resources (`messages`, `chats`). Any other CLI 
   `api <method>` commands: sharing a calendar is `ask` (NEED-1857), and emptying the main calendar
   (`api.calendar.calendars.clear`) is `deny`.
 - **Exceptions:** known gaps, as of 2026-11-03: drive keeps its own policy and `--read-only` flag, zoom reads its own
-  `remote-meetings` key with `levelFor`, and memo uses cli-core's permissions for the shared commands only. None of
+  `remote-meetings` key with `levelFor`, and wcat uses cli-core's permissions for the shared commands only. None of
   them declares `commandPermissions` yet.
 - **Applies to:** every CLI that writes and is not a messenger. **Since:** cli-base 0.64.0 (the levels and the shared
   keys on every path: cli-base 0.65.0; command keys on every path and passthrough methods: cli-base 0.80.1).

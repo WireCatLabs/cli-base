@@ -44,10 +44,10 @@ The calendar tables that gcal fills through cli-core (`calendars`, `calendar_ent
 ### WC-DATA-1 · A record more than one tool needs is a core entity in cli-core; a CLI's own tables stay private
 
 A core entity's table, model, store area and migration live in cli-core, and any CLI reads it through cli-core
-(memo is the general reader). A CLI may keep tables of its own — checkpoints, caches, provider bookkeeping — and no
+(wcat is the general reader). A CLI may keep tables of its own — checkpoints, caches, provider bookkeeping — and no
 other CLI reads them. Transient state is never a core entity.
 
-- **Why:** every tool and memo can rely on the same people, events and documents, while a tool's internals stay free
+- **Why:** every tool and wcat can rely on the same people, events and documents, while a tool's internals stay free
   to change.
 - **Enforced by:** review only.
 - **Example:** calendars, calendar entries, events, persons, contacts, documents and files are core; drive's sync

@@ -218,7 +218,7 @@ store or files without reading the service first (`remote: "none"`, `local: "wri
 ([WC-OUT-9](output.md#wc-out-9--offer-at-most-two-next-steps-and-mark-a-step-safe-only-when-it-changes-nothing-on-the-service)).
 
 - **Why:** retries and unasked next steps are judged on effects, and a command without them counts as a write.
-- **Enforced by:** `missing-command-effects` · `cli-core: src/cli/effects.test.ts` · `cli-memo: src/effects.test.ts`.
+- **Enforced by:** `missing-command-effects` · `cli-core: src/cli/effects.test.ts` · `wirecat: src/effects.test.ts`.
 - **Example:** `annotate(send, { effects: { remote: "write", local: "write" } })`. Each side is `none`, `read` or
   `write`. A sync that reads the service and writes the local store is `{ remote: "read", local: "write" }`.
 - **Exceptions:** none. Without `effects`, the error handler never marks a failure safe to retry, and a next step
@@ -329,10 +329,10 @@ store or files without reading the service first (`remote: "none"`, `local: "wri
 ### WC-CMD-27 · Refuse a command path that arrived as one word
 
 - **Why:** a shell loop that quotes `"projects add"` would otherwise get the root help and no reason.
-- **Enforced by:** `src/commands/commands.test.ts` · `cli-memo: src/program.test.ts` · `cli-core: src/cli/program.ts`.
+- **Enforced by:** `src/commands/commands.test.ts` · `wirecat: src/program.test.ts` · `cli-core: src/cli/program.ts`.
 - **Example:** call `refuseJoinedPath(program, args)` before `parseAsync`. It throws a `validation_error` that names
   the words to type.
-- **Exceptions:** none. memo and cli-core call `refuseJoinedPath` before parsing.
+- **Exceptions:** none. wcat and cli-core call `refuseJoinedPath` before parsing.
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0. **Rulings:** none.
 
 ## External references
@@ -440,7 +440,7 @@ plain read never rewrites the file.
 
 - **Why:** the owner finds and edits every setting in the file, without reading the docs to learn that it exists.
 - **Enforced by:** review only.
-- **Example:** `memo config migrate` adds `"agent_decisions": false` to a file that lacks it; `memo config show` lists
+- **Example:** `wcat config migrate` adds `"agent_decisions": false` to a file that lacks it; `wcat config show` lists
   it as `false (default)`.
 - **Exceptions:** lists and sections that need fields no default can give (accounts, folders, permissions) get no
   placeholder. A secret is never declared, since `config show` prints every value. A setting whose absence means
@@ -457,9 +457,9 @@ The CLI that owns the thing opens it; a ref for another account or provider fail
 right one, never `not_found`.
 
 - **Why:** agents copy refs from one CLI's output into the next command. Each ref that fails costs a retry, a guess
-  or a correction from the owner: memo printed `chat:max/…`, and max read it as a chat title.
+  or a correction from the owner: wcat printed `chat:max/…`, and max read it as a chat title.
 - **Enforced by:** `src/query/parser.test.ts` · `cli-core: src/domain/references.test.ts`.
-- **Example:** `memo relationships list about:project:1` and `about:chat:max/1/2` read the ref as one value;
+- **Example:** `wcat relationships list about:project:1` and `about:chat:max/1/2` read the ref as one value;
   `max work messages list chat:max/<account>/<id>` answers as the bare id does.
 - **Exceptions:** none. Known gaps, as of 2026-11-03: the query value works from cli-base 0.75.3 in each CLI that
   takes it; chat and message arguments in tg, max and wa, and `document:N` in drive's `knowledge` commands, follow
@@ -539,7 +539,7 @@ a subcommand of its own to a shared group. A CLI does not need every path.
 
 - **Why:** a hand-built `session` or `doctor` looks the same in help, but it misses every later fix in cli-core. The
   audits of 25.11.2026 found an own `session` in zoom, drive, gcal, ydisk, notion and the CRM CLIs, an own `mirrors`
-  in ydisk, an own `doctor` in memo and an own MCP server in memo. `assertSharedContracts` checks only the commands
+  in ydisk, an own `doctor` in wcat and an own MCP server in wcat. `assertSharedContracts` checks only the commands
   cli-core marked, so none of these failed a check.
 - **Enforced by:** `reserved-shared-command`.
 - **How it is checked:** the lint and the family audit read the CLI's command tree as JSON, where cli-core marks

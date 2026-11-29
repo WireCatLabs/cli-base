@@ -237,7 +237,7 @@ Every run, a CLI writes its provider's entry — `{ name, kind, aliases, command
 every other CLI knows the new provider's kind without a cli-core release. A row whose provider no entry names is left
 out of search and listed under `skipped`, with the hint to run that CLI once.
 
-- **Why:** a new source joins search and memo without editing cli-core, and a provider nobody described is never read
+- **Why:** a new source joins search and wcat without editing cli-core, and a provider nobody described is never read
   as something it is not (until this rule, an unlisted provider was searched as a messenger).
 - **Enforced by:** `cli-core: src/store/sqlite/providers.test.ts`.
 - **Example:** gcal registers `{ name: "google-calendar", kind: "events", aliases: ["gcal", "calendar"], command:
