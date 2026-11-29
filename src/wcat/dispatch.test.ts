@@ -123,6 +123,11 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     expect(await wcat(["mail"])).toBe(6)
     expect(err).toContain("no wcat-mail on PATH")
 
+    expect(await wcat(["--help"])).toBe(4)
+    expect(readFileSync(join(other, "args"), "utf8")).toBe("--help|")
+    expect(await wcat(["help", "options"])).toBe(4)
+    expect(readFileSync(join(other, "args"), "utf8")).toBe("help|options|")
+
     tool(other, "wcat-wirecat", describing("wirecat"))
     out = ""
     expect(await wcat([])).toBe(0)
