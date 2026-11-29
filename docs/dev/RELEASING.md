@@ -2,9 +2,9 @@
 
 A pull request adds its changelog entries under `## Unreleased`, or in a fragment, `changes/<branch>.md`, under the
 changelog's `###` headings; fragments of open pull requests do not conflict with each other.
-An Added, Deprecated or "Changed — experimental" entry raises the minor; "Changed — may break callers" or Removed
-raises the major from 1.0.0 on and the minor before it; only fixes and document changes raise the patch
-([Releases](../standards/releases.md#wc-rel-7--versions-are-xyz-a-break-of-the-stable-api-raises-the-major-from-100-on-and-the-minor-before-it)).
+"Changed — may break callers" or Removed raises the minor; every other entry raises the patch; a major ships only
+when the owner sets it and runs `bin/release --major`
+([Releases](../standards/releases.md#wc-rel-7--versions-are-xyz-a-break-raises-the-minor-anything-else-the-patch-and-only-the-owner-picks-a-major)).
 No version pull request is needed: on `main`, run
 
 ```sh

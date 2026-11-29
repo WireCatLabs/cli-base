@@ -152,8 +152,8 @@ jobs:
             awk -v title="## $UNRELEASED" '/^## /{if (u) exit; u = ($0 == title); next} u && NF {found = 1; exit} END {exit !found}' CHANGELOG.md
           }
           count=$(find changes -maxdepth 1 -type f -name '*.md' ! -name README.md 2>/dev/null | wc -l)
-          # The changes/ fragments go into the version's section, which may then need a higher level (an Added is a
-          # minor, a stable break a major from 1.0.0 on).
+          # The changes/ fragments go into the version's section, which may then need a higher level (a break needs
+          # a minor; a major is only chosen by hand).
           collect() {
             [ "$count" -eq 0 ] || $CLI_DEV changelog fragments --collect "$version"
             levelled=$($CLI_DEV changelog level --next "$version")

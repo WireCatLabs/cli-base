@@ -15,8 +15,6 @@
 // 4. A change to a stable API report, `api/<entry>.api.txt` (`cli-dev api-report`), has its changelog heading among the
 //    entries the pull request adds: a removed or changed line needs "Changed — may break callers" or "Removed", an
 //    added one "Added". A report the base did not have is a first one and needs nothing.
-// 5. From 1.0.0 on, a pull request that adds a stable break ("Changed — may break callers", "Removed") carries the
-//    `major` label: it waits for a major the owner chose (WC-REL-7).
 import { execFileSync } from "node:child_process"
 
 type Sections = Map<string, string[]>
@@ -119,9 +117,6 @@ export function checkChangelog(input: {
   fragments?: string[]
   /** Each `api/<entry>.api.txt` the pull request changes; `base` is absent for a new one. */
   api?: ApiReport[]
-  /** The head's package.json version and the pull request's labels, for the `major` label rule. */
-  version?: string
-  labels?: string[]
 }): string | undefined {
   const repeated = duplicateHeading(input.head)
   if (repeated) return `CHANGELOG.md: duplicate heading for ${repeated}; keep one section per version`
@@ -161,9 +156,6 @@ export function checkChangelog(input: {
   const added = addedHeadings(base, head, input.fragments ?? [])
   const api = apiProblem(input.api ?? [], added)
   if (api) return api
-  const major = Number((input.version ?? "0").split(".")[0])
-  if (major >= 1 && BREAKS.some((heading) => added.has(heading)) && !input.labels?.includes("major"))
-    return `a stable break ("Changed — may break callers" or "Removed") needs a major: add the \`major\` label, and the pull request waits for the next major (WC-REL-7)`
 
   if (!BREAKING_TITLE.test(input.title)) return undefined
   const entry = (line: string) => line.trim() !== "" && !line.startsWith("#")
@@ -202,16 +194,10 @@ function main() {
     .split("\n")
     .filter((path) => API_REPORTS.test(path))
     .map((path) => ({ path, base: shown(mergeBase, path), head: shown(headSha, path) ?? "" }))
-  let labels: string[] = []
-  try {
-    labels = JSON.parse(process.env.LABELS || "[]")
-  } catch {}
   const message = checkChangelog({
     title,
     fragments,
     api,
-    labels,
-    version: JSON.parse(shown(headSha, "package.json") ?? "{}").version,
     base: show(mergeBase),
     head: show(headSha),
     tags: git("tag", "--list", "v*").split("\n").filter(Boolean),

@@ -1,6 +1,6 @@
 /**
- * The version level a changelog section needs. `Added`, `Deprecated` and `Changed — experimental` need a minor; a
- * break of the stable API (`Changed — may break callers`, `Removed`) a major from 1.0.0 on, a minor before it.
+ * The version level a changelog section needs: a break (`Changed — may break callers`, `Removed`) a minor, anything
+ * else a patch. A major is never needed: the owner picks one by hand (WC-REL-7).
  */
 const LEVELS = ["patch", "minor", "major"] as const
 type Level = (typeof LEVELS)[number]
@@ -16,11 +16,8 @@ const raised = (from: string, to: string): Level => {
   return y !== b ? "minor" : "patch"
 }
 
-const needed = (version: string, section: string): Level => {
-  if (/^### (Changed — may break callers|Removed)$/m.test(section))
-    return (parse(version)[0] ?? 0) >= 1 ? "major" : "minor"
-  return /^### (Added|Deprecated|Changed — experimental)$/m.test(section) ? "minor" : "patch"
-}
+const needed = (section: string): Level =>
+  /^### (Changed — may break callers|Removed)$/m.test(section) ? "minor" : "patch"
 
 const raise = (from: string, level: Level) => {
   const [a = 0, b = 0, c = 0] = parse(from)
@@ -47,14 +44,14 @@ const sections = (changelog: string) => {
 export const levelledVersion = (changelog: string, next: string): string => {
   const parts = sections(changelog)
   if (!parts || !PLAIN.test(next)) return next
-  return later(next, raise(parts.previous, needed(next, parts.section)))
+  return later(next, raise(parts.previous, needed(parts.section)))
 }
 
 export const versionLevelProblem = (changelog: string): string | undefined => {
   const parts = sections(changelog)
   if (!parts?.version || !PLAIN.test(parts.version)) return undefined
   const { version, previous, section } = parts
-  const want = needed(version, section)
+  const want = needed(section)
   const got = raised(previous, version)
   if (LEVELS.indexOf(got) >= LEVELS.indexOf(want)) return undefined
   return `${version} raises the ${got} version over ${previous}, but its changelog needs a ${want} release`

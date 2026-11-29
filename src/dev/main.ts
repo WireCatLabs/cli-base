@@ -116,8 +116,8 @@ const USAGE = `usage: cli-dev <command> [options]
                                        version's section and deletes them
   changelog level [--next <x.y.z>] [--file <path>]
                                        fails when the top section's version is a lower level than its
-                                       headings need (Added: minor; a break: major, minor before
-                                       1.0.0); --next prints the version a release of x.y.z needs
+                                       headings need (a break: minor; anything else: patch);
+                                       --next prints the version a release of x.y.z needs
   docs-check [--rules <module>] [--ids <A,B>] [--pages]
                                        links, anchors and the changelog's shape; --pages also
                                        docs/ against docs/meta.json, the docs portal's structure

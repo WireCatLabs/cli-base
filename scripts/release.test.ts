@@ -145,16 +145,27 @@ describe.skipIf(spawnSync("sh", ["-c", "command -v flock"]).status !== 0)("bin/r
     expect(branches).toEqual(["main"])
   })
 
-  it("raises to the level the fragments need: an Added is a minor", () => {
+  it("raises to the level the fragments need: a break is a minor", () => {
     const { run, branches, show } = release({
+      version: "0.131.1",
+      published: ["0.131.0", "0.131.1"],
+      changelog: above("## 0.131.1 — 23.11.2026\n\n### Fixed\n\n- **One.** A fix."),
+      fragment: "### Removed\n\n- **Pages.** Pages are no longer written.\n",
+    })
+    expect(run.stdout).toContain("0.131.1 is already on npm — publishing 0.132.0 instead")
+    expect(show("release/0.132.0", "CHANGELOG.md")).toMatch(/## 0\.132\.0 — [\d.]+\n\n### Removed\n\n- \*\*Pages\.\*\*/)
+    expect(branches).not.toContain("release/0.131.2")
+  })
+
+  it("publishes an Added as a patch", () => {
+    const { run, branches } = release({
       version: "0.131.1",
       published: ["0.131.0", "0.131.1"],
       changelog: above("## 0.131.1 — 23.11.2026\n\n### Fixed\n\n- **One.** A fix."),
       fragment: "### Added\n\n- **Pages.** Pages are written.\n",
     })
-    expect(run.stdout).toContain("0.131.1 is already on npm — publishing 0.132.0 instead")
-    expect(show("release/0.132.0", "CHANGELOG.md")).toMatch(/## 0\.132\.0 — [\d.]+\n\n### Added\n\n- \*\*Pages\.\*\*/)
-    expect(branches).not.toContain("release/0.131.2")
+    expect(run.stdout).toContain("0.131.1 is already on npm — publishing 0.131.2 instead")
+    expect(branches).toContain("release/0.131.2")
   })
 
   it("refuses a published version with nothing unreleased instead of renaming its section", () => {
@@ -176,15 +187,14 @@ describe.skipIf(spawnSync("sh", ["-c", "command -v flock"]).status !== 0)("bin/r
     expect(branches).toEqual(["main"])
   })
 
-  it("stops a major the fragments need before anything lands, without --major", () => {
+  it("raises the minor, not the major, for a break after 1.0.0", () => {
     const { run, branches } = release({
       version: "1.0.0",
       published: ["0.131.0", "1.0.0"],
       changelog: above("## 1.0.0 — 23.11.2026\n\n### Added\n\n- **One.** A."),
       fragment: "### Removed\n\n- **Gone.** A stable name is removed.\n",
     })
-    expect(run.status).toBe(1)
-    expect(run.stderr).toContain("2.0.0 raises the major version over npm's 1.0.0")
-    expect(branches).toEqual(["main"])
+    expect(run.stdout).toContain("publishing 1.1.0 instead")
+    expect(branches).toContain("release/1.1.0")
   })
 })
