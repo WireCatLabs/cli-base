@@ -50,7 +50,7 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     expect(out).toMatch(/^ {2}alpha +1\.0\.0 +the alpha tool$/m)
     expect(out).toMatch(/^ {2}beta +2\.1\.0 +the beta tool$/m)
     expect(out).toMatch(/^ {2}gamma +\(no description\)$/m)
-    expect(out).toMatch(/^Not installed:\n {2}tg +npm install -g @wirecat\/tg-cli$/m)
+    expect(out).toMatch(/^Not installed:\n {2}tg +pnpm add -g @wirecat\/tg-cli$/m)
     expect(out).not.toMatch(/^ {2}email/m)
 
     out = ""
@@ -101,7 +101,7 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     tool(other, "wcat-people", "exit 9")
     expect(await wcat(["people", "list"])).toBe(6)
     expect(err).toContain(
-      "✗ wcat people is a command of wcat-wirecat, which is not on PATH; install it: npm install -g @wirecat/wirecat",
+      "✗ wcat people is a command of wcat-wirecat, which is not on PATH; install it: pnpm add -g @wirecat/wirecat",
     )
     err = ""
     expect(await wcat(["doctor"])).toBe(2)
@@ -127,7 +127,7 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     out = ""
     expect(await wcat([])).toBe(0)
     expect(out).not.toMatch(/^ {2}wirecat/m)
-    expect(out).toMatch(/^ {2}files +npm install -g @wirecat\/files-cli$/m)
+    expect(out).toMatch(/^ {2}files +pnpm add -g @wirecat\/files-cli$/m)
     expect(out).not.toMatch(/memo/)
   })
 
