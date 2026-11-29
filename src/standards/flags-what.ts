@@ -377,7 +377,7 @@ export const WHAT_FLAGS: VocabularyFlag[] = [
     type: "id",
     meaning: "one stored recurring series selected for meeting search",
   },
-  { name: "--meeting", value: "<id>", role: "target", type: "id", meaning: "a meeting, by its store id" },
+  { name: "--meeting", value: "<id>", role: "target", type: "id", meaning: "a meeting, by its store or service id" },
   {
     name: "--message",
     value: "<message>",
@@ -981,6 +981,7 @@ export const WHAT_FLAGS: VocabularyFlag[] = [
     type: "duration",
     meaning: "how long a claim lasts before it lapses by itself; claiming again extends it",
   },
+  { name: "--query", value: "<query>", role: "query", type: "string", meaning: "the search whose finds a sync stores" },
   {
     name: "--filter",
     value: "<query>",
