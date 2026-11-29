@@ -8,6 +8,43 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.0.0 — 29.11.2026
+
+### Added
+
+- **`devices` is a resource word**: the devices and applications signed in to an account. cli-core renames the
+  messengers' `account sessions` to `account devices`, so the lint knows the new group. `sessions` stays known until
+  every messenger CLI has moved. The `--others` flag now means "every device but this one", and the permissions
+  standard names `account devices end` and the key `account.devices.end`.
+- **A CLI's identity can declare its search, its settings page and its store info for Desktop.** `search` names the
+  search command, what it finds, the shape of its answer and the fields the person can filter by. Desktop adds the
+  paging and the query. `settings` says how `config show` answers and which keys are read-only or have choices, and
+  needs `config show` and `config set`. `storeInfo: true` needs `store info`. Each key is written only when the
+  identity sets it, so other manifests stay the same.
+- **A CLI can say what a sign-out alone removes and keeps.** `accountRemoves` and `accountKeeps` in the identity take
+  the words Desktop knows, exported as `ACCOUNT_REMOVES` and `ACCOUNT_KEEPS`. tg, for example, also ends the server
+  session and keeps the app keys. Without them the lists stay `signIn` and `settings`, `data`, `listed`.
+
+### Changed — may break callers
+
+- **`desktop.search`, `desktop.settings` and `desktop.storeInfo` in `manifestSchema` and `Manifest` may now hold a
+  value instead of always `null`, and `accountRemove.removes` and `keeps` take the wider word lists.** Code typed on
+  `Manifest` that expects `null` there no longer typechecks, and a validator on an older cli-base refuses a manifest
+  that sets these keys. A CLI that sets none of them writes the same manifest as before.
+
+### Fixed
+
+- **`cli-dev bundle` accepts a local tarball (`file:….tgz`) for cli-base or cli-core.** The exact-pin check from
+  2.0.0 refused it, so cli-base's Template job, which installs the cli-base under test as `file:../cli-base.tgz`, failed
+  before it built or tested cli-template. A tarball is one fixed build, so the bundle still runs what it was built with.
+- **`wcat` names pnpm in its install hints.** The list of tools that are not installed, and the error for a wcat
+  command whose program is missing, now say `pnpm add -g @wirecat/…`, WireCat's default package manager.
+- **A bundled CLI's `--version` writes the `wcat` launcher.** The loader `cli-dev bundle` writes answered a bare
+  `--version` before the tool started, so `wcat-wirecat --version`, the first start that `memo upgrade` and Desktop
+  run after an install, left no `wcat` command. When the package declares a `wcat-<name>` program, the loader now
+  runs `wcatStart` after printing the version: a few `stat` calls when the launcher is in place, no network and no
+  store. About 45 ms more per `--version`. A CLI picks it up when it bundles again with this cli-base.
+
 ## 2.1.1 — 28.11.2026
 
 ### Security
