@@ -392,7 +392,8 @@ const packageName = (specifier: string) =>
     .join("/")
 
 // A range would let the installed version differ from the one the CLI was built and tested against.
-const EXACT = /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/
+// A local tarball (`file:…tgz`) is one fixed build too: cli-base's Template job bundles cli-template against it.
+const EXACT = /^(?:\d+\.\d+\.\d+(?:-[\w.-]+)?|file:.+\.tgz)$/
 
 export const bundle = async (options: BundleOptions): Promise<BundleResult> => {
   const { build } = await import("esbuild")

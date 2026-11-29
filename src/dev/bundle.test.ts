@@ -303,6 +303,20 @@ export const skill = async () => readFileSync(new URL("../../skills/SKILL.md", i
     expect(err.join("\n")).toContain('@wirecat/cli-core is "^3.0.0" in dependencies: pin it exactly')
   })
 
+  it("accepts a local tarball for cli-base, as cli-base's Template job installs it", async () => {
+    write(
+      "package.json",
+      json({
+        name: "demo",
+        version: "1.2.3",
+        type: "module",
+        dependencies: { "@wirecat/cli-core": "3.0.0", "@wirecat/cli-base": "file:../cli-base.tgz" },
+      }),
+    )
+    expect(await main(["bundle", "--bin", "dist/bin/demo.js"], io)).toBe(0)
+    expect(err.join("\n")).not.toContain("pin it exactly")
+  })
+
   it("refuses a shared package the CLI imports but does not depend on", async () => {
     write(
       "package.json",
