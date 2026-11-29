@@ -351,6 +351,7 @@ export const HOW_FLAGS: VocabularyFlag[] = [
     meaning:
       "keep this run, with the command as typed and secrets hidden; record_input false leaves the typed words out",
   },
+  { name: "--quick", role: "mode", type: "switch", meaning: "words and word starts only, for typing as you go" },
   { name: "--regex", role: "mode", type: "switch", meaning: "the words are one regular expression" },
   { name: "--silent", role: "mode", type: "switch", meaning: "deliver without a notification" },
   { name: "--thread", role: "mode", type: "switch", meaning: "the stored reply chain instead of time neighbours" },
