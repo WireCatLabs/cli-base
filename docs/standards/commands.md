@@ -219,8 +219,8 @@ store or files without reading the service first (`remote: "none"`, `local: "wri
 ([WC-OUT-9](output.md#wc-out-9--offer-at-most-two-next-steps-and-mark-a-step-safe-only-when-it-changes-nothing-on-the-service)).
 
 A search is never such a read: it writes nothing to the local store, even when it asks the service
-(`--backend server|both`). It shows what the service found with `found_in: "server"` and `ingested: false`, and its
-`next` names the sync that stores it, such as `mail <profile> sync --query <query>` (owner's ruling, 2026-11-29;
+(`--backend server|both`). It shows what the service found with `found_in: "server"`, and its `next` names the sync
+that stores it, such as `mail <profile> sync --query <query>` (owner's ruling, 2026-11-29;
 [wirecat#928](https://github.com/WireCatLabs/wirecat/issues/928)). Its effects are `{ remote: "read", local: "read" }`.
 
 - **Why:** retries and unasked next steps are judged on effects, and a command without them counts as a write.
