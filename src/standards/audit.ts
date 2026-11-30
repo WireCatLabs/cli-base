@@ -154,32 +154,28 @@ const WCAT_DOCTOR_DEEP = {
     "each CLI, and no other CLI has one",
 }
 
-// The family audit measured these first in cli-base 0.98.0, as warnings; they fail since NEED-2578, and these were the
-// differences on that day. The target names no CLI list: whoever shares the entity or reason, the difference holds.
-const review = (rule: string, target: string, reason: string) => ({ rule, target, reason, review_after: "2026-11-27" })
+// The family audit measured these first in cli-base 0.98.0, as warnings; they fail since NEED-2578. Reviewed on
+// 2026-11-30 against the 18 published CLIs: the entity and reason differences that no CLI shows any more were removed,
+// and these three still hold. The target names no CLI list: whoever shares the entity or reason, the difference holds.
+const review = (rule: string, target: string, reason: string) => ({ rule, target, reason, review_after: "2027-01-29" })
 const ENTITY = "same-entity-schema"
 const REASON = "same-error-reason"
-const MESSENGERS_SINCE_0_98 = [
-  review(ENTITY, "entity contact_context", "max, tg and wa print it in different schemas (measured 2026-11-13)"),
-  review(ENTITY, "entity contact_preparation", "max, tg and wa print it in different schemas (measured 2026-11-13)"),
-  review(ENTITY, "entity linked_person", "max, tg and wa print it in different schemas (measured 2026-11-13)"),
-]
 const FAMILY_SINCE_0_98 = [
-  review(ENTITY, "entity api_method", "b24's schema differs from drive and gcal's (measured 2026-11-13)"),
-  review(ENTITY, "entity scheduled_job", "three schemas: b24, mail, memo / gcal / max, tg (measured 2026-11-13)"),
-  review(ENTITY, "entity hit", "three schemas: b24, memo, zm / gcal / max, tg, wa (measured 2026-11-13)"),
-  review(ENTITY, "entity deal", "b24's CRM deal and memo's differ (measured 2026-11-13)"),
-  review(ENTITY, "entity lead", "b24's CRM lead and memo's differ (measured 2026-11-13)"),
-  review(ENTITY, "entity product", "b24's CRM product and memo's differ (measured 2026-11-13)"),
   review(
-    REASON,
-    "reason ai.address-refused=model.address-refused",
-    "one failure under two names; cli-core 0.650.0 keeps one",
+    ENTITY,
+    "entity api_method",
+    "b24's schema differs from drive and gcal's; it closes with a b24 release (measured 2026-11-30)",
   ),
   review(
-    REASON,
-    "reason profile.unknown: code",
-    "b24 gives it not_found, drive validation_error (measured 2026-11-13)",
+    ENTITY,
+    "entity hit",
+    "three schemas: tg, max, wa, zm, gcal, b24, hubspot, attio / wcat / amo; it closes with wcat and amo releases " +
+      "(measured 2026-11-30)",
+  ),
+  review(
+    ENTITY,
+    "entity product",
+    "b24's CRM product and wcat's differ; it closes with a b24 or wcat release (measured 2026-11-30)",
   ),
   {
     rule: REASON,
@@ -209,7 +205,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
     name: "messengers",
     members: ["tg", "max"],
     covers: "tree",
-    differences: [...MESSENGERS_SINCE_0_98, ...CONFIG_UNREADABLE_RENAME],
+    differences: CONFIG_UNREADABLE_RENAME,
   },
   {
     name: "all",

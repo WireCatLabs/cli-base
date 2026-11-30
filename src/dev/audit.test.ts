@@ -678,7 +678,7 @@ describe("cli-dev audit", () => {
     expect(err.join("\n")).not.toContain("new  same-entity-schema")
     const due = (lines: string[]) => lines.filter((line) => line.includes('"same-entity-schema entity hit" was due'))
     err.length = 0
-    io.now = () => new Date("2027-01-01T12:00:00Z")
+    io.now = () => new Date("2027-03-01T12:00:00Z")
     expect(await audit("--groups", "groups.json", ...schemas)).toBe(0)
     expect(due(err)).toHaveLength(1)
     writeFileSync(
