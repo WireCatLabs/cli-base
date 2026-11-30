@@ -856,7 +856,6 @@ describe("lint rules", () => {
     expect(lintOf(root).filter((found) => words.includes(found.rule))).toEqual([])
   })
 
-  // gthb's tree (plan 2026-12-01-github-cli, 6.1): a code host's nouns, and its stats in tg-cli's shape.
   it("knows a code host's words: repos, pulls, commits, releases, milestones, and stats paths top", () => {
     const root = clean()
     const leaf = (group: Command, verb: string, example: string) =>

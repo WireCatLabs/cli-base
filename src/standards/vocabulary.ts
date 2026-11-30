@@ -320,7 +320,7 @@ const collections: [string, string][] = [
   ["sprints", "a tracker team's time-boxed runs of work, such as Linear's cycles, each with a start and an end"],
   [
     "milestones",
-    "named targets a tracker groups issues under, such as GitHub's, each with at most a due date; a run with a start and an end is a sprint",
+    "named targets a tracker groups issues under, such as GitHub's, each with an optional due date; a time-box with a start and an end is a sprint",
   ],
   // Not `teams`: GitHub has teams of its own, which are not what a sync reads.
   ["repos", "a code host's repositories the owner chose to sync, such as GitHub's"],

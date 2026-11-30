@@ -38,9 +38,9 @@ Every choice question also takes `other:<your answer>`.
 
 `new` copies the template of its own package version into `<name>-cli/`, renames the command word everywhere, runs
 `git init`, records the template version in `template.json`, writes `docs/dev/DESIGN.md` from your answers and names
-a reference CLI for your category in `AGENTS.md`: mail-cli for `mail`, bitrix24-cli for `crm`. For `tracker` it names
-none yet; the reference is linear-cli. `other:` has none;
-`AGENTS.md` then says to pick the nearest one with the owner from the Reference CLIs page. It does not
+a reference CLI for your category in `AGENTS.md`: mail-cli for `mail`, bitrix24-cli for `crm`. `tracker` and `other:`
+have none; `AGENTS.md` then says to pick the nearest one with the owner from the Reference CLIs page (for `tracker`,
+linear-cli). It does not
 install packages, push, create the repository or publish. Then:
 
 ```sh

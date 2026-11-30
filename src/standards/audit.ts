@@ -259,8 +259,8 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
     covers: ["deals", "sync", "search", "store", "schedule", "account"],
     differences: [],
   },
-  // The tracker CLIs on cli-core's shared tracker commands; gthb keeps GitHub's issues in the tracker. gthb
-  // (github-cli) is not on npm yet, so `audit --family` skips it, as beeline, until its release adds it to the family.
+  // The tracker CLIs: GitHub's issues are tracker items in gthb, as Linear's are in linear. gthb is not in the family
+  // packages yet, so `audit --family` skips it, as beeline. Which more roots to cover is settled once gthb's tree is.
   {
     name: "tracker",
     members: ["linear", "gthb"],
