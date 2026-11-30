@@ -856,6 +856,25 @@ describe("lint rules", () => {
     expect(lintOf(root).filter((found) => words.includes(found.rule))).toEqual([])
   })
 
+  it("knows a code host's words: repos, pulls, commits, releases, milestones, and stats paths top", () => {
+    const root = clean()
+    const leaf = (group: Command, verb: string, example: string) =>
+      ran(group.command(verb).description(`${verb} them`), { examples: [`tool work ${example}`] })
+    for (const noun of ["repos", "pulls", "commits", "releases", "milestones"])
+      leaf(root.command(noun).description(`the host's ${noun}`), "list", `${noun} list`)
+    leaf(root.commands.find((one) => one.name() === "pulls") as Command, "context", "pulls context org/app#431")
+    const stats = root.command("stats").description("statistics")
+    const subjects: [string, string][] = [
+      ["pulls", "responses"],
+      ["commits", "evidence"],
+      ["paths", "top"],
+    ]
+    for (const [noun, view] of subjects)
+      leaf(stats.command(noun).description(`numbers about ${noun}`), view, `stats ${noun} ${view}`)
+    const words = ["unknown-verb", "unknown-resource"]
+    expect(lintOf(root).filter((found) => words.includes(found.rule))).toEqual([])
+  })
+
   it("knows a workspace's words: databases, rows, comments reply, --from-template, --cover", () => {
     const root = clean()
     const databases = root.command("databases").description("a workspace's databases")

@@ -213,7 +213,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
   // recordings, not zoom-cli's: they are compared on the root commands every CLI shares, the way gcal and mail are.
   // amo-cli, hubspot-cli and attio-cli share them too, and their CRM commands are compared with b24 in `crm` below.
   // wordpress-cli shares only these roots: it is the first content CLI, so its posts commands have no group yet.
-  // linear-cli shares only these roots too: it is the first tracker CLI, so its issues commands have no group yet.
+  // linear-cli shares these roots too; its tracker commands are compared in `tracker` below.
   // drive and ydisk are compared here only, not in "all", "mail-shared" or "gcal-shared": their notes and search are
   // cli-core's documents commands. A note about one imported document is not memo's note of your own, and a search over
   // imported documents is not the messengers' archive search, so the two differ on purpose (21 paths for drive against
@@ -257,6 +257,14 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
     name: "crm",
     members: ["b24", "amo", "hubspot", "attio"],
     covers: ["deals", "sync", "search", "store", "schedule", "account"],
+    differences: [],
+  },
+  // The tracker CLIs: GitHub's issues are tracker items in gthb, as Linear's are in linear. gthb is not in the family
+  // packages yet, so `audit --family` skips it, as beeline. Which more roots to cover is settled once gthb's tree is.
+  {
+    name: "tracker",
+    members: ["linear", "gthb"],
+    covers: ["issues", "sync", "search", "store"],
     differences: [],
   },
 ])
