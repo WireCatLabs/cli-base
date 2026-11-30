@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { readFileSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { writeSecurely } from "./config.js"
 import { CliError } from "./errors.js"
@@ -173,7 +173,9 @@ export class Credentials {
     const store = this.#readFile()
     if (store?.[account] === undefined) return false
     delete store[account]
-    this.#writeFile(store)
+    // A file left as `{}` is still a credentials file: a test session in a moved run must leave nothing behind.
+    if (Object.keys(store).length === 0) rmSync(this.#path(), { force: true })
+    else this.#writeFile(store)
     return true
   }
 
