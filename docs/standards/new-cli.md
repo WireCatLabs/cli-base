@@ -26,7 +26,7 @@ the choices. Nothing is guessed.
 | `--command` | the command word people type | one word |
 | `--package` | the npm package name | a scoped name, such as `@wirecat/gcal-cli` |
 | `--owner` | the GitHub owner of the repository | an owner |
-| `--category` | what the CLI reads | `messenger`, `mail`, `notes`, `files`, `calendar`, `meetings`, `crm` |
+| `--category` | what the CLI reads | `messenger`, `mail`, `notes`, `files`, `calendar`, `meetings`, `crm`, `tracker` |
 | `--content-lang` | the languages of the content | a list, such as `en,ru` |
 | `--sign-in` | how the CLI signs in | `oauth`, `token`, `session`, `none` |
 | `--api` | what the service offers | `official-client`, `official-docs`, `unofficial` |
@@ -38,7 +38,8 @@ Every choice question also takes `other:<your answer>`.
 
 `new` copies the template of its own package version into `<name>-cli/`, renames the command word everywhere, runs
 `git init`, records the template version in `template.json`, writes `docs/dev/DESIGN.md` from your answers and names
-a reference CLI for your category in `AGENTS.md`: mail-cli for `mail`, bitrix24-cli for `crm`. `other:` has none;
+a reference CLI for your category in `AGENTS.md`: mail-cli for `mail`, bitrix24-cli for `crm`. For `tracker` it names
+none yet; the reference is linear-cli. `other:` has none;
 `AGENTS.md` then says to pick the nearest one with the owner from the Reference CLIs page. It does not
 install packages, push, create the repository or publish. Then:
 
@@ -170,7 +171,7 @@ installing that command; nothing else is registered anywhere.
    | cli-base `docs/standards/ci.md`, the table under [WC-CI-9](ci.md#wc-ci-9--run-full-validation-and-release-security-on-the-first-day-of-each-month-without-publishing) | the monthly cron minute `new` picked, and the repository | before the first release |
    | cli-core `src/ports/wirecat-tools.ts`, `WIRECAT_TOOLS` | the command, `appName`, `envPrefix`, package and what it does | before the first release |
    | cli-docs `tools.json` | the command, repository, package, language, summaries and `docsRef` | after the first release, since `docsRef` is its tag |
-   | cli-base `src/standards/audit.ts`, `PARITY_GROUPS` | the command in `all` when its tree matches the messengers' and wcat's, else in `shared-roots`, which compares only the root commands every CLI shares (ydisk, notion, the CRM CLIs); and in its category's group where one exists (`crm`) | before the first release |
+   | cli-base `src/standards/audit.ts`, `PARITY_GROUPS` | the command in `all` when its tree matches the messengers' and wcat's, else in `shared-roots`, which compares only the root commands every CLI shares (ydisk, notion, the CRM CLIs); and in its category's group where one exists (`crm`, `tracker`) | before the first release |
    | cli-base `src/dev/family.ts`, `PACKAGES` | the command and its npm package, so `cli-dev audit --family` installs it for its neighbours | after the first release, since the audit installs it from npm |
 
    The cli-base entries due before the first release go in one pull request. A command in `FIRST_PARTY_TOOLS`

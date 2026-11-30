@@ -2,5 +2,18 @@
   "version": "0.2",
   "files": ["README.md", "docs/standards/**/*.md"],
   "import": ["./config/wirecat/cspell.json"],
-  "words": ["attio", "bitrix", "gcal", "Glama", "hubspot", "RAML", "SECR", "upgrader", "wcat", "whatsapp", "ydisk"]
+  "words": [
+    "attio",
+    "bitrix",
+    "gcal",
+    "Glama",
+    "gthb",
+    "hubspot",
+    "RAML",
+    "SECR",
+    "upgrader",
+    "wcat",
+    "whatsapp",
+    "ydisk"
+  ]
 }

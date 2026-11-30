@@ -318,6 +318,20 @@ const collections: [string, string][] = [
   ["states", "the workflow steps a tracker team moves its issues through, each of a type such as started"],
   ["labels", "a tracker's shared labels on issues, kept by the tracker and not by the owner"],
   ["sprints", "a tracker team's time-boxed runs of work, such as Linear's cycles, each with a start and an end"],
+  [
+    "milestones",
+    "named targets a tracker groups issues under, such as GitHub's, each with at most a due date; a run with a start and an end is a sprint",
+  ],
+  // Not `teams`: GitHub has teams of its own, which are not what a sync reads.
+  ["repos", "a code host's repositories the owner chose to sync, such as GitHub's"],
+  // The store's neutral word is a change, but `changes` is already the change log: commands take the host's own word.
+  ["pulls", "proposed changes to a code repository under the host's own name, such as GitHub's pull requests"],
+  ["commits", "revisions in a code repository, each with its author, time and changed files"],
+  ["releases", "a code repository's published versions, each at a tag; the verb release gives back what claim took"],
+  [
+    "paths",
+    "files and folders inside a code repository, by their path, such as what stats ranks; the view path is a place on this machine",
+  ],
   ["fields", "a record type's field definitions: code, label, type and options, such as a CRM's custom fields"],
   ["activities", "a CRM's calls, e-mails, meetings, to-dos and comments on its records"],
   ["changes", "what changed in a copied source over a time: records added, moved, closed or reassigned"],

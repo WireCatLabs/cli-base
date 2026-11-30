@@ -186,6 +186,14 @@ describe("vocabulary registry", () => {
     expect(flag("--event")).toMatchObject({ value: "<events>", role: "target", type: "list" })
   })
 
+  it("names a code host's collections apart from the verb release and the view path", () => {
+    const noun = (word: string) => VOCABULARY.nouns.find((entry) => entry.word === word)
+    for (const word of ["repos", "pulls", "commits", "releases", "milestones", "paths"])
+      expect(noun(word)).toMatchObject({ kind: "collection" })
+    expect(VOCABULARY.verbs.find((entry) => entry.word === "release")).toBeDefined()
+    expect(VOCABULARY.views.find((entry) => entry.word === "path")).toBeDefined()
+  })
+
   it("knows --like <text> as a second query, searched by meaning beside the first", () => {
     expect(VOCABULARY.flags.find((entry) => entry.name === "--like")).toMatchObject({
       value: "<text>",
