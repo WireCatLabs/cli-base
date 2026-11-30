@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir, userInfo } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -89,6 +89,18 @@ describe("Credentials", () => {
     expect(credentials.read("personal")?.secret).toBe("two")
   })
 
+  it("deletes the file with its last sign-in and keeps the others' file", () => {
+    const configDir = dir()
+    const credentials = make({ configDir, storage: "file" })
+    credentials.write("default", "one")
+    credentials.write("personal", "two")
+
+    expect(credentials.remove("default")).toEqual(["file"])
+    expect(credentials.read("personal")?.secret).toBe("two")
+    expect(credentials.remove("personal")).toEqual(["file"])
+    expect(existsSync(join(configDir, "credentials.json"))).toBe(false)
+  })
+
   it("leaves the file alone when removing with the keyring only", () => {
     const configDir = dir()
     make({ configDir, storage: "file" }).write("default", "in-file")
@@ -127,7 +139,7 @@ describe("Credentials", () => {
 
     expect(credentials.write("default", "new", { signIn: true })).toBe("keyring")
     expect(credentials.read("default")).toEqual({ secret: "new", source: "keyring" })
-    expect(JSON.parse(readFileSync(join(configDir, "credentials.json"), "utf8"))).toEqual({})
+    expect(existsSync(join(configDir, "credentials.json"))).toBe(false)
   })
 
   it("keeps a sign-in in the file when the keyring still fails", () => {
@@ -319,6 +331,19 @@ describe("a run with moved folders and the system keyring", () => {
 
     expect(credentials.remove("default")).toEqual(["file"])
     expect(keyring.delete).not.toHaveBeenCalledWith("max-cli", expect.anything())
+    expect(existsSync(join(configDir, "credentials.json"))).toBe(false)
+  })
+
+  it("leaves no credentials file after a file sign-in and its end under a throwaway HOME", () => {
+    const home = dir()
+    const configDir = join(home, ".config", "max-cli")
+    const env = { HOME: home }
+    const credentials = make({ configDir, keyring: memoryKeyring(), env, storage: "file" })
+    credentials.write("default", "throwaway")
+    expect(existsSync(join(configDir, "credentials.json"))).toBe(true)
+
+    expect(credentials.remove("default")).toEqual(["file"])
+    expect(existsSync(join(configDir, "credentials.json"))).toBe(false)
   })
 
   it("writes, reads and deletes the owner's entry when the folders are the owner's own", () => {
