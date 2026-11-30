@@ -159,7 +159,6 @@ const WCAT_DOCTOR_DEEP = {
 // and these three still hold. The target names no CLI list: whoever shares the entity or reason, the difference holds.
 const review = (rule: string, target: string, reason: string) => ({ rule, target, reason, review_after: "2027-01-29" })
 const ENTITY = "same-entity-schema"
-const REASON = "same-error-reason"
 const FAMILY_SINCE_0_98 = [
   review(
     ENTITY,
@@ -177,27 +176,7 @@ const FAMILY_SINCE_0_98 = [
     "entity product",
     "b24's CRM product and wcat's differ; it closes with a b24 or wcat release (measured 2026-11-30)",
   ),
-  {
-    rule: REASON,
-    target: "reason account-remove.unknown-profile=account-rename.unknown-profile",
-    reason: "one failure under two names in cli-core 0.715–0.716; 0.717.0 gives account rename profile.unknown",
-    review_after: "2026-12-10",
-  },
 ]
-
-// cli-core 1.0.0 renames the unreadable config failure config.unreadable; a CLI still on 0.x gives account-rename.config,
-// and mail-cli up to 1.0 its own mail.config-unreadable. Which of the three names meet depends on who has published.
-// These sit in the messengers group only for its budget: a reason difference holds in every group.
-const CONFIG_UNREADABLE_RENAME = [
-  "account-rename.config=config.unreadable=mail.config-unreadable",
-  "account-rename.config=config.unreadable",
-  "config.unreadable=mail.config-unreadable",
-].map((ids) => ({
-  rule: REASON,
-  target: `reason ${ids}`,
-  reason: "one failure under several names while the CLIs move to cli-core 1.0, which names it config.unreadable",
-  review_after: "2026-12-09",
-}))
 
 /** @experimental */
 export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
@@ -205,7 +184,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
     name: "messengers",
     members: ["tg", "max"],
     covers: "tree",
-    differences: CONFIG_UNREADABLE_RENAME,
+    differences: [],
   },
   {
     name: "all",
@@ -271,21 +250,14 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
   // no deals yet; a list of roots does not compare presence, so these need no difference. `people`, `organizations`,
   // `users`, `api` and `session` join once b24's released tree is on cli-core's shared people and organizations
   // commands: measured against b24 0.23.0 on 2026-11-16 they differ in options, outputs and summaries.
+  // hubspot's `schedule` summaries still end a word earlier, since cli-core cuts them after it puts in the CLI's name,
+  // but `schedule` is cli-core's: the family audit takes a difference on a path cli-core owns as inherited, so it
+  // needs no entry here (measured 2026-11-30).
   {
     name: "crm",
     members: ["b24", "amo", "hubspot", "attio"],
     covers: ["deals", "sync", "search", "store", "schedule", "account"],
-    differences: [
-      {
-        rule: "same-path-contract",
-        target: "schedule: summary",
-        differs: "hubspot",
-        reason:
-          "cli-core cuts the summary to a fixed width after it puts in the CLI's name " +
-          "(src/cli/help/commands-text.ts), so hubspot's longer name ends it a word earlier than b24's and amo's",
-        review_after: "2026-12-01",
-      },
-    ],
+    differences: [],
   },
 ])
 
