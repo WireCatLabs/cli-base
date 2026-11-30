@@ -8,6 +8,24 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.1.4 — 30.11.2026
+
+### Fixed
+
+- **The audit's shared entity and reason differences due on 2026-11-27 are reviewed.** Every CLI's `audit --family`
+  warned about eleven of them and would fail on them after 2026-12-11. Measured on the 18 published CLIs on
+  2026-11-30, eight show no such difference any more and are gone: `entity contact_context`, `contact_preparation`,
+  `linked_person`, `scheduled_job`, `deal`, `lead`, `reason ai.address-refused=model.address-refused` and
+  `profile.unknown: code`. Three still hold and now say who differs and whose release closes them, with a review on
+  2027-01-29: `entity api_method` (b24), `entity hit` (wcat, amo) and `entity product` (b24, wcat). A CLI sees this
+  once it moves to this release.
+- **Removing the last sign-in from a credentials file deletes the file.** `Credentials.remove` and a sign-in that
+  moves back to the keyring left `credentials.json` behind as `{}`. So `session start --credential-storage file`, then
+  `session end`, in a moved run left a file in the run's config folder. That broke the rule that a
+  test session leaves nothing behind. A file that still holds another account's sign-in is kept. Every CLI that keeps
+  secrets through `Credentials` (cli-core's token, OAuth, bot and AI key stores) gets this when it moves to this
+  release.
+
 ## 3.1.3 — 30.11.2026
 
 ### Fixed
