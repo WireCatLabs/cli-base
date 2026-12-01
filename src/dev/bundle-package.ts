@@ -74,7 +74,36 @@ export const packagePlaces = (dist: string, out: string, harmless: readonly stri
   },
 })
 
-const STATIC_CHUNK = /(?:^|\n)\s*(?:import|export)\s[^;]*?from\s*"\.\/([^"]+)"|(?:^|\n)import\s*"\.\/([^"]+)"/g
+const STATIC_IMPORT = /(?:^|\n)\s*(?:import|export)\s[^;]*?from\s*"([^"]+)"|(?:^|\n)import\s*"([^"]+)"/g
+
+const staticImports = (path: string) =>
+  [...readFileSync(path, "utf8").matchAll(STATIC_IMPORT)].map(([, named, bare]) => named ?? bare ?? "")
+
+const packageName = (path: string) =>
+  path
+    .split("/")
+    .slice(0, path.startsWith("@") ? 2 : 1)
+    .join("/")
+
+/** What a bin loads before its first line runs: `npx -p <package> <bin>` installs no optional peer to give it. */
+const binProblems = (out: string, bins: readonly string[], optional: ReadonlySet<string>): string[] => {
+  const problems: string[] = []
+  for (const bin of bins) {
+    const seen = new Set<string>()
+    const stack = [`${bin}.js`]
+    for (let file = stack.pop(); file !== undefined; file = stack.pop()) {
+      if (seen.has(file)) continue
+      seen.add(file)
+      for (const path of staticImports(join(out, file))) {
+        if (path.startsWith("./")) stack.push(path.slice(2))
+        else if (optional.has(packageName(path)))
+          problems.push(`the ${bin} bin imports ${packageName(path)} statically (in ${file}), an optional peer that npx \
+does not install: import it late, or make it a required peer`)
+      }
+    }
+  }
+  return [...new Set(problems)]
+}
 
 /** esbuild's chunks, regrouped by rolldown: what each group's roots load statically becomes one chunk. */
 const mergeChunks = async (
@@ -86,7 +115,9 @@ const mergeChunks = async (
   const { rolldown } = await import("rolldown")
   const isEntry = new Set(entries.map((name) => `${name}.js`))
   const imported = (file: string) =>
-    [...readFileSync(join(from, file), "utf8").matchAll(STATIC_CHUNK)].map(([, named, bare]) => named ?? bare ?? "")
+    staticImports(join(from, file))
+      .filter((path) => path.startsWith("./"))
+      .map((path) => path.slice(2))
   const closure = (roots: readonly string[]) => {
     const seen = new Set<string>()
     const stack = roots.map((name) => `${name}.js`)
@@ -165,6 +196,7 @@ export const bundlePackage = async (options: PackageBundleOptions): Promise<Pack
     dependencies?: Record<string, string>
     optionalDependencies?: Record<string, string>
     peerDependencies?: Record<string, string>
+    peerDependenciesMeta?: Record<string, { optional?: boolean }>
   }
   const problems: string[] = []
   const entryPoints: Record<string, string> = {}
@@ -213,11 +245,8 @@ export const bundlePackage = async (options: PackageBundleOptions): Promise<Pack
   for (const [input, { imports }] of Object.entries(metafile.inputs)) {
     for (const { path, external: isOutside } of imports) {
       if (!isOutside || isBuiltin(path) || ["bun:sqlite", "<runtime>"].includes(path) || !isExternal(path)) continue
-      const name = path
-        .split("/")
-        .slice(0, path.startsWith("@") ? 2 : 1)
-        .join("/")
-      if (!installed.has(name)) problems.push(`${input} imports ${path}, which is not a dependency of this package`)
+      if (!installed.has(packageName(path)))
+        problems.push(`${input} imports ${path}, which is not a dependency of this package`)
     }
   }
   if (problems.length > 0) return { problems: [...new Set(problems)], chunks: [] }
@@ -226,6 +255,9 @@ export const bundlePackage = async (options: PackageBundleOptions): Promise<Pack
     await mergeChunks(split, out, Object.keys(entryPoints), options.merge)
     rmSync(split, { recursive: true, force: true })
   }
+  const optional = Object.entries(manifest.peerDependenciesMeta ?? {}).filter(([, meta]) => meta.optional === true)
+  const binned = binProblems(out, Object.keys(options.entries ?? {}), new Set(optional.map(([name]) => name)))
+  if (binned.length > 0) return { problems: binned, chunks: [] }
   // A CLI imports an entry late too (`import("@wirecat/cli-core/mcp")`), so a server loads entries as well as chunks.
   // A bin would run, and an entry in `quiet` acts when imported.
   const skipped = new Set(
