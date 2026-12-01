@@ -45,6 +45,13 @@ export const CRM_FLAGS: VocabularyFlag[] = [
     meaning: "the day a deal or lead is expected to close, YYYY-MM-DD",
   },
   {
+    name: "--own",
+    value: "<on|off>",
+    role: "value",
+    type: "choice",
+    meaning: "the owner's word that it is one of the owner's own companies, or not; a CRM's word never undoes it",
+  },
+  {
     name: "--position",
     value: "<title>",
     role: "value",

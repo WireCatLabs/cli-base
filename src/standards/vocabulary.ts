@@ -415,6 +415,7 @@ const singulars: [string, string][] = [
   ["privacy", "who may find, see, call or add the account"],
   ["metadata", "a profile's cached source attributes"],
   ["auth", "the credentials a bot profile uses: its token and the secrets beside it"],
+  ["owner", "the person the store belongs to, with the owner's own companies; not an account, which me names"],
   [
     "scheduled",
     "a chat's messages the messenger will send later; their ids are their own, never the ids of sent messages",
