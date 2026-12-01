@@ -1,6 +1,6 @@
 /**
  * The version level a changelog section needs: a break (`Changed — may break callers`, `Removed`) a minor, anything
- * else a patch. A major is never needed: the owner picks one by hand (WC-REL-7).
+ * else (`Added` too) a patch. A major is never needed: the owner picks one by hand (WC-REL-7).
  */
 const LEVELS = ["patch", "minor", "major"] as const
 type Level = (typeof LEVELS)[number]
@@ -40,11 +40,13 @@ const sections = (changelog: string) => {
   return { version: top[1], previous: previous[1], section: changelog.slice(top.index, next.index) }
 }
 
-// The next free number on npm is a patch; the top section may need a minor or major over the version below it.
-export const levelledVersion = (changelog: string, next: string): string => {
+// The next free number on npm is a patch; the top section may need a minor over the version below it, and `least`
+// raises it to at least that level (bin/release --minor).
+export const levelledVersion = (changelog: string, next: string, least: "patch" | "minor" = "patch"): string => {
   const parts = sections(changelog)
   if (!parts || !PLAIN.test(next)) return next
-  return later(next, raise(parts.previous, needed(parts.section)))
+  const need = needed(parts.section)
+  return later(next, raise(parts.previous, LEVELS.indexOf(least) > LEVELS.indexOf(need) ? least : need))
 }
 
 export const versionLevelProblem = (changelog: string): string | undefined => {

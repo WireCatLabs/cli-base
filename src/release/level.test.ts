@@ -42,6 +42,12 @@ it.each([
   expect(levelledVersion(unreleased(headings, previous), next)).toBe(expected)
 })
 
+it("raises at least the minor when asked (bin/release --minor), and a break still only the minor", () => {
+  expect(levelledVersion(unreleased(["Added"], "3.6.0"), "3.6.1", "minor")).toBe("3.7.0")
+  expect(levelledVersion(unreleased(["Removed"], "3.6.0"), "3.6.1", "minor")).toBe("3.7.0")
+  expect(levelledVersion(unreleased(["Added", "Fixed"], "3.6.0"), "3.6.1")).toBe("3.6.1")
+})
+
 it("never raises a major: the owner picks one by hand", () => {
   expect(levelledVersion(unreleased(["Removed"], "1.4.0"), "1.4.1")).toBe("1.5.0")
   expect(levelledVersion(unreleased(["Fixed"], "1.4.0"), "2.0.0")).toBe("2.0.0")

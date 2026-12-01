@@ -36,11 +36,11 @@ const stub = (dir: string, name: string, body: string) => {
   chmodSync(join(dir, name), 0o755)
 }
 
-type Repo = { version: string; published: string[]; changelog: string; fragment?: string }
+type Repo = { version: string; published: string[]; changelog: string; fragment?: string; args?: string[] }
 
 // gh refuses to open the release pull request, which stops the run right after the release branch is pushed, before
 // anything could publish.
-const release = ({ version, published, changelog, fragment }: Repo) => {
+const release = ({ version, published, changelog, fragment, args = [] }: Repo) => {
   const work = mkdtempSync(join(tmpdir(), "release-"))
   dirs.push(work)
   const origin = join(work, "origin.git")
@@ -83,7 +83,7 @@ const release = ({ version, published, changelog, fragment }: Repo) => {
     ].join("\n"),
   )
   stub(stubs, "gh", "exit 1")
-  const run = spawnSync("sh", ["bin/release"], {
+  const run = spawnSync("sh", ["bin/release", ...args], {
     cwd: repo,
     encoding: "utf8",
     env: {
@@ -166,6 +166,29 @@ describe.skipIf(spawnSync("sh", ["-c", "command -v flock"]).status !== 0)("bin/r
     })
     expect(run.stdout).toContain("0.131.1 is already on npm — publishing 0.131.2 instead")
     expect(branches).toContain("release/0.131.2")
+  })
+
+  it("publishes an Added as a minor only with --minor", () => {
+    const { run, branches } = release({
+      version: "0.131.1",
+      published: ["0.131.0", "0.131.1"],
+      changelog: above("## 0.131.1 — 23.11.2026\n\n### Fixed\n\n- **One.** A fix."),
+      fragment: "### Added\n\n- **Pages.** Pages are written.\n",
+      args: ["--minor"],
+    })
+    expect(run.stdout).toContain("0.131.1 is already on npm — publishing 0.132.0 instead")
+    expect(branches).toContain("release/0.132.0")
+  })
+
+  it("follows a taken x.y.0 with a patch when the changelog needs no more", () => {
+    const { run, branches } = release({
+      version: "0.132.0",
+      published: ["0.131.0", "0.132.0"],
+      changelog: above("## 0.132.0 — 23.11.2026\n\n### Fixed\n\n- **One.** A fix."),
+      fragment: "### Added\n\n- **Pages.** Pages are written.\n",
+    })
+    expect(run.stdout).toContain("0.132.0 is already on npm — publishing 0.132.1 instead")
+    expect(branches).toContain("release/0.132.1")
   })
 
   it("refuses a published version with nothing unreleased instead of renaming its section", () => {
