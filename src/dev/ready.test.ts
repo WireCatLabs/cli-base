@@ -303,31 +303,45 @@ describe("cli-dev ready", () => {
     const unknown = cli({ "docs/dev/DESIGN.md": "- **Category:** tracker\n- **Kinds:** tracker, wiki\n" })
     expect(row(unknown, shell(unknown).run, "contracts")).toMatchObject({
       status: "not verified",
-      evidence: expect.arrayContaining([`"wiki" in docs/dev/DESIGN.md is no category or kind new knows`]),
+      evidence: expect.arrayContaining(["kinds in docs/dev/DESIGN.md that cli-core has not: wiki"]),
     })
+    const kindAsCategory = cli({ "docs/dev/DESIGN.md": "- **Category:** documents\n" })
+    expect(row(kindAsCategory, shell(kindAsCategory).run, "contracts")?.status).toBe("not verified")
   })
 
   it("asks a code kind for cli-core's code contract only once the installed cli-core exports it", () => {
-    const core = (names: string) => ({
+    const core = (names: string, entry = "./code/testing") => ({
       "node_modules/@wirecat/cli-core/package.json": JSON.stringify({
         name: "@wirecat/cli-core",
-        exports: { "./testing": { types: "./testing.d.ts", default: "./testing.js" } },
+        exports: { [entry]: { types: "./testing.d.ts", default: "./testing.js" } },
       }),
       "node_modules/@wirecat/cli-core/testing.js": `const a = 1\nexport { ${names} };\n`,
     })
     const design = "- **Category:** tracker\n- **Kinds:** tracker, code\n"
     const tracker = { "src/tracker.test.ts": "trackerSourceContract(make)\n" }
     const ran = { "src/tracker.test.ts": ["passed"] }
-    const before = cli({ "docs/dev/DESIGN.md": design, ...tracker, ...core("a as trackerSourceContract") })
+    const before = cli({ "docs/dev/DESIGN.md": design, ...tracker, ...core("a as trackerSourceContract", "./testing") })
     expect(row(before, shell(before, ran).run, "contracts")).toMatchObject({
       status: "verified",
-      evidence: expect.arrayContaining(["the installed cli-core exports no codeSourceContract yet"]),
+      evidence: expect.arrayContaining([
+        "code: the installed cli-core exports no codeSourceContract, codeSyncContract yet",
+      ]),
     })
-    const after = cli({ "docs/dev/DESIGN.md": design, ...tracker, ...core("a as codeSourceContract") })
+    const none = cli({ "docs/dev/DESIGN.md": design, ...tracker })
+    expect(row(none, shell(none, ran).run, "contracts")?.evidence).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^code: could not resolve @wirecat\/cli-core\/code\/testing/)]),
+    )
+    const after = cli({
+      "docs/dev/DESIGN.md": design,
+      ...tracker,
+      ...core("a as codeSourceContract, codeSyncContract"),
+    })
     expect(row(after, shell(after, ran).run, "contracts")).toMatchObject({
       status: "partially",
-      evidence: expect.arrayContaining(["not run: codeSourceContract"]),
+      evidence: expect.arrayContaining(["not run: codeSourceContract, codeSyncContract"]),
     })
+    const renamed = cli({ "docs/dev/DESIGN.md": design, ...tracker, ...core("codeSourceContract as other") })
+    expect(row(renamed, shell(renamed, ran).run, "contracts")?.status).toBe("verified")
   })
 
   it("does not verify the live check from another version's record or from code changed since", () => {

@@ -199,8 +199,8 @@ check in cli-template itself). A contract call counts only when vitest's report 
 skipped, and every contract of the category must run. A CLI whose records are of more than one kind names them
 all on a `- **Kinds:** tracker, documents` line in `docs/dev/DESIGN.md` (cli-core's kind words, or `code`); every
 contract of each kind must run too, and `code`'s only once the installed cli-core exports it. A CLI that cannot
-run a contract lists it in `lint/contract-exceptions.json` as `[{ "contract": "crmSyncContract", "reason": "…" }]`; the row then shows
-partially with the reason, and the exception does not hold back the exit code. An exception without a reason, for
+run a contract lists it in `lint/contract-exceptions.json` as `[{ "contract": "crmSyncContract", "reason": "…" }]`;
+the row then shows partially with the reason, and the exception does not hold back the exit code. An exception without a reason, for
 another category's contract, for a contract that runs, or for every contract is not verified. A missing script is
 not verified. `--json` gives the same rows and the one next
 step to an agent. It never runs the live check: that is the owner's run against their account.

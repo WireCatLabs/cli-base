@@ -8,5 +8,6 @@
   in `docs/dev/DESIGN.md`, beside the one `Category:` line, adds each kind's cli-core contracts to the category's.
   A tracker that also holds documents, as linear-cli does, then runs `trackerSourceContract`,
   `documentCommandsContract` and `documentSourceContract`. The kind words are cli-core's (`messages`, `documents`,
-  `events` and the category names). A `code` kind needs `codeSourceContract` only once the CLI's installed cli-core
-  exports it. A kind ready does not know is not verified. A CLI without a `Kinds:` line is checked as before.
+  `events` and the category names). A `code` kind needs `codeSourceContract` and `codeSyncContract` only once the CLI's
+  installed cli-core exports them. A kind cli-core has not, or a kind word on the `Category:` line, is not
+  verified. A CLI without a `Kinds:` line is checked as before.
