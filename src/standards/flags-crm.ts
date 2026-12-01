@@ -46,15 +46,10 @@ export const CRM_FLAGS: VocabularyFlag[] = [
   },
   {
     name: "--own",
+    value: "<on|off>",
     role: "value",
-    type: "switch",
-    meaning: "the owner says it is one of his own companies; a CRM's word never undoes it",
-  },
-  {
-    name: "--not-own",
-    role: "value",
-    type: "switch",
-    meaning: "the owner says it is not one of his own companies; a CRM's word never undoes it",
+    type: "choice",
+    meaning: "the owner's word that it is one of the owner's own companies, or not; a CRM's word never undoes it",
   },
   {
     name: "--position",
