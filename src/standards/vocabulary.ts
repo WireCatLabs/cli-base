@@ -294,6 +294,7 @@ const collections: [string, string][] = [
     "derived records attached to a selected entity, with explicit coverage of included and omitted facets",
   ],
   ["organizations", "companies, teams, families or communities"],
+  ["companies", "the owner's own companies, under owner: organizations he founded, owns or works for"],
   [
     "records",
     "documents of the owner's business, such as an invoice or a receipt, kept with the things they are about",
@@ -415,6 +416,10 @@ const singulars: [string, string][] = [
   ["privacy", "who may find, see, call or add the account"],
   ["metadata", "a profile's cached source attributes"],
   ["auth", "the credentials a bot profile uses: its token and the secrets beside it"],
+  [
+    "owner",
+    "the person the store belongs to: who he is, what he does, his own companies; not an account, which me names",
+  ],
   [
     "scheduled",
     "a chat's messages the messenger will send later; their ids are their own, never the ids of sent messages",
