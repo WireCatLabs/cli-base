@@ -8,6 +8,41 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.1.6 — 01.12.2026
+
+### Added
+
+- **`--clone <dir>` in the flag vocabulary:** the folder of the user's own local clone of a code repository, read
+  with git, never written or fetched. For github-cli (`gthb`): `gthb <profile> repos add owner/repo --clone
+  ~/code/app`. No existing flag meant this: `--from-dir` and `--subfolder` pick files to match, not a repository's
+  clone. The wording waits for the owner's approval (WC-CMD-2).
+- **`cli-dev ready` asks for the contracts of every kind a CLI declares:** a `- **Kinds:** tracker, documents` line
+  in `docs/dev/DESIGN.md`, beside the one `Category:` line, adds each kind's cli-core contracts to the category's.
+  A tracker that also holds documents, as linear-cli does, then runs `trackerSourceContract`,
+  `documentCommandsContract` and `documentSourceContract`. The kind words are cli-core's (`messages`, `documents`,
+  `events` and the category names). A `code` kind needs `codeSourceContract` and `codeSyncContract` only once the CLI's
+  installed cli-core exports them. A kind cli-core has not, or a kind word on the `Category:` line, is not
+  verified. A CLI without a `Kinds:` line is checked as before.
+- **A code host's nouns are in the vocabulary:** `repos`, `pulls`, `commits`, `releases`, `milestones` and `paths`,
+  for github-cli (`gthb`). With the existing `stats` root and the `top`, `responses` and `evidence` views they also
+  give `stats pulls|commits|paths top|responses|evidence`, in tg-cli's shape. The noun `releases` (a repository's
+  published versions) is apart from the verb `release` (give back what `claim` took), and `paths` (inside a
+  repository) from the view `path` (a place on this machine). A command lint that refused these words as unknown
+  resources now accepts them.
+- **A `tracker` parity group:** `linear` and `gthb`, compared over `issues`, `sync`, `search` and `store`.
+  `audit --family` skips `gthb` until it is on npm. A CLI that keeps its own `config/parity-groups.json`, as
+  linear-cli does, compares in this group only once its file lists it.
+- **`cli-dev changelog level --next <x.y.z> --minor`** prints at least the next minor, and **`bin/release --minor`**
+  uses it: a deliberate minor for a large addition, without editing `package.json` by hand.
+
+### Fixed
+
+- **`cli-dev next-version` takes the next free patch, whatever shape the taken version has.** Before, a taken `x.y.0`
+  stepped to the next minor and a taken `x.0.0` to the next major, so after one minor every release was a minor
+  (wcat 3.5.0 to 3.10.0 in two days, with "Added" and "Fixed" only). Now `3.6.0` taken gives `3.6.1`; the changelog
+  still raises a break to the minor, and a major stays the owner's choice
+  ([WC-REL-7](docs/standards/releases.md)). `scripts/next-version.mjs` does the same for cli-base's own releases.
+
 ## 3.1.5 — 30.11.2026
 
 ### Fixed
