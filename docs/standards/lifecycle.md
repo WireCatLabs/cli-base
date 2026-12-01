@@ -27,6 +27,9 @@ and [WC-SECR-2](security.md#wc-secr-2--a-log-keeps-only-known-attribute-keys-and
   in tg, max and wa, drive's `sync`, mail's `sync`, zm's `recordings sync`) are cooperative but spend no request
   budget yet. gcal sets `requestMs` to 1.5 s, b24 to 1 s: a Bitrix24 portal allows 2 requests a second, shared by
   every app and webhook.
+- **WC-LIFE-18:** cli-core's mail `syncMail`, from cli-core 0.473.0 (cli-core #2144), and mail-cli's IMAP source.
+  No other CLI times out or retries a request by this rule yet; each has its own handling (tg, max and wa through
+  their messenger libraries).
 
 ## One-shot commands
 
@@ -321,6 +324,56 @@ builds settings with `resolveSettings` and calls the provider outside the run lo
   `b24 work deals list --json` answers a `run_id` that names `deals-list`.
 - **Exceptions:** known gap, as of 2026-11-06: beeline's `session` commands build their own context and enter no run.
 - **Applies to:** every CLI that reaches a provider. **Since:** cli-base 0.80.1. **Rulings:** none.
+
+### WC-LIFE-18 · Give every request to a provider its own timeout, and retry only a read that failed in transit
+
+A request has its own limit, apart from the command's deadline ([WC-LIFE-5](#wc-life-5--bound-every-one-shot-command-by-a-deadline))
+and from the socket's idle limit, which only catches a dead line. The limit is the smaller of a per-request default
+and the time left to the deadline. Past it the request is closed and fails as `timeout`. The default is 60 s. A CLI
+may set a longer one in one place, next to its `requestMs`, with the measurement that justifies it.
+
+A failed request is sent again only when all of these hold:
+
+1. **It reads and changes nothing on the service.** A write is never retried here: it ends as `outcome_unknown`
+   ([WC-OUT-20](output.md#wc-out-20--mark-a-failure-safe-to-retry-only-when-repeating-it-cannot-do-harm)).
+2. **It failed in transit or for a moment**: the connection was closed or reset, the request timed out, DNS failed for
+   a moment, or the service said it is unavailable for now (HTTP 502, 503, 504, IMAP `NO [UNAVAILABLE]`, or HTTP 429
+   and `THROTTLED` with a wait it names). A login that was refused, a bad request and every other 4xx are not
+   retried.
+3. **The budget and the deadline allow it.** Each retry takes one request from the run's budget
+   ([WC-LIFE-16](#wc-life-16--a-sync-spends-a-request-budget-sized-to-its-deadline-and-its-answer-says-how-to-continue)),
+   and it is not made when its wait and the deadline's margin would end after the deadline, or when the run is
+   cancelled. A command with no budget stops at 8 attempts for one request.
+4. **A reconnect proves it is still the same place.** A connection opened again checks the position identity it
+   depends on (an IMAP UIDVALIDITY, a cursor's epoch) before going on. A changed one stops the run with
+   `invalid_response` and is not retried.
+
+The wait before attempt *n* + 1 is 1 s, 3 s, then 10 s for every later one, each multiplied by a random 0.5 to 1.5 so
+parallel runs do not retry in step. A wait the service names (`Retry-After`, `retry_after_ms`) wins when it is longer.
+
+One item of a batch failing while the rest succeed does not fail the batch. The item is marked not read, asked for once
+more at the end of the run, and if it still fails it is left for the next run, never stored as done in the resume
+point ([WC-LIFE-12](#wc-life-12--save-a-long-syncs-work-per-item-or-per-page-so-a-kill-loses-nothing-saved)). The answer
+counts such items.
+
+When the retries run out, the error is the one the failure would have been, marked `retryable`, with the transport's
+own code as `details.cause_code` (`NoConnection`, `ETIMEDOUT`, `RequestTimeout`, a server response code such as
+`UNAVAILABLE`): letters, digits, `.`, `_` and `-`, at most 40, never the server's text, which can quote mail or names.
+A run keeps it, so `runs show` says why a run failed.
+
+- **Why:** a provider that is slow or drops a connection now and then is the normal case, not an error. Yandex 360
+  answers `NO [UNAVAILABLE]` for single messages and then closes the connection, and a sync that treats the first one
+  as the end of the run never finishes. Retries that did not count against the budget or the deadline would make a run
+  outlive the limit the owner set, and a retry of a write could send twice.
+- **Enforced by:** `cli-core: src/mail/sync.test.ts` · `cli-core: src/runs/error-detail.test.ts`.
+- **Example:** mail-cli's IMAP source (`src/mail/imap/connection.ts`): a command that times out after 90 s, or a
+  connection the server closes, is retried on a new connection after about 1, 3 and 10 s while the run's budget and
+  deadline allow, and the run stops if UIDVALIDITY changed. A message Yandex refuses is asked for again at the end of
+  the sync.
+- **Exceptions:** a connection held by `serve` ([WC-LIFE-11](#wc-life-11--run-commands-through-serve-when-the-messenger-allows-one-connection-per-account))
+  reconnects by its messenger library's own rules. A request that needs a person (a login) is not retried.
+- **Applies to:** every CLI that sends requests to a provider. **Since:** cli-base 3.1.8. **Rulings:** the owner's
+  timeouts and retries (2026-12-01: 60 s per request, retries after 1, 3 and 10 s).
 
 ## Sources
 
