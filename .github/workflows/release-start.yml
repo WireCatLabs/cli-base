@@ -273,6 +273,14 @@ jobs:
           done
           [ -n "$merged" ] || { echo "::error::$pr did not merge within 30 minutes — nothing is published"; exit 1; }
           commit=$(gh pr view "$pr" --json mergeCommit -q .mergeCommit.oid)
+          # A merge queue, or a merge in the seconds after the check above, can land a pull request with a fragment
+          # before this one: its entries would then miss this version's notes and go out under the next.
+          git fetch -q origin "$commit"
+          left=$(git ls-tree --name-only "$commit" changes/ | grep '\.md$' | grep -v '^changes/README\.md$' || true)
+          if [ -n "$left" ]; then
+            echo "::error::$(echo "$left" | tr '\n' ' ')merged beside $pr after it collected changes/ — nothing is published; start the release again: it collects them into $VERSION"
+            exit 1
+          fi
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
           echo "merged $pr as $commit"
 

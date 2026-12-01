@@ -1027,7 +1027,14 @@ export const main = async (argv: readonly string[], io: DevIo): Promise<number> 
       const [version = ""] = positionals
       const run = (command: string, commandArgs: readonly string[]) =>
         spawn.sync(command, [...commandArgs], { cwd: io.cwd, stdio: "inherit" }).status ?? 1
-      return adopt(io.cwd, values.package, version, run, io.err)
+      const published = (spec: string) =>
+        Boolean(
+          spawn
+            .sync("npm", ["view", spec, "version", "--prefer-online"], { cwd: io.cwd, encoding: "utf8" })
+            .stdout?.trim(),
+        )
+      const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+      return adopt(io.cwd, values.package, version, run, io.err, published, sleep)
     }
     case "help":
     case "--help":

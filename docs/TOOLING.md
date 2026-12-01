@@ -57,7 +57,7 @@ extends:
 | `scripts/changelog-fragments.ts` | `cli-dev changelog fragments [--collect <x.y.z>]`: checks `changes/<branch>.md`, or collects them into that version's section and deletes them |
 | `scripts/version-level.ts` | `cli-dev changelog level [--next <x.y.z>] [--minor]`: the top section's version against its headings (a break a minor, anything else a patch); `--next` prints the version a release needs, `--minor` at least a minor |
 | `scripts/audit.sh` | `cli-dev audit --family --cli dist/bin/<cli>.js`: this CLI against the latest published CLIs of every parity group |
-| — | `cli-dev adopt <x.y.z> [--package @wirecat/cli-base]`: a cli-core (default) or cli-base bump: the pin, `pnpm install`, `generate` and `ci:quick` |
+| — | `cli-dev adopt <x.y.z> [--package @wirecat/cli-base]`: a cli-core (default) or cli-base bump: waits up to 15 minutes for the builds on npm (cli-core's `-dev` too), then the pin, `pnpm install`, `generate` and `ci:quick` |
 | `scripts/test-matrix.ts` | `cli-dev test-matrix --program dist/program.js --untested scripts/test-matrix-untested.ts --name max [--check]` |
 
 | — | `cli-dev lint --cli dist/bin.js` (or `--commands <file>`): the command tree against the standard |
