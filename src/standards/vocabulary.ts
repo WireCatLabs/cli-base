@@ -1,6 +1,7 @@
 import * as v from "valibot"
 import { ACCOUNT_FLAGS } from "./flags-account.js"
 import { CALENDAR_FLAGS } from "./flags-calendar.js"
+import { CODE_FLAGS } from "./flags-code.js"
 import { CONTENT_FLAGS } from "./flags-content.js"
 import { CRM_FLAGS } from "./flags-crm.js"
 import { HOW_FLAGS } from "./flags-how.js"
@@ -510,5 +511,6 @@ export const VOCABULARY: Vocabulary = defineVocabulary({
     ...SEARCH_FLAGS,
     ...MIRROR_FLAGS,
     ...WORK_FLAGS,
+    ...CODE_FLAGS,
   ],
 })

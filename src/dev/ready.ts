@@ -4,6 +4,7 @@
  * this code; nothing is inferred, and a script that is missing proves nothing.
  */
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
+import { createRequire } from "node:module"
 import { join, relative } from "node:path"
 import { parseArgs } from "node:util"
 import { packageVersion } from "../release/index.js"
@@ -31,22 +32,30 @@ export interface ReadyRow {
 
 export interface ReadyReport {
   category?: string
+  kinds?: string[]
   rows: ReadyRow[]
   /** The fix of the first row that has one; a row partially verified only by excepted contracts has none. */
   next?: string
 }
 
 /**
- * cli-core's contracts for each category `new` writes into `docs/dev/DESIGN.md`, by its value or its label. A
- * category without contracts has none to run; one not listed here is unknown, never "none".
+ * cli-core's contracts for each category `new` writes into `docs/dev/DESIGN.md`, by its value or its label, and for
+ * each of cli-core's kinds a `Kinds:` line there names (cli-template's category for each kind). A category or kind
+ * without contracts has none to run; one not listed here is unknown, never "none".
  */
 const CATEGORY_CONTRACTS: { names: string[]; contracts: string[] }[] = [
   {
     names: ["crm", "crm (sales: deals, contacts, companies)"],
     contracts: ["crmSourceContract", "crmSyncContract", "crmWriteContract"],
   },
-  { names: ["files", "files and documents"], contracts: ["documentCommandsContract", "documentSourceContract"] },
-  { names: ["calendar"], contracts: ["calendarSourceContract", "calendarSyncContract", "calendarWriterContract"] },
+  {
+    names: ["files", "files and documents", "documents"],
+    contracts: ["documentCommandsContract", "documentSourceContract"],
+  },
+  {
+    names: ["calendar", "events"],
+    contracts: ["calendarSourceContract", "calendarSyncContract", "calendarWriterContract"],
+  },
   { names: ["mail"], contracts: ["mailSourceContract", "mailSyncContract"] },
   {
     names: ["meetings"],
@@ -63,13 +72,39 @@ const CATEGORY_CONTRACTS: { names: string[]; contracts: string[] }[] = [
     names: ["content", "blog or site content (posts, pages, tags)"],
     contracts: ["contentSourceContract", "contentSyncContract", "contentWriteContract"],
   },
-  { names: ["messenger", "notes"], contracts: [] },
+  { names: ["messenger", "messages", "notes"], contracts: [] },
+  { names: ["code"], contracts: [] },
 ]
+
+/** Required of a `code` CLI only once the CLI's cli-core exports it, so a CLI built before that is not held back. */
+const CODE_CONTRACT = "codeSourceContract"
 
 const DESIGN = "docs/dev/DESIGN.md"
 
 export const designCategory = (design: string): string | undefined =>
   design.match(/^\s*[-*]\s*\*\*Category:\*\*\s*(.+?)\s*$/im)?.[1]
+
+/**
+ * Every kind of record the CLI's source gives, from DESIGN.md's `- **Kinds:** tracker, documents` line, beside its one
+ * category: linear-cli's sign-in holds a tracker's issues and documents.
+ */
+export const designKinds = (design: string): string[] =>
+  (design.match(/^\s*[-*]\s*\*\*Kinds:\*\*\s*(.+?)\s*$/im)?.[1] ?? "")
+    .split(",")
+    .map((kind) => kind.trim())
+    .filter(Boolean)
+
+/** Whether the cli-core this CLI installed exports a contract from its testing entry; false when none resolves. */
+const coreExports = (cwd: string, contract: string): boolean => {
+  try {
+    const bundle = readFileSync(createRequire(join(cwd, "package.json")).resolve("@wirecat/cli-core/testing"), "utf8")
+    return [...bundle.matchAll(/export\s*\{([^}]*)\}/g)].some(([, names]) =>
+      new RegExp(`\\b${contract}\\b`).test(names ?? ""),
+    )
+  } catch {
+    return false
+  }
+}
 
 const testFiles = (cwd: string, folder: string): string[] => {
   const root = join(cwd, folder)
@@ -202,29 +237,44 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const CATEGORY_NAMES = CATEGORY_CONTRACTS.flatMap((entry) => entry.names)
 
+const contractsOf = (name: string): readonly string[] | undefined =>
+  CATEGORY_CONTRACTS.find((entry) => entry.names.includes(name.toLowerCase()))?.contracts
+
 const contractsRow = (
   cwd: string,
   category: string | undefined,
+  kinds: readonly string[],
   runs: readonly ScriptRun[],
   report: VitestReport | undefined,
 ): ReadyRow => {
   const title = "Tests and category contracts"
-  const contracts = category
-    ? CATEGORY_CONTRACTS.find((entry) => entry.names.includes(category.toLowerCase()))?.contracts
-    : undefined
-  if (contracts === undefined)
+  const unknown = [category, ...kinds].filter((name) => name !== undefined && contractsOf(name) === undefined)
+  if (category === undefined || unknown.length > 0)
     return {
       id: "contracts",
       title,
       status: "not verified",
       evidence: [
-        category ? `"${category}" in ${DESIGN} is no category new writes` : `no "- **Category:**" line in ${DESIGN}`,
+        category === undefined
+          ? `no "- **Category:**" line in ${DESIGN}`
+          : `${unknown.map((name) => `"${name}"`).join(", ")} in ${DESIGN} ${unknown.length > 1 ? "are" : "is"} no ` +
+            "category or kind new knows",
         ...runs.map((run) => run.evidence),
       ],
-      fix: `name the category in ${DESIGN} as one of ${CATEGORY_NAMES.join(", ")}, then run cli-dev ready again`,
+      fix:
+        `name the category and kinds in ${DESIGN} as ones of ${CATEGORY_NAMES.join(", ")}, ` +
+        "then run cli-dev ready again",
     }
+  const declared = [...new Set([category, ...kinds])]
+  const named = declared.map((name) => `"${name}"`).join(", ")
+  const code = declared.some((name) => name.toLowerCase() === "code")
+  const codeExported = code && coreExports(cwd, CODE_CONTRACT)
+  const contracts = [
+    ...new Set([...declared.flatMap((name) => contractsOf(name) ?? []), ...(codeExported ? [CODE_CONTRACT] : [])]),
+  ]
+  const codeNote = code && !codeExported ? [`the installed cli-core exports no ${CODE_CONTRACT} yet`] : []
   if (contracts.length === 0)
-    return scriptRow("contracts", title, runs, [`cli-core has no category contract for "${category}"`])
+    return scriptRow("contracts", title, runs, [`cli-core has no category contract for ${named}`, ...codeNote])
   const calls = contractCalls(cwd, contracts)
   const evidence = calls.map(({ file, line, contract }) => {
     const notRun = ranInReport(report, file)
@@ -239,13 +289,14 @@ const contractsRow = (
     ...exceptions.filter((entry) => !entry.reason).map((entry) => `${entry.contract} has no reason`),
     ...exceptions
       .filter((entry) => !contracts.includes(entry.contract))
-      .map((entry) => `${entry.contract} is no contract of "${category}"`),
+      .map((entry) => `${entry.contract} is no contract of ${named}`),
     ...exceptions.filter((entry) => ran.has(entry.contract)).map((entry) => `${entry.contract} runs now`),
   ]
   const excepted = notRun.filter((contract) => reasonOf(contract))
   const missing = notRun.filter((contract) => !reasonOf(contract))
   const row = scriptRow("contracts", title, runs, [
     ...evidence,
+    ...codeNote,
     ...excepted.map((contract) => `not run, excepted in ${EXCEPTIONS}: ${contract} — ${reasonOf(contract)}`),
     ...(missing.length > 0 ? [`not run: ${missing.join(", ")}`] : []),
     ...wrong.map((problem) => `${EXCEPTIONS}: ${problem}`),
@@ -318,6 +369,7 @@ export const readyReport = (io: DevIo, shell: Shell): ReadyReport => {
   const scripts = pkg.scripts ?? {}
   const design = existsSync(join(cwd, DESIGN)) ? readFileSync(join(cwd, DESIGN), "utf8") : ""
   const category = designCategory(design)
+  const kinds = designKinds(design)
   const run = (...names: string[]) => names.map((name) => runScript(io, shell, scripts, name))
   const reportFile = join(cwd, READY_TESTS)
   rmSync(reportFile, { force: true })
@@ -330,7 +382,7 @@ export const readyReport = (io: DevIo, shell: Shell): ReadyReport => {
 
   const rows: ReadyRow[] = [
     scriptRow("types", "Typecheck and lint", run("typecheck", "lint")),
-    contractsRow(cwd, category, [tests, ...run("contracts:check")], report),
+    contractsRow(cwd, category, kinds, [tests, ...run("contracts:check")], report),
     scriptRow("audit", "Family audit of the commands", run("audit:commands")),
     scriptRow("docs", "Documents", run("docs:check")),
     scriptRow("generated", "Generated files: commands page, manifest, API spec", run("generate:check")),
@@ -340,7 +392,7 @@ export const readyReport = (io: DevIo, shell: Shell): ReadyReport => {
     liveRow(cwd, shell, packageVersion(cwd)),
   ]
   const next = rows.find((row) => row.fix)?.fix
-  return { ...(category ? { category } : {}), rows, ...(next ? { next } : {}) }
+  return { ...(category ? { category } : {}), ...(kinds.length > 0 ? { kinds } : {}), rows, ...(next ? { next } : {}) }
 }
 
 const MARK: Record<ReadyStatus, string> = {
@@ -352,7 +404,11 @@ const MARK: Record<ReadyStatus, string> = {
 
 export const readyText = (report: ReadyReport): string => {
   const width = report.rows.reduce((widest, row) => Math.max(widest, row.title.length), 0)
-  const lines = [`category: ${report.category ?? "not named"}`, ""]
+  const lines = [
+    `category: ${report.category ?? "not named"}`,
+    ...(report.kinds ? [`kinds: ${report.kinds.join(", ")}`] : []),
+    "",
+  ]
   for (const row of report.rows) {
     lines.push(`${row.title.padEnd(width)}  ${MARK[row.status]}`)
     for (const evidence of row.evidence) lines.push(`${" ".repeat(width + 2)}${evidence}`)
@@ -376,10 +432,11 @@ export const ready = (args: string[], io: DevIo, shell: Shell): number => {
   return report.next ? 1 : 0
 }
 
-export const READY_USAGE = `  ready [--json]                       runs the CLI's checks in order (typecheck and lint, tests and its
-                                       category's cli-core contracts, the family audit, docs:check,
-                                       generate:check, smoke, security:no-leak,
-                                       deps:check) and reads the live-check record; prints each row as
+export const READY_USAGE = `  ready [--json]                       runs the CLI's checks in order (typecheck and lint, tests and the
+                                       cli-core contracts of its category and of each
+                                       kind DESIGN.md's Kinds: line names, the family
+                                       audit, docs:check, generate:check, smoke,
+                                       security:no-leak, deps:check) and reads the live-check record; prints each row as
                                        verified, partially, not verified or unsupported with its evidence,
                                        and the one next step; exits 1 while a row has a fix (a category
                                        contract excepted with its reason in lint/contract-exceptions.json

@@ -875,6 +875,22 @@ describe("lint rules", () => {
     expect(lintOf(root).filter((found) => words.includes(found.rule))).toEqual([])
   })
 
+  it("knows a code host's clone flag: repos add --clone <dir>", () => {
+    const root = clean()
+    ran(
+      root
+        .command("repos")
+        .description("the host's repos")
+        .command("add")
+        .description("sync a repository")
+        .argument("<repo>", "owner/repo")
+        .option("--clone <dir>", "the user's clone"),
+      { examples: ["tool work repos add org/app --clone ~/code/app"] },
+    )
+    const words = ["option-role", "flag-two-meanings"]
+    expect(lintOf(root).filter((found) => words.includes(found.rule))).toEqual([])
+  })
+
   it("knows a workspace's words: databases, rows, comments reply, --from-template, --cover", () => {
     const root = clean()
     const databases = root.command("databases").description("a workspace's databases")
