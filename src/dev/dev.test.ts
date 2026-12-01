@@ -345,6 +345,8 @@ describe("cli-dev", () => {
 })
 
 describe("adopt", () => {
+  const onNpm = () => true
+  const noWait = async () => {}
   it("pins the version, keeping the range sign, then installs, generates and runs the quick checks", async () => {
     const { adopt } = await import("./adopt.js")
     write(
@@ -356,12 +358,14 @@ describe("adopt", () => {
       }),
     )
     const ran: string[] = []
-    const code = adopt(
+    const code = await adopt(
       root,
       "@wirecat/cli-base",
       "0.98.0",
       (command, args) => ran.push(`${command} ${args.join(" ")}`) && 0,
       (line) => err.push(line),
+      onNpm,
+      noWait,
     )
     expect(code).toBe(0)
     expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).devDependencies).toEqual({
@@ -374,23 +378,82 @@ describe("adopt", () => {
     const { adopt } = await import("./adopt.js")
     write("package.json", JSON.stringify({ dependencies: { "@wirecat/cli-core": "0.644.0" } }))
     expect(
-      adopt(
+      await adopt(
         root,
         "@wirecat/cli-core",
         "0.650.0",
         () => 1,
         (line) => err.push(line),
+        onNpm,
+        noWait,
       ),
     ).toBe(1)
     expect(
-      adopt(
+      await adopt(
         root,
         "@wirecat/cli-base",
         "0.98.0",
         () => 0,
         (line) => err.push(line),
+        onNpm,
+        noWait,
       ),
     ).toBe(2)
     expect(err.at(-1)).toBe("package.json does not depend on @wirecat/cli-base")
+  })
+
+  const cliOnCore = () =>
+    write("package.json", JSON.stringify({ bin: { x: "x.js" }, dependencies: { "@wirecat/cli-core": "3.8.9" } }))
+
+  it("waits for cli-core's -dev build that npm does not have yet, then adopts", async () => {
+    const { adopt } = await import("./adopt.js")
+    cliOnCore()
+    let polls = 0
+    const published = (spec: string) => !spec.endsWith("-dev") || polls >= 2
+    const sleep = async () => {
+      polls += 1
+    }
+
+    expect(
+      await adopt(
+        root,
+        "@wirecat/cli-core",
+        "3.8.10",
+        () => 0,
+        (line) => err.push(line),
+        published,
+        sleep,
+      ),
+    ).toBe(0)
+    expect(polls).toBe(2)
+    expect(err[0]).toBe("waiting up to 15 minutes for @wirecat/cli-core@3.8.10-dev on npm")
+  })
+
+  it("names the build npm still lacks after 15 minutes, and changes nothing", async () => {
+    const { adopt } = await import("./adopt.js")
+    cliOnCore()
+    const before = readFileSync(join(root, "package.json"), "utf8")
+    const ran: string[] = []
+    let waited = 0
+    const sleep = async (ms: number) => {
+      waited += ms
+    }
+
+    const code = await adopt(
+      root,
+      "@wirecat/cli-core",
+      "3.8.10",
+      (command) => ran.push(command) && 0,
+      (line) => err.push(line),
+      (spec) => !spec.endsWith("-dev"),
+      sleep,
+    )
+    expect(code).toBe(1)
+    expect(waited).toBe(15 * 60_000)
+    expect(err.at(-1)).toBe(
+      "@wirecat/cli-core@3.8.10-dev not on npm after 15 minutes: check its release, then run again",
+    )
+    expect(readFileSync(join(root, "package.json"), "utf8")).toBe(before)
+    expect(ran).toEqual([])
   })
 })

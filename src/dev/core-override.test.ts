@@ -92,12 +92,14 @@ describe("the cli-core -dev override (WC-TOOL-21)", () => {
     cli("2.0.0")
     workspace()
     expect(
-      adopt(
+      await adopt(
         root,
         "@wirecat/cli-core",
         "2.1.0",
         () => 0,
         () => {},
+        () => true,
+        async () => {},
       ),
     ).toBe(0)
     installed(false)

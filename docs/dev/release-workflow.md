@@ -19,7 +19,9 @@ Status: proposed. No repository calls it yet; `bin/release` still works and stay
 5. Requires a dated top section and a version that is not on npm. Runs the `check` command (for example the
    live check, WC-REL-17).
 6. If steps 2 to 4 changed files: one pull request `chore(release): <version>`, merged when GitHub says it can merge
-   (below). Otherwise nothing lands.
+   (below). Otherwise nothing lands. When the merged commit still has a `changes/` fragment, a pull request merged
+   before this one (a merge queue does that), the run stops before publishing: starting it again collects the
+   fragment into the same version.
 7. Starts the repository's own `release.yml` with `commit=<merged sha>` and follows it to the end.
 
 `release.yml` stays the only workflow that publishes. npm's trusted publishing checks the file name of the
