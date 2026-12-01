@@ -200,9 +200,6 @@
     "@scalar/openapi-upgrader": {
       "optional": true
     },
-    "commander": {
-      "optional": true
-    },
     "esbuild": {
       "optional": true
     },

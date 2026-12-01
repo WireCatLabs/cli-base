@@ -157,4 +157,27 @@ console.log((await index.late()).late)`,
     await bundlePackage({ root, entries: { tool: "dist/bin.js" } })
     expect(readFileSync(join(root, "dist/bundle/tool.js"), "utf8").startsWith("#!/usr/bin/env node\n")).toBe(true)
   })
+
+  it("refuses a bin that loads an optional peer at start, even through a merged chunk, since npx installs none", async () => {
+    const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+    write("package.json", JSON.stringify({ ...manifest, peerDependenciesMeta: { peer: { optional: true } } }))
+    write("dist/peered.js", `import { peer } from "peer"\nexport const peered = () => peer\n`)
+    write("dist/extra.js", `export { state } from "./state.js"\nexport { peered } from "./peered.js"\n`)
+    write("dist/index.js", `export { state } from "./state.js"\nexport { peered } from "./peered.js"\n`)
+    write("dist/bin.js", `#!/usr/bin/env node\nimport { state } from "./state.js"\nconsole.log(state)\n`)
+    const bin = { root, entries: { tool: "dist/bin.js" } }
+    expect((await bundlePackage(bin)).problems).toEqual([])
+    expect((await bundlePackage({ ...bin, merge: ["index"] })).problems).toEqual([
+      expect.stringContaining("the tool bin imports peer statically (in index-"),
+    ])
+    write("package.json", JSON.stringify(manifest))
+    expect((await bundlePackage({ ...bin, merge: ["index"] })).problems).toEqual([])
+  })
+
+  it("lets a bin import an optional peer late", async () => {
+    const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+    write("package.json", JSON.stringify({ ...manifest, peerDependenciesMeta: { peer: { optional: true } } }))
+    write("dist/bin.js", `#!/usr/bin/env node\nconst { peer } = await import("peer")\nconsole.log(peer)\n`)
+    expect((await bundlePackage({ root, entries: { tool: "dist/bin.js" } })).problems).toEqual([])
+  })
 })
