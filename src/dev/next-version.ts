@@ -6,8 +6,8 @@ import type { DevIo } from "./main.js"
 
 /**
  * The version `bin/release` publishes: the one in package.json when npm has not taken it and it is
- * above npm's latest, else the next free one at the same bump level (x.0.0 → major from 1.0.0 on, x.y.0 → minor,
- * x.y.z → patch).
+ * above npm's latest, else the next free patch, whatever shape the taken one has. A minor comes from the changelog
+ * (a break) or from `bin/release --minor`, and a major only from the owner (WC-REL-7).
  * npm's answers are arguments, not calls, so CI and a test can hand it any registry state.
  */
 export const nextVersion = (
@@ -38,27 +38,29 @@ export const nextVersion = (
 
   if (!taken.has(wanted) && compare(want, top) > 0) return { version: wanted }
 
-  // A taken x.0.0 stays a major: 2.0.0 taken goes to 3.0.0, never to 2.1.0.
-  const step = ([major = 0, minor = 0, patch = 0]: number[]) =>
-    want[1] === 0 && want[2] === 0 && (want[0] ?? 0) >= 1
-      ? [major + 1, 0, 0]
-      : want[2] === 0
-        ? [major, minor + 1, 0]
-        : [major, minor, patch + 1]
+  // Stepping at the taken version's own level made every release after an x.y.0 a minor (wcat 3.6.0 to 3.7.0 with only a fix).
+  const step = ([major = 0, minor = 0, patch = 0]: number[]) => [major, minor, patch + 1]
   let next = step(top)
   while (taken.has(next.join("."))) next = step(next)
   return { version: next.join(".") }
 }
 
-/** The top section's version level: with `--next <x.y.z>`, the version it needs; without, whether it has it. */
+/**
+ * The top section's version level: with `--next <x.y.z>`, the version it needs; without, whether it has it.
+ * `--minor` asks for at least a minor, for an addition the owner wants to mark.
+ */
 export const levelCommand = (args: string[], io: DevIo): number => {
   const { values } = parseArgs({
     args,
-    options: { next: { type: "string" }, file: { type: "string", default: "CHANGELOG.md" } },
+    options: {
+      next: { type: "string" },
+      minor: { type: "boolean", default: false },
+      file: { type: "string", default: "CHANGELOG.md" },
+    },
   })
   const text = readFileSync(isAbsolute(values.file) ? values.file : join(io.cwd, values.file), "utf8")
   if (values.next) {
-    io.out(levelledVersion(text, values.next))
+    io.out(levelledVersion(text, values.next, values.minor ? "minor" : "patch"))
     return 0
   }
   const problem = versionLevelProblem(text)

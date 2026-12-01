@@ -1,5 +1,5 @@
 // The version bin/release publishes: the one in package.json when npm has not taken it and it is
-// above npm's latest, else the next free one at the same bump level (x.y.0 → minor, x.y.z → patch).
+// above npm's latest, else the next free patch, whatever shape the taken one has (WC-REL-7).
 //
 //   node scripts/next-version.mjs <package.json version> <npm latest> <npm versions --json>
 //
@@ -37,13 +37,8 @@ if (!taken.has(wanted) && compare(want, top) > 0) {
   process.exit(0)
 }
 
-// A taken x.0.0 stays a major: 2.0.0 taken goes to 3.0.0, never to 2.1.0.
-const step =
-  want[1] === 0 && want[2] === 0 && want[0] >= 1
-    ? ([major]) => [major + 1, 0, 0]
-    : want[2] === 0
-      ? ([major, minor]) => [major, minor + 1, 0]
-      : ([major, minor, patch]) => [major, minor, patch + 1]
+// Stepping at the taken version's own level made every release after an x.y.0 a minor (wcat 3.6.0 to 3.7.0 with only a fix).
+const step = ([major, minor, patch]) => [major, minor, patch + 1]
 let next = step(top)
 while (taken.has(next.join("."))) next = step(next)
 console.log(next.join("."))

@@ -28,14 +28,16 @@ describe("next-version", () => {
     expect(await next("1.3.0", "1.2.4", '["1.2.4"]')).toMatchObject({ code: 0, out: ["1.3.0"] })
   })
 
-  it("takes the next free minor for an x.y.0 and the next free patch otherwise", async () => {
-    expect((await next("1.2.0", "1.2.0", '["1.2.0","1.3.0"]')).out).toEqual(["1.4.0"])
+  it("takes the next free patch above npm's latest, whatever shape the taken version has", async () => {
+    expect((await next("3.6.0", "3.6.0", '["3.6.0"]')).out).toEqual(["3.6.1"])
+    out.length = 0
+    expect((await next("1.2.0", "1.3.0", '["1.2.0","1.3.0","1.3.1"]')).out).toEqual(["1.3.2"])
     out.length = 0
     expect((await next("1.2.1", "1.2.3", '["1.2.3","1.2.4"]')).out).toEqual(["1.2.5"])
   })
 
-  it("keeps a taken major a major, and a first 1.0.0 over 0.x as it is", async () => {
-    expect((await next("2.0.0", "2.0.0", '["2.0.0"]')).out).toEqual(["3.0.0"])
+  it("follows a taken major with a patch, and keeps a first 1.0.0 over 0.x as it is", async () => {
+    expect((await next("3.0.0", "3.0.0", '["3.0.0"]')).out).toEqual(["3.0.1"])
     out.length = 0
     expect((await next("1.0.0", "0.130.0", '["0.130.0"]')).out).toEqual(["1.0.0"])
   })
@@ -184,6 +186,14 @@ describe("changelog fragments and level", () => {
     expect(await main(["changelog", "level"], io)).toBe(1)
     expect(err.at(-1)).toBe("1.3.1 raises the patch version over 1.3.0, but its changelog needs a minor release")
     expect(await main(["changelog", "level", "--next", "1.3.1"], io)).toBe(0)
+    expect(out.at(-1)).toBe("1.4.0")
+  })
+
+  it("gives an addition a patch, and a minor with --minor", async () => {
+    write("CHANGELOG.md", "# Changelog\n\n## Unreleased\n\n### Added\n\n- new\n\n## 1.3.0 — 01.11.2026\n")
+    expect(await main(["changelog", "level", "--next", "1.3.1"], io)).toBe(0)
+    expect(out.at(-1)).toBe("1.3.1")
+    expect(await main(["changelog", "level", "--next", "1.3.1", "--minor"], io)).toBe(0)
     expect(out.at(-1)).toBe("1.4.0")
   })
 })

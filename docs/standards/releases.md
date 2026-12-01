@@ -67,8 +67,9 @@ on the [CI](ci.md) page.
 - **Enforced by:** `tg-cli: bin/release` · `max-cli: bin/release` · `whatsapp-cli: bin/release` ·
   `wirecat: bin/release` · `gcal-cli: bin/release`.
 - **Example:** before it publishes, `bin/release` asks npm. When npm already has the version, or a higher one, it
-  takes the next free number at the same level (after `x.y.0` the next minor, else the next patch). It lands that
-  number through a pull request and publishes it.
+  takes the next free patch above npm's latest, whatever shape the taken version has (`3.6.0` taken gives `3.6.1`,
+  not `3.7.0`); the changelog may then raise it (WC-REL-7). It lands that number through a pull request and
+  publishes it.
 - **Exceptions:** a pre-release version is chosen by hand. drive's and zoom's `bin/release` do not renumber yet: they
   refuse a version npm already has.
 - **Applies to:** all CLIs and shared libraries. **Since:** cli-base 0.41.0. **Rulings:** none.
@@ -91,7 +92,10 @@ on the [CI](ci.md) page.
   from 1.0.0 to 3.2.0 in four days with no patch, tg-cli reached 0.142.0. Every WireCat package that uses cli-base or
   cli-core pins it to an exact version, and a cli-core release builds and tests every CLI against itself first, so a
   break never reaches a caller through a version range. A major is kept for a change the owner names as a new epoch
-  (owner's decision 29.11.2026, which replaces NEED-2893).
+  (owner's decision 29.11.2026, which replaces NEED-2893). On 01.12.2026 the owner confirmed it: most releases are
+  patches. The minors still came: the next free number kept the level of the taken one, so after an `x.y.0` every
+  release was a minor (wcat 3.5.0 to 3.10.0 in two days), and a release run with stale `node_modules` used an older
+  cli-base that read "Added" as a minor (cli-core 3.6.3 to 3.8.0).
 - **Enforced by:** `<app>: bin/release`, which also stops a version that raises the major unless it runs with
   --major; `release-start.yml:prepare`, which collects the changes/ fragments, takes the level they need and stops a
   major unless the release starts with major allowed; `node-ci.yml:check`, which runs cli-dev api-report --check;
@@ -101,7 +105,9 @@ on the [CI](ci.md) page.
     ("Changed — experimental") raise the patch: `3.2.0` to `3.2.1`.
   - A break goes under "Changed — may break callers" or "Removed" and raises the minor: `3.2.4` to `3.3.0`, and
     `0.40.4` to `0.41.0`.
-  - A release with a large addition may raise the minor by hand: set the version in `package.json` in a pull request.
+  - The next free number on npm is always a patch, whatever shape the taken version has: `3.6.0` taken gives `3.6.1`.
+  - A deliberate minor for a large addition: `bin/release --minor`, or set the version in `package.json` in a pull
+    request.
   - A major only when the owner says so: the owner sets `x.0.0` and runs `bin/release --major`. An agent never passes
     `--major` on its own.
   - **How a library marks its stable API.** `package.json` lists the stable entry points, the `exports` keys:
@@ -120,8 +126,9 @@ on the [CI](ci.md) page.
     the heading for those by hand.
 - **Exceptions:** a pre-release version (`1.0.0-rc.1`) is chosen by hand and published under npm's `next` tag; the
   version check reads the last plain release as the one below it.
-- **Applies to:** all CLIs and shared libraries. **Since:** cli-base 0.41.0; patch first since the next release.
-  **Rulings:** NEED-2893, replaced by the owner's decision of 29.11.2026.
+- **Applies to:** all CLIs and shared libraries. **Since:** cli-base 0.41.0; patch first since cli-base 3.1.0; the
+  next free number a patch and `--minor` since the next release. **Rulings:** NEED-2893, replaced by the owner's
+  decisions of 29.11.2026 and 01.12.2026.
 
 ### WC-REL-8 · Any package may release at any time
 

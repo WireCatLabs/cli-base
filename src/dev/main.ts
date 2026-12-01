@@ -114,10 +114,11 @@ const USAGE = `usage: cli-dev <command> [options]
                                        checks the changes/<branch>.md fragments (### headings of the
                                        changelog, no journal ids); --collect adds them under that
                                        version's section and deletes them
-  changelog level [--next <x.y.z>] [--file <path>]
+  changelog level [--next <x.y.z>] [--minor] [--file <path>]
                                        fails when the top section's version is a lower level than its
                                        headings need (a break: minor; anything else: patch);
-                                       --next prints the version a release of x.y.z needs
+                                       --next prints the version a release of x.y.z needs;
+                                       --minor makes that at least a minor
   docs-check [--rules <module>] [--ids <A,B>] [--pages]
                                        links, anchors and the changelog's shape; --pages also
                                        docs/ against docs/meta.json, the docs portal's structure

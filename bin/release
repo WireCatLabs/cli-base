@@ -8,6 +8,7 @@
 #
 #   bin/release           # publishes from GitHub Actions (.github/workflows/release.yml)
 #   bin/release --local   # publishes from this machine: the keyring entry NPM_KEYRING_ACCOUNT names, else npm's login
+#   bin/release --minor   # raises the minor even when the changelog needs only a patch (WC-REL-7)
 #   bin/release --major   # also allows a new major version; without it, a version that raises the major stops
 #
 # The npm token is never printed — not on success, not in an error.
@@ -27,11 +28,13 @@ rerun_if_changed() {
 
 mode=ci
 major=""
+minor=""
 for flag in "$@"; do
   case "$flag" in
     --local) mode=local ;;
+    --minor) minor=--minor ;;
     --major) major=1 ;;
-    *) echo "usage: bin/release [--local] [--major]" >&2; exit 2 ;;
+    *) echo "usage: bin/release [--local] [--minor] [--major]" >&2; exit 2 ;;
   esac
 done
 
@@ -169,8 +172,9 @@ if [ "$next" != "$version" ]; then
   trap undo EXIT
   renumber "$version" "$next" "$taken"
   [ "$count" -eq 0 ] || dev changelog fragments --collect "$next"
-  # The section, with the fragments now in it, may need more than the number npm left free: a break is a minor.
-  levelled=$(dev changelog level --next "$next")
+  # The section, with the fragments now in it, may need more than the number npm left free: a break is a minor, and so
+  # is --minor.
+  levelled=$(dev changelog level --next "$next" $minor)
   if [ "$levelled" != "$next" ]; then
     levelled=$(node scripts/next-version.mjs "$levelled" "$latest" "$versions")
     renumber "$next" "$levelled" ""
@@ -189,7 +193,7 @@ elif [ "$count" -gt 0 ] && [ -z "$taken" ]; then
   allow_major "$version"
   trap undo EXIT
   dev changelog fragments --collect "$version"
-  levelled=$(dev changelog level --next "$version")
+  levelled=$(dev changelog level --next "$version" $minor)
   if [ "$levelled" != "$version" ]; then
     levelled=$(node scripts/next-version.mjs "$levelled" "$latest" "$versions")
     renumber "$version" "$levelled" ""
