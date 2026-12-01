@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { liveTree } from "./conformance.js"
 import type { Shell } from "./land.js"
-import { designCategory, READY_TESTS, ready, readyReport } from "./ready.js"
+import { designCategory, designKinds, READY_TESTS, ready, readyReport } from "./ready.js"
 
 const SCRIPTS = [
   "typecheck",
@@ -267,6 +267,83 @@ describe("cli-dev ready", () => {
     })
   })
 
+  it("asks a tracker that also holds documents, as linear's sign-in does, for the contracts of each kind", () => {
+    const design = "- **Category:** issue tracker (issues, projects, teams)\n- **Kinds:** tracker, documents\n"
+    const tracker = "trackerSourceContract(make)\n"
+    const documents = "documentCommandsContract(make)\ndocumentSourceContract(make)\n"
+    const ran = { "src/tracker.test.ts": ["passed"], "src/documents.test.ts": ["passed"] }
+    const linear = cli({
+      "docs/dev/DESIGN.md": design,
+      "src/tracker.test.ts": tracker,
+      "src/documents.test.ts": documents,
+    })
+    const { io } = ioOf(linear)
+    const report = readyReport(io, shell(linear, ran).run)
+    expect(report.kinds).toEqual(["tracker", "documents"])
+    expect(report.rows.find((one) => one.id === "contracts")).toMatchObject({
+      status: "verified",
+      evidence: expect.arrayContaining([
+        "src/tracker.test.ts:1 calls trackerSourceContract",
+        "src/documents.test.ts:2 calls documentSourceContract",
+      ]),
+    })
+    const trackerOnly = cli({ "docs/dev/DESIGN.md": design, "src/tracker.test.ts": tracker })
+    expect(row(trackerOnly, shell(trackerOnly, ran).run, "contracts")).toMatchObject({
+      status: "partially",
+      evidence: expect.arrayContaining(["not run: documentCommandsContract, documentSourceContract"]),
+    })
+  })
+
+  it("asks a messenger's kind for no contract, and does not verify a kind it does not know", () => {
+    const messenger = cli({ "docs/dev/DESIGN.md": "- **Category:** messenger\n- **Kinds:** messages\n" })
+    expect(row(messenger, shell(messenger).run, "contracts")).toMatchObject({
+      status: "verified",
+      evidence: expect.arrayContaining(['cli-core has no category contract for "messenger", "messages"']),
+    })
+    const unknown = cli({ "docs/dev/DESIGN.md": "- **Category:** tracker\n- **Kinds:** tracker, wiki\n" })
+    expect(row(unknown, shell(unknown).run, "contracts")).toMatchObject({
+      status: "not verified",
+      evidence: expect.arrayContaining(["kinds in docs/dev/DESIGN.md that cli-core has not: wiki"]),
+    })
+    const kindAsCategory = cli({ "docs/dev/DESIGN.md": "- **Category:** documents\n" })
+    expect(row(kindAsCategory, shell(kindAsCategory).run, "contracts")?.status).toBe("not verified")
+  })
+
+  it("asks a code kind for cli-core's code contract only once the installed cli-core exports it", () => {
+    const core = (names: string, entry = "./code/testing") => ({
+      "node_modules/@wirecat/cli-core/package.json": JSON.stringify({
+        name: "@wirecat/cli-core",
+        exports: { [entry]: { types: "./testing.d.ts", default: "./testing.js" } },
+      }),
+      "node_modules/@wirecat/cli-core/testing.js": `const a = 1\nexport { ${names} };\n`,
+    })
+    const design = "- **Category:** tracker\n- **Kinds:** tracker, code\n"
+    const tracker = { "src/tracker.test.ts": "trackerSourceContract(make)\n" }
+    const ran = { "src/tracker.test.ts": ["passed"] }
+    const before = cli({ "docs/dev/DESIGN.md": design, ...tracker, ...core("a as trackerSourceContract", "./testing") })
+    expect(row(before, shell(before, ran).run, "contracts")).toMatchObject({
+      status: "verified",
+      evidence: expect.arrayContaining([
+        "code: the installed cli-core exports no codeSourceContract, codeSyncContract yet",
+      ]),
+    })
+    const none = cli({ "docs/dev/DESIGN.md": design, ...tracker })
+    expect(row(none, shell(none, ran).run, "contracts")?.evidence).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^code: could not resolve @wirecat\/cli-core\/code\/testing/)]),
+    )
+    const after = cli({
+      "docs/dev/DESIGN.md": design,
+      ...tracker,
+      ...core("a as codeSourceContract, codeSyncContract"),
+    })
+    expect(row(after, shell(after, ran).run, "contracts")).toMatchObject({
+      status: "partially",
+      evidence: expect.arrayContaining(["not run: codeSourceContract, codeSyncContract"]),
+    })
+    const renamed = cli({ "docs/dev/DESIGN.md": design, ...tracker, ...core("codeSourceContract as other") })
+    expect(row(renamed, shell(renamed, ran).run, "contracts")?.status).toBe("verified")
+  })
+
   it("does not verify the live check from another version's record or from code changed since", () => {
     const other = cli({ "docs/dev/live-checks.txt": "0.2.0 abc123 2026-11-10 bin/acme-live\n" })
     expect(row(other, shell(other).run, "live")).toMatchObject({
@@ -308,7 +385,12 @@ describe("cli-dev ready", () => {
     expect(report.next).toBe('add the "typecheck" script from @wirecat/cli-template, then run cli-dev ready again')
   })
 
-  it("reads the category line the template writes", () => {
+  it("reads the category line the template writes, and the kinds line beside it", () => {
     expect(designCategory("# x\n\n- **Category:** files and documents\n")).toBe("files and documents")
+    expect(designKinds("- **Category:** tracker\n- **Kinds:** tracker , documents,\n")).toEqual([
+      "tracker",
+      "documents",
+    ])
+    expect(designKinds("- **Category:** tracker\n")).toEqual([])
   })
 })
