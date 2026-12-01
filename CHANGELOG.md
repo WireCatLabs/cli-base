@@ -8,6 +8,42 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.1.8 — 01.12.2026
+
+### Added
+
+- **[WC-LIFE-18](docs/standards/lifecycle.md): a request has its own timeout, and only a read that failed in transit
+  is retried.** A 60 s default per request (a CLI may set a longer one with its measurement). Retries for a closed
+  connection, a timeout and a provider's "unavailable for now", never for a write. Waits of 1 s, 3 s and 10 s with
+  jitter, each retry a request of the budget and none past the deadline. An item of a batch that fails is asked for
+  once more at the end and then left for the next run, and the transport's own code is kept as `cause_code`.
+- **`owner` is a resource word and `--own <on|off>` a flag.** `owner` is the person the store belongs to, with the
+  owner's own companies, apart from the view `me` (the account a profile's token belongs to). `--own` is the owner's
+  word that an organization is one of the owner's own companies, or not, as in
+  `wcat organizations update organization:12 --own on`; a CRM's word never undoes it.
+
+### Fixed
+
+- **`npx -p @wirecat/cli-base cli-dev …` runs again.** It stopped at start with "Cannot find package 'commander'":
+  cli-dev loads commander when it starts, but the package declared commander an optional peer, and npx installs no
+  optional peer. commander is now a required peer, so npm (7 or later) installs it beside cli-base. A repository
+  that runs cli-dev through npx, as `release-start.yml` allows, needs no change. Every CLI already depends on
+  commander and sees no difference. A project that uses only cli-base's library parts and has no commander now gets
+  it installed by npm, or a missing-peer warning where peers are not installed automatically.
+- **The bundle build refuses a bin that loads an optional peer at start.** `bundlePackage` now follows each bin's
+  static imports, through merged chunks too, and fails when one reaches a package that `peerDependenciesMeta` marks
+  optional, since `npx -p` would crash the same way. A CLI whose build hits it imports that package late
+  (`await import("…")`) or makes it a required peer.
+- **`cli-dev adopt` waits for the builds it installs.** npm shows cli-core's `-dev` build 2 to 15 minutes after the
+  main one, and an adopt in between failed at `pnpm install`. adopt now asks npm for `x.y.z` and, for cli-core, for
+  `x.y.z-dev` first, waits up to 15 minutes for a missing one, and then stops with the build's name, leaving
+  `package.json` and `pnpm-workspace.yaml` as they were.
+- **The Start release workflow refuses fragments left after its merge.** A pull request with a `changes/` fragment
+  that merged just before the release pull request (in a merge queue, or in the seconds after the last check) left its
+  fragment behind, so its entries went out under the next version. The workflow now stops before publishing when the
+  merged commit still has a fragment; starting it again collects the fragment into the same version. A repository
+  gets this when it moves its `release-start.yml` pin to this release.
+
 ## 3.1.7 — 01.12.2026
 
 ### Security
