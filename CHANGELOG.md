@@ -8,6 +8,13 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.1.7 — 01.12.2026
+
+### Security
+
+- **cross-spawn 7.1.0** (GHSA-ghv9-86vm-4v8m, critical: command injection on Windows when spawning batch files).
+  cli-base pinned 7.0.6, so every CLI's published package failed `npm audit`.
+
 ## 3.1.6 — 01.12.2026
 
 ### Added
