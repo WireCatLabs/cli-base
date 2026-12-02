@@ -87,6 +87,9 @@ export const sharedContractProblems = (
           (field) =>
             field !== "aliases" &&
             field !== "availability" &&
+            // A measurement of the rendered help (cli-core 3.9.0), which changes with the text and is no contract.
+            field !== "help_bytes" &&
+            field !== "help_lines" &&
             // Discovery marks a shared command "cli-core" (cli-core 0.648.0); the contract keeps how it was written.
             !(field === "origin" && fields.origin === "cli-core") &&
             !same((actual as Record<string, unknown>)[field], wanted[field]),

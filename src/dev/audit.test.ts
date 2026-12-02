@@ -261,6 +261,19 @@ describe("audit rules", () => {
     ])
   })
 
+  it("compares entity schemas without the <field>_local companions cli-core 3.9.0 adds", () => {
+    const at = { type: "string" }
+    const note = (cli: string, properties: Record<string, unknown>, required: string[]) =>
+      inputOf(tool(cli, notes("list notes", [], "note")), {
+        schemas: { note: { type: "object", properties, required } },
+      })
+    const adopted = note("a", { at, at_local: at }, ["at", "at_local"])
+    expect(cross([adopted, note("c", { at }, ["at"])], "same-entity-schema")).toEqual([])
+    expect(
+      cross([note("a", { at, seen_local: at }, ["at"]), note("c", { at }, ["at"])], "same-entity-schema"),
+    ).not.toEqual([])
+  })
+
   it("marks the schema and reason rules not measured for a CLI that gave no schemas or reasons", () => {
     const result = auditClis(failing["same-entity-schema"]?.() ?? [], options())
     const row = (cli: string, rule: string) => result.rows.find((one) => one.cli === cli && one.rule === rule)

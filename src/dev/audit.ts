@@ -279,6 +279,21 @@ const canonical = (value: unknown): string =>
       : item,
   )
 
+// cli-core 3.9.0 adds `<field>_local` beside each time field. Until every CLI has released on it, the published ones
+// lack the companions, and the first CLI to adopt it would differ from the whole family.
+const withoutLocalTimes = (schema: unknown): unknown => {
+  if (Array.isArray(schema)) return schema.map(withoutLocalTimes)
+  if (typeof schema !== "object" || schema === null) return schema
+  const entries = Object.entries(schema).map(([key, value]) => [key, withoutLocalTimes(value)] as const)
+  const shape = Object.fromEntries(entries) as Record<string, unknown>
+  const properties = shape.properties
+  if (typeof properties !== "object" || properties === null || Array.isArray(properties)) return shape
+  const companion = (key: string) => key.endsWith("_local") && key.slice(0, -"_local".length) in properties
+  shape.properties = Object.fromEntries(Object.entries(properties).filter(([key]) => !companion(key)))
+  if (Array.isArray(shape.required)) shape.required = shape.required.filter((key) => !companion(String(key)))
+  return shape
+}
+
 const sameEntitySchema = (inputs: readonly AuditInput[]): Finding[] => {
   const schemas = new Map<string, Map<string, string>>()
   for (const { document, schemas: own } of inputs) {
@@ -290,7 +305,10 @@ const sameEntitySchema = (inputs: readonly AuditInput[]): Finding[] => {
     )
     for (const entity of entities)
       if (own[entity] !== undefined)
-        schemas.set(entity, (schemas.get(entity) ?? new Map()).set(document.cli, canonical(own[entity])))
+        schemas.set(
+          entity,
+          (schemas.get(entity) ?? new Map()).set(document.cli, canonical(withoutLocalTimes(own[entity]))),
+        )
   }
   return [...schemas]
     .sort(([a], [b]) => byText(a, b))
