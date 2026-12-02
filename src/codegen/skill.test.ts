@@ -1,6 +1,7 @@
 import { Command, Option } from "commander"
 import { describe, expect, it } from "vitest"
 import { annotate, describeProgram } from "../commands/index.js"
+import { GUIDANCE_CAPS } from "../standards/index.js"
 import { apiSkillFiles, CodegenError, type ManifestOperation } from "./index.js"
 
 const operation = (id: string, tag: string, extra: Partial<ManifestOperation> = {}): ManifestOperation => ({
@@ -130,5 +131,84 @@ describe("apiSkillFiles", () => {
         'tag "Сделки" of get-ru has no Latin letter or digit for a file name',
       ])
     }
+  })
+
+  describe("a group over the reference cap", () => {
+    const records = (count: number, flags: (id: string) => number = () => 8, extra: ManifestOperation[] = []) => {
+      const operations = [
+        ...Array.from({ length: count }, (_, at) => operation(`record-${String(at).padStart(2, "0")}`, "Records")),
+        ...extra,
+      ]
+      const root = new Command("acme")
+      const api = new Command("api")
+      for (const { id } of operations) {
+        const command = annotate(new Command(id), { api_operation: id, origin: "generated" })
+        for (let flag = 0; flag < flags(id); flag++)
+          command.option(`--field-${flag} <value>`, `the value of field ${flag} on the record`)
+        api.addCommand(command)
+      }
+      return { operations, commands: describeProgram(root.addCommand(api)) }
+    }
+    const split = (fixture: ReturnType<typeof records>, warn?: (message: string) => void) =>
+      apiSkillFiles({
+        cli: "acme",
+        folder: "skills/acme-cli",
+        files: ["SKILL.md"],
+        service: "Acme",
+        skill: SKILL,
+        banner: "Generated. Do not edit.",
+        warn,
+        ...fixture,
+      })
+    const bytes = (content: string) => Buffer.byteLength(content, "utf8")
+    const lines = (content: string) => content.split("\n").length - 1
+
+    it("is cut into parts within the cap, each over 100 lines with a contents list, listed in the index with ranges", () => {
+      const fixture = records(60)
+      const warnings: string[] = []
+      const written = split(fixture, (message) => warnings.push(message))
+      const [index, ...parts] = written
+      expect(parts.length).toBeGreaterThan(2)
+      expect(parts.map((part) => part.path)).toEqual(
+        parts.map((_, at) => `skills/acme-cli/references/api/api-records-${at + 1}.md`),
+      )
+      for (const { content } of written) {
+        expect(bytes(content)).toBeLessThanOrEqual(GUIDANCE_CAPS.skillReferenceBytes)
+        if (lines(content) > GUIDANCE_CAPS.referenceContentsLines) expect(content).toMatch(/^## Contents$/m)
+      }
+      expect(parts[0]?.content).toContain("# Acme API: Records, part 1\n\n## Contents\n\n- `record-00`\n")
+      const held = parts.map((part) => [...part.content.matchAll(/^## `acme api (record-\d+)/gm)].map((m) => m[1]))
+      expect(held.flat()).toEqual(fixture.operations.map((one) => one.id))
+      for (const [at, leaves] of held.entries())
+        expect(index?.content).toContain(
+          `| Records, part ${at + 1} of ${parts.length}: \`${leaves[0]}\` to \`${leaves.at(-1)}\` | ` +
+            `\`acme skill show api-records-${at + 1}\` |`,
+        )
+      expect(warnings).toEqual([])
+      expect(split(fixture)).toEqual(written)
+    })
+
+    it("writes an operation larger than the cap in a part of its own and reports it", () => {
+      const warnings: string[] = []
+      const written = split(
+        records(5, (id) => (id === "record-02" ? 300 : 40)),
+        (message) => warnings.push(message),
+      )
+      const alone = written.find((one) => one.content.includes("## `acme api record-02"))
+      expect(alone?.content.match(/^## `acme api /gm)).toHaveLength(1)
+      expect(bytes(alone?.content ?? "")).toBeGreaterThan(GUIDANCE_CAPS.skillReferenceBytes)
+      expect(warnings).toEqual([
+        expect.stringMatching(
+          new RegExp(`^${alone?.path}.+ over the cap of 12288: operation record-02 alone is too large to split$`),
+        ),
+      ])
+    })
+
+    it("stops when a part takes the name of another group", () => {
+      const fixture = records(60, () => 8, [operation("get-one", "records-1")])
+      expect(() => split(fixture)).toThrow(
+        new CodegenError(["a part of a large group and another group both make api-records-1.md"]),
+      )
+    })
   })
 })

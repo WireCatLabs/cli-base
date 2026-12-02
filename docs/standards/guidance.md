@@ -135,8 +135,8 @@ not.
   file over 100 lines so a partial read still shows what is there.
 - **Enforced by:** `skill-reference-size`.
 - **Example:** a 140-line `references/tasks.md` opens with `## Contents` and links no other reference file.
-- **Exceptions:** the generated API references (`references/api*.md`, from cli-core's `apiSkillFiles`) are fixed in
-  cli-core's generator, not by hand.
+- **Exceptions:** none. The generated API references (`references/api*.md`) are never edited by hand: cli-base's
+  `apiSkillFiles` cuts a large group into parts within the cap and adds the contents list.
 - **Applies to:** every CLI that ships a skill. **Since:** cli-base 3.1.10. **Rulings:** none.
 
 ### WC-GUIDE-7 · Keep the first screen to 2,048 bytes and 30 lines, and send an agent to the skill from it

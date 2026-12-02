@@ -1,11 +1,14 @@
 /**
  * The API part of a CLI's agent skill: `references/api.md`, a short index, and `references/api/api-<group>.md`, one
- * file per group of the operations (their `group`, else their first tag), so an agent loads only the group it needs (`<cli> skill show api-<group>`). Each command,
+ * file per group of the operations (their `group`, else their first tag), so an agent loads only the group it needs
+ * (`<cli> skill show api-<group>`). A group over the reference cap (WC-GUIDE-6) is cut into `api-<group>-<n>.md`
+ * parts, runs of its commands in name order, and the index gives each part's first and last command. Each command,
  * its usage, arguments and flags come from the built program's command tree, as `--help` prints them; the manifest
  * adds only what the API says: the HTTP call, the effect, sign-in scopes, permission keys and paging.
  */
 import type { CommandInfo, OptionInfo } from "../commands/registry.js"
 import { flatten } from "../commands/registry.js"
+import { GUIDANCE_CAPS } from "../standards/guidance.js"
 import type { ManifestOperation } from "./manifest.js"
 import type { GeneratedArtifact, Pagination } from "./model.js"
 import { bindingLabel, kebab } from "./names.js"
@@ -29,6 +32,11 @@ export interface ApiSkillOptions {
   /** `describeProgram(createProgram())`: the generated commands carry `api_operation`. */
   commands: readonly CommandInfo[]
   banner: string
+  /**
+   * Told of each file left over the reference cap: an operation too large for a part of its own, or an index with
+   * too many groups. The file is still written; `cli-dev lint` flags it too.
+   */
+  warn?: (message: string) => void
 }
 
 export const API_SKILL_INDEX = "references/api.md"
@@ -108,6 +116,35 @@ const section = (operation: ManifestOperation, command: CommandInfo): string[] =
   return [...lines, ""]
 }
 
+interface Section {
+  operation: ManifestOperation
+  lines: string[]
+  /** Its line in the file's contents list. */
+  entry: string
+}
+
+interface Part {
+  name: string
+  tag: string
+  part?: { number: number; of: number }
+  operations: ManifestOperation[]
+  content: string
+}
+
+// Counted as `cli-dev lint` counts them, so a file the generator passes the lint passes too.
+const bytes = (content: string) => Buffer.byteLength(content, "utf8")
+const lineCount = (content: string) => content.split("\n").length - (content.endsWith("\n") ? 1 : 0)
+const fits = (content: string) => bytes(content) <= GUIDANCE_CAPS.skillReferenceBytes
+
+/** A file over the contents threshold opens with a contents list, so a partial read still shows what it holds. */
+const file = (head: readonly string[], entries: readonly string[], body: readonly string[]) => {
+  const join = (lines: readonly string[]) => lines.join("\n").replace(/\n+$/, "\n")
+  const plain = join([...head, ...body])
+  return lineCount(plain) > GUIDANCE_CAPS.referenceContentsLines
+    ? join([...head, "## Contents", "", ...entries, "", ...body])
+    : plain
+}
+
 /**
  * Throws `CodegenError` when an operation has no command or a generated command names no operation: a flag is
  * never taken from anywhere but the command tree. Sorted, and with no version or date, so `generate:check` holds.
@@ -155,58 +192,123 @@ export const apiSkillFiles = (options: ApiSkillOptions): GeneratedArtifact[] => 
 
   const parentPaths = new Set(generated.map((command) => command.path.slice(0, -1).join(" ")))
   const parents = flatten(options.commands).filter((command) => parentPaths.has(command.path.join(" ")))
-  const names = [...groups.keys()].sort()
   const commandOf = (operation: ManifestOperation) => byOperation.get(operation.id) as CommandInfo
   const program = options.cli
+  const usage = (operation: ManifestOperation) => commandOf(operation).usage
+  const leaf = (operation: ManifestOperation) => commandOf(operation).path.at(-1) ?? ""
 
-  const index = [
+  const parts: Part[] = []
+  for (const name of [...groups.keys()].sort()) {
+    const { tag, operations } = groups.get(name) as { tag: string; operations: ManifestOperation[] }
+    // Code-unit order: a locale's collation would differ between machines and fail generate:check.
+    const sorted = [...operations].sort((one, other) =>
+      usage(one) < usage(other) ? -1 : usage(one) > usage(other) ? 1 : 0,
+    )
+    const sections = sorted.map((operation) => ({
+      operation,
+      lines: section(operation, commandOf(operation)),
+      entry: `- ${code(leaf(operation))}`,
+    }))
+    const render = (run: readonly Section[], part?: number) =>
+      file(
+        [
+          `<!-- ${options.banner} -->`,
+          "",
+          `# ${text(options.service)} API: ${text(tag)}${part ? `, part ${part}` : ""}`,
+          "",
+        ],
+        run.map((one) => one.entry),
+        run.flatMap((one) => one.lines),
+      )
+    const whole = render(sections)
+    if (fits(whole)) {
+      parts.push({ name, tag, operations: sorted, content: whole })
+      continue
+    }
+    const runs: Section[][] = []
+    let current: Section[] = []
+    for (const one of sections) {
+      if (current.length > 0 && !fits(render([...current, one], runs.length + 1))) {
+        runs.push(current)
+        current = []
+      }
+      current.push(one)
+    }
+    runs.push(current)
+    for (const [at, run] of runs.entries())
+      parts.push({
+        name: `${name}-${at + 1}`,
+        tag,
+        part: { number: at + 1, of: runs.length },
+        operations: run.map((one) => one.operation),
+        content: render(run, at + 1),
+      })
+  }
+  const seen = new Set<string>()
+  const clashes: string[] = []
+  for (const part of parts) {
+    if (seen.has(part.name)) clashes.push(`a part of a large group and another group both make api-${part.name}.md`)
+    seen.add(part.name)
+  }
+  if (clashes.length > 0) throw new CodegenError(clashes)
+  const pathOf = (name: string) => `${options.folder}/${API_SKILL_GROUPS}/api-${name}.md`
+  for (const part of parts)
+    if (!fits(part.content))
+      options.warn?.(
+        `${pathOf(part.name)} is ${bytes(part.content)} bytes, over the cap of ${GUIDANCE_CAPS.skillReferenceBytes}: ` +
+          `operation ${part.operations[0]?.id} alone is too large to split`,
+      )
+
+  const intro = [
     `<!-- ${options.banner} -->`,
     "",
     `# ${text(options.service)} API`,
     "",
     `Every operation of the ${text(options.service)} API this CLI offers is a command of its own. Read only the group`,
     `you need: ${code(`${program} skill show api-<group>`)} prints it, as does the file \`api/api-<group>.md\` beside`,
-    "this one. Each command lists its usage and flags as `--help` prints them.",
+    "this one. Each command lists its usage and flags as `--help` prints them. A large group is cut into parts,",
+    "runs of its commands in name order: read the part whose range holds the command.",
     "",
     "Effects: `read` changes nothing; `write` changes the service; `destructive` deletes or overwrites there.",
     "",
   ]
+  const body: string[] = []
+  const entries: string[] = []
   for (const parent of parents) {
     if (parent.options.length === 0) continue
-    index.push(`Options of ${code(parent.usage)} for every command under it:`, "", "| Flag | Required | What |")
-    index.push("|---|---|---|")
-    for (const option of parent.options) index.push(flagRow(option))
-    index.push("")
+    entries.push(`- Options of ${code(parent.usage)}`)
+    body.push(`Options of ${code(parent.usage)} for every command under it:`, "", "| Flag | Required | What |")
+    body.push("|---|---|---|")
+    for (const option of parent.options) body.push(flagRow(option))
+    body.push("")
   }
-  index.push("| Group | Read with | Commands | read | write | destructive |", "|---|---|---|---|---|---|")
-  for (const name of names) {
-    const { tag, operations } = groups.get(name) as { tag: string; operations: ManifestOperation[] }
+  entries.push("- [Groups](#groups)")
+  body.push(
+    "## Groups",
+    "",
+    "| Group | Read with | Commands | read | write | destructive |",
+    "|---|---|---|---|---|---|",
+  )
+  for (const { name, tag, part, operations } of parts) {
     const count = (effect: string) => operations.filter((operation) => operation.effect === effect).length
-    index.push(
-      `| ${text(tag)} | ${code(`${program} skill show api-${name}`, true)} | ${operations.length} | ${count("read")} | ` +
+    const first = operations[0] as ManifestOperation
+    const last = operations.at(-1) as ManifestOperation
+    const label = part
+      ? `${text(tag)}, part ${part.number} of ${part.of}: ${code(leaf(first), true)} to ${code(leaf(last), true)}`
+      : text(tag)
+    body.push(
+      `| ${label} | ${code(`${program} skill show api-${name}`, true)} | ${operations.length} | ${count("read")} | ` +
         `${count("write")} | ${count("destructive")} |`,
     )
   }
-
-  const files = names.map((name) => {
-    const { tag, operations } = groups.get(name) as { tag: string; operations: ManifestOperation[] }
-    const usage = (operation: ManifestOperation) => commandOf(operation).usage
-    // Code-unit order: a locale's collation would differ between machines and fail generate:check.
-    const sorted = [...operations].sort((one, other) =>
-      usage(one) < usage(other) ? -1 : usage(one) > usage(other) ? 1 : 0,
+  const index = file(intro, entries, body)
+  if (!fits(index))
+    options.warn?.(
+      `${options.folder}/${API_SKILL_INDEX} is ${bytes(index)} bytes, over the cap of ` +
+        `${GUIDANCE_CAPS.skillReferenceBytes}: it lists ${parts.length} groups and parts`,
     )
-    return {
-      path: `${options.folder}/${API_SKILL_GROUPS}/api-${name}.md`,
-      content: [
-        `<!-- ${options.banner} -->`,
-        "",
-        `# ${text(options.service)} API: ${text(tag)}`,
-        "",
-        ...sorted.flatMap((operation) => section(operation, commandOf(operation))),
-      ]
-        .join("\n")
-        .replace(/\n+$/, "\n"),
-    }
-  })
-  return [{ path: `${options.folder}/${API_SKILL_INDEX}`, content: `${index.join("\n")}\n` }, ...files]
+  return [
+    { path: `${options.folder}/${API_SKILL_INDEX}`, content: index },
+    ...parts.map((part) => ({ path: pathOf(part.name), content: part.content })),
+  ]
 }
