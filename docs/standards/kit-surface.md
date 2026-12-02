@@ -180,8 +180,16 @@ CLI's skill, in the shape of [openapi-to-skills](https://github.com/neutree-ai/o
 a short index of the groups with their effects, and `references/api/api-<group>.md`, one file per group. An
 operation's group is its `group` (WC-CMD-33), else its first tag (for GraphQL, the entity its field acts on); one
 without either is in `api-untagged.md`. A tag with no Latin letter or digit cannot name a file and stops the
-generation. An agent reads the index, then only the group it needs, with `<cli> skill show api-<group>`. The `skill` command already ships and
-shows every file beside `SKILL.md`; nothing else is needed.
+generation. An agent reads the index, then only the group it needs, with `<cli> skill show api-<group>`. The `skill`
+command already ships and shows every file beside `SKILL.md`; nothing else is needed.
+
+Every file keeps to the reference cap of [WC-GUIDE-6](guidance.md) (`GUIDANCE_CAPS.skillReferenceBytes`, counted in
+bytes as `cli-dev lint` counts them). A group over it is cut into parts, `api-<group>-1.md`, `api-<group>-2.md` and on,
+each a run of the group's commands in name order filled up to the cap. The index gives each part its own row with the
+first and last command it holds, so an agent picks the part by the command's name. A group that fits keeps its one
+file. A file over 100 lines, the index included, opens with a `## Contents` list of its commands. A part that takes the
+name of another group stops the generation. An operation larger than the cap on its own is written alone in its part;
+`warn`, when given, is told of it and of an index over the cap, and `cli-dev lint` flags both.
 
 - `commands` is `describeProgram(createProgram())` from the built program, made with the CLI's own copy of cli-base.
   Each command's usage, arguments and flags come from there, as `--help` prints them; a flag is never made up from
