@@ -294,7 +294,7 @@ const collections: [string, string][] = [
     "derived records attached to a selected entity, with explicit coverage of included and omitted facets",
   ],
   ["organizations", "companies, teams, families or communities"],
-  ["companies", "organizations that are businesses, such as the owner's own companies (`wcat owner companies`)"],
+  ["companies", "the businesses the owner runs or works for, under owner; a CRM's company records stay organizations"],
   [
     "records",
     "documents of the owner's business, such as an invoice or a receipt, kept with the things they are about",
