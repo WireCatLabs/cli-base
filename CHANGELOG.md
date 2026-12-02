@@ -8,6 +8,15 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.2.1 — 02.12.2026
+
+### Fixed
+
+- **`cli-dev audit --family` no longer flags every shared command for `help_bytes` and `help_lines`.** cli-core 3.9.0
+  measures each command's help in `commands --json`, and the shared-command check compared those numbers with the
+  core contract, which has no such fields, so every CLI on cli-core 3.9.0 failed with "core contract differs without
+  an exact override". The check now leaves the help size out, as it does availability.
+
 ## 3.2.0 — 02.12.2026
 
 ### Added
