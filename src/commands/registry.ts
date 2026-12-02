@@ -3,6 +3,7 @@ import type { QueryRegistry } from "../query/fields.js"
 import { describeQuery, type QueryInfo } from "../query/registry.js"
 import type { Effects } from "../standards/effects.js"
 import type { StepTarget } from "../standards/steps.js"
+import { sharedWeakMap } from "./copies.js"
 
 /** `cli-core`: a command cli-core mounts, which the CLI does not own and cannot rename. */
 export type Origin = "handwritten" | "generated" | "cli-core"
@@ -117,7 +118,7 @@ export interface CommandInfo {
   commands: readonly CommandInfo[]
 }
 
-const labels = new WeakMap<Command, CommandMeta>()
+const labels = sharedWeakMap<Command, CommandMeta>("command-meta/v1")
 
 /** Attaches what the tree cannot say. Repeated calls merge; the command is returned for chaining. */
 export const annotate = <T extends Command>(command: T, meta: CommandMeta): T => {
@@ -127,7 +128,7 @@ export const annotate = <T extends Command>(command: T, meta: CommandMeta): T =>
 
 export const metaOf = (command: Command): CommandMeta => labels.get(command) ?? {}
 
-const optionLabels = new WeakMap<Option, OptionMeta>()
+const optionLabels = sharedWeakMap<Option, OptionMeta>("option-meta/v1")
 
 /** `annotate` for an option. Repeated calls merge; the option is returned for `addOption`. */
 export const annotateOption = <T extends Option>(option: T, meta: OptionMeta): T => {

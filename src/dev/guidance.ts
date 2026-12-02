@@ -129,6 +129,24 @@ export const skillWcatLine = (skills: Skills, shipsManifest: boolean): Found[] =
         }))
     : []
 
+const NAMES_WCAT = /\bwcat\b/
+
+/** The description, not SKILL.md, is what the agent picks a skill by: a skill that never names wcat wins the read. */
+export const skillDescriptionWcat = (skills: Skills, shipsManifest: boolean): Found[] =>
+  shipsManifest
+    ? skills.main
+        .filter(({ skill, text }) => {
+          if (WCAT_LINE_EXEMPT.includes(skill)) return false
+          const description = descriptionOf(text)
+          return description !== undefined && !NAMES_WCAT.test(description)
+        })
+        .map(({ path }) => ({
+          target: path,
+          message:
+            "the description never names wcat: say that reads and searches start with `wcat search all` and this tool's own search is the fallback",
+        }))
+    : []
+
 export const firstScreenSize = (help: string | undefined): Found[] => {
   if (help === undefined) return []
   const size = bytes(help),

@@ -25,7 +25,7 @@ not repeat them. User pages and the README are in [Documents](docs.md).
 
 ### The warning phase
 
-The six checks on this page print a warning in `cli-dev lint` and never fail it, while the CLIs are brought under the
+The seven checks on this page print a warning in `cli-dev lint` and never fail it, while the CLIs are brought under the
 caps. A later cli-base release moves them out of the warning phase, and from then on they fail like any other rule;
 that release's changelog names them. Sizes are counted in bytes, which needs no tokenizer: our skills run about 4.0
 bytes per token, help screens 4.4 to 4.9 (o200k, measured 02.12.2026).
@@ -107,9 +107,16 @@ first line:
 The middle sentence says what bringing in and acting mean for the tool. `wcat search all`, the fallback rule and the
 `command -v wcat` test stay. Every `wcat` command the line names exists (`wcat commands`).
 
+The skill's `description` says it too, in one sentence within the 400-character cap
+([WC-GUIDE-2](#wc-guide-2--keep-a-skills-description-to-400-characters-what-it-does-and-when-to-use-it)):
+"To find or read what was said or stored, start with `wcat search all`; `<cli>`'s own search is the fallback." The
+description is what the agent picks a skill by, and it reads SKILL.md only after the pick.
+
 - **Why:** one search over every source answers more than one tool's search, and an agent that knows only the
-  per-service CLI searches only there.
-- **Enforced by:** `skill-wcat-line`.
+  per-service CLI searches only there. The description matters as much as the line: in a Claude Code test (cli-testing
+  `performance/agents/tool-choice`, 02.12.2026), the first call of each session loaded one skill, chosen by its
+  description; questions that named Telegram loaded tg's skill and used tg in 8 of 8 sessions, never wcat.
+- **Enforced by:** `skill-wcat-line` (the line), `skill-description-wcat` (the description).
 - **Example:** for a calendar, the middle sentence reads "Use `gcal` to sync calendars and to create, move or cancel
   events."
 - **Exceptions:** wcat's own skill (`wcat`) and the skills for building a CLI (`clidev-app`, `new-cli`). A CLI without

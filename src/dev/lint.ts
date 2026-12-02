@@ -16,6 +16,7 @@ import {
   helpCommandSize,
   type Skills,
   skillDescriptionSize,
+  skillDescriptionWcat,
   skillReferenceSize,
   skillSize,
   skillWcatLine,
@@ -90,6 +91,7 @@ export const WARNING_RULES: ReadonlySet<string> = new Set([
   "skill-size",
   "skill-reference-size",
   "skill-wcat-line",
+  "skill-description-wcat",
   "help-first-screen-size",
   "help-command-size",
 ])
@@ -589,6 +591,8 @@ const CHECKS: Record<string, Check> = {
     context.skills ? skillReferenceSize(context.skills) : [],
   "skill-wcat-line": (_document, _vocabulary, context) =>
     context.skills ? skillWcatLine(context.skills, context.skills.shipsManifest) : [],
+  "skill-description-wcat": (_document, _vocabulary, context) =>
+    context.skills ? skillDescriptionWcat(context.skills, context.skills.shipsManifest) : [],
   "help-first-screen-size": (_document, _vocabulary, context) => firstScreenSize(context.firstScreen),
   "help-command-size": (document) => helpCommandSize(document),
 }

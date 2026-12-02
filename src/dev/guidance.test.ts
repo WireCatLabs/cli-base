@@ -114,6 +114,7 @@ else process.exitCode = 2\n`,
       "skill-size  skills/tool-cli/SKILL.md: 7,843 bytes; the cap is 6,144: move detail into references/ and link it",
       'skill-reference-size  skills/tool-cli/references/chats.md: 14,000 bytes; the cap is 12,288: split it by topic; 2,000 lines and no "Contents" heading: open it with a contents list',
       'skill-wcat-line  skills/tool-cli/SKILL.md: no "wcat search": say that wcat searches this tool\'s data with every other source, and when to fall back',
+      "skill-description-wcat  skills/tool-cli/SKILL.md: the description never names wcat: say that reads and searches start with `wcat search all` and this tool's own search is the fallback",
       "help-first-screen-size  --help: 465 bytes and 31 lines; the cap is 2,048 bytes and 30 lines",
     ])
   })
@@ -125,7 +126,28 @@ else process.exitCode = 2\n`,
 
     mkdirSync(join(root, "contracts"))
     writeFileSync(join(root, "contracts/wirecat.json"), JSON.stringify({ network: { hosts: [] } }))
-    skill(root, "tool-cli", "**Search with wcat first.** `wcat search all 'a few words'`.\n")
+    skill(
+      root,
+      "tool-cli",
+      "**Search with wcat first.** `wcat search all 'a few words'`.\n",
+      "send chats; to find or read what was said, start with `wcat search all`; tool's own search is the fallback",
+    )
     expect((await run(root, "Usage: tool\n")).warnings).toEqual([])
+  })
+
+  it("warns when the description of a skill that joins wcat never names it, as wcat's own skill need not", async () => {
+    const root = mkdtempSync(join(tmpdir(), "cli-dev-guidance-"))
+    mkdirSync(join(root, "contracts"))
+    writeFileSync(join(root, "contracts/wirecat.json"), JSON.stringify({ network: { hosts: [] } }))
+    skill(
+      root,
+      "tool-cli",
+      "**Search with wcat first.** `wcat search all 'a few words'`.\n",
+      "search the chats of tool",
+    )
+    skill(root, "wcat", "wcat's own skill", "search everything")
+    expect((await run(root, "Usage: tool\n")).warnings.map((line) => line.split("  ").slice(2, 4).join("  "))).toEqual([
+      "skill-description-wcat  skills/tool-cli/SKILL.md: the description never names wcat: say that reads and searches start with `wcat search all` and this tool's own search is the fallback",
+    ])
   })
 })

@@ -188,6 +188,13 @@ export const LINT_RULES: LintRule[] = defineLintRules([
     summary: "a CLI that joins wcat says in its skill to search with `wcat search` first (WC-GUIDE-4)",
   },
   {
+    id: "skill-description-wcat",
+    severity: "medium",
+    scope: "skill",
+    summary:
+      "a CLI that joins wcat names wcat in its skill's description, which the agent picks a skill by (WC-GUIDE-4)",
+  },
+  {
     id: "help-first-screen-size",
     severity: "medium",
     scope: "command",
