@@ -8,6 +8,14 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.2.2 — 02.12.2026
+
+### Added
+
+- **`--remove-domain <domain>` is a vocabulary flag**, the way to take a domain away beside `--domain`, as
+  `wcat owner organizations update --remove-domain` does. The resource word `companies` now says it is the old name
+  of `owner organizations`, kept only as a hidden alias.
+
 ## 3.2.1 — 02.12.2026
 
 ### Fixed
