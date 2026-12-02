@@ -161,7 +161,7 @@ The check does not run the CLI once per command (tg has 630, at about 0.7 s each
 a piped `--help` prints it and puts the size in `commands --json` (`help_bytes`, `help_lines`); the check reads those.
 A CLI on an older cli-core has no such fields, so the check lays each screen out from `commands --json` instead, with
 a fixed allowance for the Returns and Next usually lines. On 2,109 rendered screens that estimate's median error was
-under 2%, but it cannot see text a CLI adds by hand (`addHelpText`) and it overcounts tg's `stats` reports.
+under 2%, but it cannot see text a CLI adds by hand (`addHelpText`) and it counts too much for tg's `stats` reports.
 
 - **Why:** `gh pr create --help` is 80 lines. Measured 02.12.2026, leaf help ran a median of 150 tokens and a p90 of
   400; the outliers were generated `api` groups (`linear api --help` 11,500 tokens, `tg bot api --help` 4,700).
