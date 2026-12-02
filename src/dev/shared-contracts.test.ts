@@ -40,6 +40,16 @@ describe("core contract evidence", () => {
     child.description = "an undeclared change"
     expect(sharedContractProblems(discovered, reference)[0]?.message).toContain("description")
   })
+  it("ignores the help size cli-core measures", () => {
+    const { commands, reference } = fixture()
+    const measured = commands.map((command) => ({
+      ...command,
+      help_bytes: 120,
+      help_lines: 4,
+      commands: command.commands.map((child) => ({ ...child, help_bytes: 90, help_lines: 3 })),
+    }))
+    expect(sharedContractProblems(measured, reference)).toEqual([])
+  })
   it("takes the cli-core origin discovery prints as the contract's own, and no other origin", () => {
     const { commands, reference } = fixture()
     const marked = (origin: "cli-core" | "generated") =>
