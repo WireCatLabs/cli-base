@@ -157,12 +157,11 @@ in six to eight lines, one wcat line in place of the list of sources wcat reads,
 A group lists each child with its one-line summary. A group with many children, such as a generated `api`, lists its
 sub-groups. A leaf ends with Returns, Next usually and Example, which cli-core adds.
 
-The check does not run the CLI once per command (tg has 630, at about 0.7 s each). It lays each screen out from
-`commands --json` as Commander and cli-core print it, with a fixed allowance for the Returns and Next usually lines.
-On 2,109 rendered screens of six CLIs its median error was under 2%, and under 1% for the screens over the cap. It
-cannot see text a CLI adds to one command's help by hand (`addHelpText`), so such a screen can pass the cap unseen:
-review the ones that add text. It counts every query field, so a CLI that shows only some of them (tg's `stats`
-reports) prints less than it says.
+The check does not run the CLI once per command (tg has 630, at about 0.7 s each). cli-core measures each screen as
+a piped `--help` prints it and puts the size in `commands --json` (`help_bytes`, `help_lines`); the check reads those.
+A CLI on an older cli-core has no such fields, so the check lays each screen out from `commands --json` instead, with
+a fixed allowance for the Returns and Next usually lines. On 2,109 rendered screens that estimate's median error was
+under 2%, but it cannot see text a CLI adds by hand (`addHelpText`) and it overcounts tg's `stats` reports.
 
 - **Why:** `gh pr create --help` is 80 lines. Measured 02.12.2026, leaf help ran a median of 150 tokens and a p90 of
   400; the outliers were generated `api` groups (`linear api --help` 11,500 tokens, `tg bot api --help` 4,700).

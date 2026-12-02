@@ -281,12 +281,14 @@ export const estimateHelp = (cli: string, command: CommandInfo): { bytes: number
 
 export const helpCommandSize = (document: CommandsDocument): Found[] =>
   flatten(document.commands).flatMap((command) => {
-    const size = estimateHelp(document.cli, command)
+    const { help_bytes: bytes, help_lines: lines } = command
+    const measured = bytes !== undefined && lines !== undefined
+    const size = measured ? { bytes, lines } : estimateHelp(document.cli, command)
     return size.bytes > GUIDANCE_CAPS.commandHelpBytes || size.lines > GUIDANCE_CAPS.commandHelpLines
       ? [
           {
             target: command.path.join(" "),
-            message: `--help is about ${number(size.bytes)} bytes and ${size.lines} lines; the cap is ${number(GUIDANCE_CAPS.commandHelpBytes)} bytes and ${GUIDANCE_CAPS.commandHelpLines} lines${command.commands.length > 0 ? ": list the children's sub-groups, not every child" : ": shorten option text, or move detail to the skill"}`,
+            message: `--help is ${measured ? "" : "about "}${number(size.bytes)} bytes and ${size.lines} lines; the cap is ${number(GUIDANCE_CAPS.commandHelpBytes)} bytes and ${GUIDANCE_CAPS.commandHelpLines} lines${command.commands.length > 0 ? ": list the children's sub-groups, not every child" : ": shorten option text, or move detail to the skill"}`,
           },
         ]
       : []

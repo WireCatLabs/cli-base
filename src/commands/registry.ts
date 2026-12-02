@@ -109,6 +109,9 @@ export interface CommandInfo {
   query?: QueryInfo
   /** Present only on a group that runs on its own; a group without it only shows its help. */
   runnable?: true
+  /** What `--help` prints, measured by cli-core for `commands --json` only; absent from older CLIs. */
+  help_bytes?: number
+  help_lines?: number
   arguments: readonly ArgumentInfo[]
   options: readonly OptionInfo[]
   commands: readonly CommandInfo[]
