@@ -9,6 +9,7 @@ export {
   type ErrorReason,
   errorObjectSchema,
 } from "./errors.js"
+export { GUIDANCE_CAPS, WCAT_LINE, WCAT_LINE_EXEMPT } from "./guidance.js"
 export {
   defineLogEvents,
   isContentKey,

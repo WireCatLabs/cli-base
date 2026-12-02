@@ -52,6 +52,7 @@ import { type AuditInput, auditClis, scorecardTable, sharedDifferences, sharedRe
 import { readCapabilities } from "./capabilities.js"
 import { CONFORMANCE_USAGE, conformanceCommand } from "./conformance.js"
 import { familyPackages, installFamily } from "./family.js"
+import { readSkills } from "./guidance.js"
 import { changelogChange, landChange, landFold, newestTag, processShell, restoreChange } from "./land.js"
 import {
   baselineOf,
@@ -426,6 +427,12 @@ const commandsJson = (
   return JSON.parse(String(run.stdout))
 }
 
+/** What the built CLI prints for `--help` in an empty home; undefined when it fails, which other rules report. */
+const firstScreen = (cwd: string, bin: string): string | undefined => {
+  const run = inEmptyHome(cwd, bin, process.env, (call) => call(["--help"]))
+  return run.status === 0 ? String(run.stdout) : undefined
+}
+
 const PROBE_FLAG = "--cli-dev-run-log-probe"
 
 /**
@@ -556,6 +563,8 @@ const lintRun = (args: string[], io: DevIo) => {
     ...(values.cli && hasRuns ? { runLog: probeRunLog(io.cwd, values.cli) } : {}),
     network: networkContext(io.cwd),
     declarations,
+    skills: { ...readSkills(io.cwd), shipsManifest: existsSync(join(io.cwd, MANIFEST_FILE)) },
+    ...(values.cli ? { firstScreen: firstScreen(io.cwd, values.cli) } : {}),
   })
   const severity = new Map(LINT_RULES.map((rule) => [rule.id, rule.severity]))
 

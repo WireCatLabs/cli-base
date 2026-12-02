@@ -8,7 +8,7 @@ const lintRuleSchema = v.strictObject({
   id: word,
   severity: v.picklist(LINT_SEVERITIES),
   /** What the rule looks at; a violation's target names one of these. */
-  scope: v.picklist(["command", "group", "argument", "option", "flag", "key", "source", "type"]),
+  scope: v.picklist(["command", "group", "argument", "option", "flag", "key", "source", "type", "skill"]),
   summary: text,
 })
 
@@ -162,6 +162,43 @@ export const LINT_RULES: LintRule[] = defineLintRules([
     scope: "command",
     summary:
       "`session start|status|end|list`, `doctor`, `mcp`, `account remove`, `mirrors` and `complete` are cli-core's shared commands, never built by the CLI",
+  },
+  {
+    id: "skill-description-size",
+    severity: "medium",
+    scope: "skill",
+    summary: "a skill's description is at most 400 characters: what it does and when to use it (WC-GUIDE-2)",
+  },
+  {
+    id: "skill-size",
+    severity: "medium",
+    scope: "skill",
+    summary: "a SKILL.md is at most 6,144 bytes; detail goes into references it links (WC-GUIDE-3)",
+  },
+  {
+    id: "skill-reference-size",
+    severity: "medium",
+    scope: "skill",
+    summary: "a reference file is at most 12,288 bytes, and one over 100 lines opens with a contents list (WC-GUIDE-6)",
+  },
+  {
+    id: "skill-wcat-line",
+    severity: "medium",
+    scope: "skill",
+    summary: "a CLI that joins wcat says in its skill to search with `wcat search` first (WC-GUIDE-4)",
+  },
+  {
+    id: "help-first-screen-size",
+    severity: "medium",
+    scope: "command",
+    summary: "`<cli> --help` is at most 2,048 bytes and 30 lines (WC-GUIDE-7)",
+  },
+  {
+    id: "help-command-size",
+    severity: "medium",
+    scope: "command",
+    summary:
+      "a command's `--help`, estimated from the commands document, is at most 4,096 bytes and 80 lines (WC-GUIDE-8)",
   },
 ])
 

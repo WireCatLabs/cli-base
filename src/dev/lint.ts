@@ -11,6 +11,15 @@ import { isContentKey, logAttributesJsonSchema, logRecordSchema } from "../stand
 import { itemEnvelopeSchema, jsonlEndSchema, jsonlItemSchema, listEnvelopeSchema } from "../standards/output.js"
 import { jsonSchemaOf, SNAKE_CASE } from "../standards/registry.js"
 import type { Vocabulary } from "../standards/vocabulary.js"
+import {
+  firstScreenSize,
+  helpCommandSize,
+  type Skills,
+  skillDescriptionSize,
+  skillReferenceSize,
+  skillSize,
+  skillWcatLine,
+} from "./guidance.js"
 import { type NetworkContext, rawNetwork, undeclaredHosts } from "./network.js"
 import { type Declarations, resultShape } from "./result-shape.js"
 
@@ -75,7 +84,15 @@ export const RESERVED_COMMANDS: readonly { path: string; leaves?: readonly strin
  * Rules in their warning phase: `cli-dev lint` and the audit print them and never fail on them. The rule's page names
  * the release that ends the phase.
  */
-export const WARNING_RULES: ReadonlySet<string> = new Set(["reserved-shared-command"])
+export const WARNING_RULES: ReadonlySet<string> = new Set([
+  "reserved-shared-command",
+  "skill-description-size",
+  "skill-size",
+  "skill-reference-size",
+  "skill-wcat-line",
+  "help-first-screen-size",
+  "help-command-size",
+])
 
 /** Rules whose exception must carry a reason and a date: a baseline entry has neither, so it is refused. */
 export const OVERRIDE_ONLY_RULES: ReadonlySet<string> = new Set(["reserved-shared-command"])
@@ -94,6 +111,10 @@ export interface LintContext {
   network?: NetworkContext
   /** The package's published `.d.ts` files, for `result-shape`; absent, it finds nothing. */
   declarations?: Declarations
+  /** The CLI's `skills/`, and whether it ships `contracts/wirecat.json`; absent, the skill rules find nothing. */
+  skills?: Skills & { shipsManifest: boolean }
+  /** What `<cli> --help` printed; absent with `--commands`, and `help-first-screen-size` finds nothing. */
+  firstScreen?: string
 }
 
 export interface RunLogProbe {
@@ -561,6 +582,15 @@ const CHECKS: Record<string, Check> = {
   "raw-network": (_document, _vocabulary, context) => (context.network ? rawNetwork(context.network) : []),
   "undeclared-host": (_document, _vocabulary, context) => (context.network ? undeclaredHosts(context.network) : []),
   "result-shape": (_document, _vocabulary, context) => (context.declarations ? resultShape(context.declarations) : []),
+  "skill-description-size": (_document, _vocabulary, context) =>
+    context.skills ? skillDescriptionSize(context.skills) : [],
+  "skill-size": (_document, _vocabulary, context) => (context.skills ? skillSize(context.skills) : []),
+  "skill-reference-size": (_document, _vocabulary, context) =>
+    context.skills ? skillReferenceSize(context.skills) : [],
+  "skill-wcat-line": (_document, _vocabulary, context) =>
+    context.skills ? skillWcatLine(context.skills, context.skills.shipsManifest) : [],
+  "help-first-screen-size": (_document, _vocabulary, context) => firstScreenSize(context.firstScreen),
+  "help-command-size": (document) => helpCommandSize(document),
 }
 
 export const lintRuleIds = (): string[] => Object.keys(CHECKS)
@@ -631,7 +661,10 @@ export const judge = (
   }
 }
 
-/** What `--write-baseline` writes: per rule, the targets no override covers. A rule with none gets no file. */
+/**
+ * What `--write-baseline` writes: per rule, the targets no override covers. A rule with none gets no file. A rule in
+ * its warning phase gets none either, so its findings are still there to fix when it starts to fail.
+ */
 export const baselineOf = (
   violations: readonly Violation[],
   overrides: readonly Override[],
@@ -641,7 +674,7 @@ export const baselineOf = (
   return Object.fromEntries(
     rules.map((rule) => [
       rule.id,
-      OVERRIDE_ONLY_RULES.has(rule.id)
+      OVERRIDE_ONLY_RULES.has(rule.id) || WARNING_RULES.has(rule.id)
         ? []
         : violations
             .filter(
