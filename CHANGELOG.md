@@ -8,6 +8,39 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.2.0 — 02.12.2026
+
+### Added
+
+- **The handbook has a Guidance page (`WC-GUIDE`): how much an agent reads at each level, and the caps.** A skill's
+  description is at most 400 characters, SKILL.md 6,144 bytes in a set order with the wcat line, a reference file
+  12,288 bytes, the first help screen 2,048 bytes and 30 lines, and one command's help 4,096 bytes and 80 lines.
+  `WC-DOC-22` moved there. The caps are exported once, as `GUIDANCE_CAPS` from `@wirecat/cli-base/standards`, so
+  cli-core's renderer can use the same numbers.
+- **`cli-dev lint` checks the caps, as warnings for now.** Six new rules, `skill-description-size`, `skill-size`,
+  `skill-reference-size`, `skill-wcat-line`, `help-first-screen-size` and `help-command-size`, print a warning and
+  never fail the run. `--cli` now also runs `<cli> --help` once. `help-command-size` lays each command's help out from
+  `commands --json` instead of running the CLI per command, so text a CLI adds to one command's help by hand is not
+  counted. A later release turns the warnings into failures; bring your skill and help under the caps before then.
+  `--write-baseline` writes no baseline for a rule in its warning phase.
+- **`CommandInfo` carries `help_bytes` and `help_lines`.** Both are optional. cli-core (after #3599) fills them in
+  `commands --json` with what a piped `--help` prints.
+
+### Changed — may break callers
+
+- **`apiSkillFiles` keeps every API reference file within the 12,288-byte cap.** A group over the cap is cut into
+  parts, `api-<group>-1.md`, `api-<group>-2.md` and on, each a run of its commands in name order, and
+  `references/api.md` lists each part with its first and last command. A file over 100 lines opens with a
+  `## Contents` list. A new optional `warn` is told of an operation too large for a part of its own, which is written
+  alone. Every CLI that runs `apiSkillFiles` must run `pnpm generate` after the bump, or `generate:check` fails; a
+  hand-written mention of a split group's old name (`skill show api-basic`) must name the part instead.
+
+### Fixed
+
+- **`help-command-size` uses the help size cli-core measured.** When `commands --json` carries `help_bytes` and
+  `help_lines` for a command, the check takes them as they are, so help text a CLI adds by hand counts and tg's
+  `stats` reports are no longer flagged. Older CLIs still get the estimate.
+
 ## 3.1.9 — 02.12.2026
 
 ### Added
