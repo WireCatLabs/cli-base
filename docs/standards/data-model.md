@@ -130,17 +130,20 @@ Times are UTC milliseconds ([Time](time.md)).
 A link from a source record to its entity records its `method` (the rule, or `owner`), `confidence`, `author` and
 time, and every change is logged. A rule never replaces an owner's link. When two candidates match equally well, no
 link is made and the pair goes to the owner's review list. Title or time overlap alone never links records.
+For organizations, a name alone never merges; a name plus an indirect signal may: two organizations of the same
+name merge when they share a person or a phone, and every such merge is recorded with its reason and can be undone.
 
 - **Why:** a wrong automatic merge is worse than a duplicate, and the owner must be able to see and undo it.
 - **Enforced by:** `cli-core: src/store/same-email-join.test.ts` · `cli-core: src/store/files-match.test.ts` ·
-  `cli-core: src/store/calendar.test.ts`.
+  `cli-core: src/store/calendar.test.ts` · `cli-core: src/store/organization-matching.test.ts`.
 - **Example:** `identity_links` and `identity_link_events` link contacts to persons; `entity_link_events` logs each
   change of the document a file belongs to and of the event a calendar entry or meeting belongs to, and
   `link_reviews` is the owner's review list. A contact saved with an address joins the mail contact of that exact
   address (method `same-email`, the address in `identities.email`), unless the owner separated the two. A Zoom
   meeting at 11:00 next to a 10–11 and an 11–12 event links to neither by time alone.
 - **Exceptions:** none.
-- **Applies to:** cli-core. **Since:** cli-base 0.52.0. **Rulings:** NEED-1731.
+- **Applies to:** cli-core. **Since:** cli-base 0.52.0. **Rulings:** NEED-1731; NEED-2964 (2026-12-03: a name plus an
+  indirect signal may merge organizations).
 
 ### WC-DATA-7 · A source record the provider stops returning is soft-deleted; its entity and links stay
 
