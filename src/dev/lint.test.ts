@@ -161,6 +161,14 @@ const failing: Record<string, (root: Command) => void> = {
         query: { ...messageQuery, defaults: ["kind:channel"] },
       },
     ),
+  "help-command-size": (root) =>
+    ran(
+      chatsOf(root)
+        .command("archive")
+        .summary("move a chat out of the list")
+        .description(`move a chat out of the list\n${"what happens to its messages, and why. ".repeat(120)}`),
+      { examples: ["tool chats archive"] },
+    ),
 }
 
 describe("lint rules", () => {
@@ -209,6 +217,11 @@ describe("lint rules", () => {
               "raw-network",
               "undeclared-host",
               "result-shape",
+              "skill-description-size",
+              "skill-size",
+              "skill-reference-size",
+              "skill-wcat-line",
+              "help-first-screen-size",
             ].includes(id),
         )
         .sort(),
@@ -1330,6 +1343,7 @@ describe("cli-dev lint", () => {
     writeFileSync(
       join(root, "bin.mjs"),
       `if (process.argv[2] === "--wcat-describe") process.stdout.write('{"wcat_describe":1,"name":"tool","version":"1.0.0","description":"d"}')
+else if (process.argv[2] === "--help") process.stdout.write("Usage: tool\\n")
 else process.stdout.write(${JSON.stringify(tree)})\n`,
     )
     mkdirSync(join(root, "contracts"))
