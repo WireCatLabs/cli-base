@@ -67,6 +67,8 @@ const commandInfoSchema: v.GenericSchema<CommandInfo> = v.object({
     }),
   ),
   runnable: v.optional(v.literal(true)),
+  help_bytes: v.optional(v.number()),
+  help_lines: v.optional(v.number()),
   arguments: v.array(argumentInfoSchema),
   options: v.array(optionInfoSchema),
   commands: v.array(v.lazy(() => commandInfoSchema)),

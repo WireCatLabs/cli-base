@@ -5,7 +5,7 @@ import { Command } from "commander"
 import { describe, expect, it } from "vitest"
 import { commandsDocument } from "../commands/document.js"
 import { annotate } from "../commands/index.js"
-import { estimateHelp } from "./guidance.js"
+import { estimateHelp, helpCommandSize } from "./guidance.js"
 import { main } from "./main.js"
 
 const READS = { remote: "read", local: "none" } as const
@@ -52,6 +52,18 @@ describe("estimateHelp", () => {
     expect(Math.abs(estimate("chats").bytes - Buffer.byteLength(group))).toBeLessThanOrEqual(group.length * 0.03)
     expect(Math.abs(estimate("chats list").bytes - Buffer.byteLength(leaf))).toBeLessThanOrEqual(leaf.length * 0.03)
     expect(Math.abs(estimate("chats list").lines - leaf.split("\n").length)).toBeLessThanOrEqual(2)
+  })
+
+  it("trusts the size cli-core measured over the estimate", () => {
+    const measured = {
+      ...document,
+      commands: document.commands.map((one) => ({ ...one, help_bytes: 9000, help_lines: 12 })),
+    }
+
+    expect(helpCommandSize(document)).toEqual([])
+    expect(helpCommandSize(measured).map((found) => found.message)).toEqual([
+      expect.stringMatching(/^--help is 9,000 bytes and 12 lines/),
+    ])
   })
 })
 

@@ -27,6 +27,8 @@ CommandInfo · interface · examples?: readonly string[];
 CommandInfo · interface · output?: CommandOutput;
 CommandInfo · interface · query?: QueryInfo;
 CommandInfo · interface · runnable?: true;
+CommandInfo · interface · help_bytes?: number;
+CommandInfo · interface · help_lines?: number;
 CommandInfo · interface · arguments: readonly ArgumentInfo[];
 CommandInfo · interface · options: readonly OptionInfo[];
 CommandInfo · interface · commands: readonly CommandInfo[];
