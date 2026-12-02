@@ -8,6 +8,14 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.1.9 — 02.12.2026
+
+### Added
+
+- **`companies` is a resource word.** The businesses the owner runs or works for, under `owner`, as in
+  `wcat owner companies list|add|update|remove`. A CRM's company records stay `organizations`, the word for every
+  kind: companies, teams, families and communities.
+
 ## 3.1.8 — 01.12.2026
 
 ### Added
