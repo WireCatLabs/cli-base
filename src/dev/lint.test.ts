@@ -221,6 +221,7 @@ describe("lint rules", () => {
               "skill-size",
               "skill-reference-size",
               "skill-wcat-line",
+              "skill-description-wcat",
               "help-first-screen-size",
             ].includes(id),
         )

@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util"
 import { Command } from "commander"
 import { CliError } from "../errors.js"
+import { cliBaseCopies, sharedWeakMap } from "./copies.js"
 import { type CommandInfo, describeAlone } from "./registry.js"
 
 export interface SharedContractOverride {
@@ -18,9 +19,18 @@ interface Protected {
   overrides: SharedContractOverride[]
   originalChildren: readonly Command[]
 }
-const protectedCommands = new WeakMap<Command, Protected>()
+const protectedCommands = sharedWeakMap<Command, Protected>("shared-contracts/v1")
 
 export const hasSharedContract = (command: Command): boolean => protectedCommands.has(command)
+
+// Duck-typed: the factory may build its commands with another copy of commander than the one this file imports.
+const isCommand = (value: unknown): value is Command =>
+  value instanceof Command ||
+  (typeof value === "object" &&
+    value !== null &&
+    Array.isArray((value as Command).commands) &&
+    typeof (value as Command).hook === "function" &&
+    typeof (value as Command).name === "function")
 
 const hidden = (command: Command): boolean => Boolean((command as Command & { _hidden?: boolean })._hidden)
 
@@ -126,16 +136,15 @@ export const sharedCommand =
   (...args: Args): Result => {
     const first = args[0]
     const before = new Set<Command>()
-    if (first instanceof Command)
+    if (isCommand(first))
       visit(first, (command) => {
         before.add(command)
       })
     const result = factory(...args)
     const roots: Command[] = []
-    if (result instanceof Command) roots.push(result)
-    else if (Array.isArray(result))
-      for (const item of result as unknown[]) if (item instanceof Command) roots.push(item)
-    if (first instanceof Command)
+    if (isCommand(result)) roots.push(result)
+    else if (Array.isArray(result)) for (const item of result as unknown[]) if (isCommand(item)) roots.push(item)
+    if (isCommand(first))
       visit(first, (command) => {
         if (!before.has(command) && command.parent && before.has(command.parent) && !roots.includes(command))
           roots.push(command)
@@ -166,6 +175,17 @@ export const sharedCommand =
     return result
   }
 
+const unprotectedReference = (): Error => {
+  const copies = cliBaseCopies()
+  if (copies.length < 2) return new Error("a provider shell needs a protected shared definition")
+  const listed = copies.map(({ version, path }) => `${version} at ${path}`).join("; ")
+  return new CliError(
+    "configuration_error",
+    `two copies of @wirecat/cli-base are loaded and the older one keeps its commands to itself (${listed}); install each tool on its own (npm install -g, pnpm add -g), or make the folder use one version with "overrides" in its package.json`,
+    { reason: "contract.duplicate-cli-base", copies },
+  )
+}
+
 /** Bind a provider shell only when its exact, reviewed differences still match Core. */
 export const customizeSharedCommand = (
   reference: Command,
@@ -175,7 +195,7 @@ export const customizeSharedCommand = (
 ): Command => {
   if (reason.trim().length < 10) throw new Error("a shared contract override needs a specific reason")
   assertSharedContracts(reference)
-  if (!hasSharedContract(reference)) throw new Error("a provider shell needs a protected shared definition")
+  if (!hasSharedContract(reference)) throw unprotectedReference()
   const command = build()
   assertSharedContracts(command)
   const pending: { command: Command; record: Protected }[] = []

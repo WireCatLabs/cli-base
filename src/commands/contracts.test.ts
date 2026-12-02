@@ -1,6 +1,10 @@
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { Command } from "commander"
 import { describe, expect, it, vi } from "vitest"
 import { TASK_SHELL } from "../../test/contracts.fixture.js"
+import { CliError } from "../errors.js"
 import {
   assertSharedContracts,
   customizeSharedCommand,
@@ -10,6 +14,7 @@ import {
   sharedContractOverrides,
   sharedContracts,
 } from "./contracts.js"
+import { cliBaseCopies } from "./copies.js"
 import { annotate } from "./registry.js"
 
 const factory = sharedCommand(() =>
@@ -227,5 +232,75 @@ describe("shared contracts checked against one description per pass", () => {
     expect(() => assertSharedContracts(root)).not.toThrow()
     expect(sharedContracts(root)["tasks notes list"]).toMatchObject({ description: "list notes" })
     expect(sharedContractOverrides(root)).toMatchObject([{ command: ["tasks", "notes", "list"], field: "description" }])
+  })
+})
+
+describe("two copies of cli-base in one process", () => {
+  const otherCopy = async () => {
+    vi.resetModules()
+    const contracts = await import("./contracts.js")
+    const registry = await import("./registry.js")
+    expect(contracts.customizeSharedCommand).not.toBe(customizeSharedCommand)
+    return { ...contracts, ...registry }
+  }
+  const native = () =>
+    new Command("tasks").addCommand(
+      new Command("show").description("show an imported task").option("--source <account>", "explicit stored source"),
+    )
+  const reason = "This provider reads imported task rows from an explicit source."
+
+  it("binds a provider shell to a command another copy protected, and keeps its labels", async () => {
+    const other = await otherCopy()
+    const source = other.sharedCommand(() =>
+      new Command("tasks").addCommand(
+        other
+          .annotate(new Command("show"), { effects: { local: "read", remote: "none" }, output: { entity: "task" } })
+          .description("show one task")
+          .option("--limit <n>", "maximum rows", "10"),
+      ),
+    )()
+    expect(hasSharedContract(source)).toBe(true)
+    const adapted = customizeSharedCommand(source, reason, native, TASK_SHELL)
+    expect(other.sharedContracts(new Command("tool").addCommand(adapted))["tasks show"]).toMatchObject({
+      description: "show one task",
+      effects: { local: "read", remote: "none" },
+    })
+  })
+
+  it("names every copy when the command comes from an older one that keeps its registry to itself", () => {
+    // The npm tree that crashed: the tool pins one cli-base, the hoisted cli-core resolves another.
+    const root = mkdtempSync(join(tmpdir(), "cli-base-copies-"))
+    const pkg = (at: string, name: string, version: string) => {
+      mkdirSync(join(root, at), { recursive: true })
+      writeFileSync(join(root, at, "package.json"), JSON.stringify({ name, version }))
+    }
+    pkg("node_modules/@wirecat/wirecat", "@wirecat/wirecat", "3.10.8")
+    pkg("node_modules/@wirecat/wirecat/node_modules/@wirecat/cli-base", "@wirecat/cli-base", "3.2.0")
+    pkg("node_modules/@wirecat/cli-core", "@wirecat/cli-core", "3.9.0")
+    pkg("node_modules/@wirecat/cli-base", "@wirecat/cli-base", "3.2.1")
+    const main = join(root, "node_modules/@wirecat/wirecat/bin.js")
+    writeFileSync(main, "")
+    expect(cliBaseCopies(main).slice(1)).toEqual([
+      {
+        version: "3.2.0",
+        path: realpathSync(join(root, "node_modules/@wirecat/wirecat/node_modules/@wirecat/cli-base")),
+      },
+      { version: "3.2.1", path: realpathSync(join(root, "node_modules/@wirecat/cli-base")) },
+    ])
+    const older = new Command("tasks").addCommand(new Command("show").description("show one task"))
+    const argv = vi.spyOn(process, "argv", "get").mockReturnValue(["node", main])
+    try {
+      let thrown: unknown
+      try {
+        customizeSharedCommand(older, reason, native, TASK_SHELL)
+      } catch (error) {
+        thrown = error
+      }
+      expect(thrown).toBeInstanceOf(CliError)
+      expect((thrown as CliError).code).toBe("configuration_error")
+      expect((thrown as CliError).message).toMatch(/two copies of @wirecat\/cli-base.*3\.2\.0 at .*3\.2\.1 at /)
+    } finally {
+      argv.mockRestore()
+    }
   })
 })
