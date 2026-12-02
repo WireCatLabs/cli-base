@@ -1,4 +1,4 @@
-### Changed
+### Changed — may break callers
 
 - **`apiSkillFiles` keeps every API reference file within the 12,288-byte cap.** A group over the cap is cut into
   parts, `api-<group>-1.md`, `api-<group>-2.md` and on, each a run of its commands in name order, and
