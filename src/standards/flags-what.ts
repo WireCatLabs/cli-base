@@ -959,6 +959,7 @@ export const WHAT_FLAGS: VocabularyFlag[] = [
     type: "string",
     meaning: "an internet domain, such as example.com",
   },
+  { name: "--remove-domain", value: "<domain>", role: "value", type: "string", meaning: "a domain to take away" },
   { name: "--list-id", value: "<id>", role: "value", type: "id", meaning: "a mailing list, by its List-Id header" },
   {
     name: "--category",
