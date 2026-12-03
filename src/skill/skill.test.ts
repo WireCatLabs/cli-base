@@ -195,6 +195,35 @@ describe("skill show", () => {
   })
 })
 
+describe("skill show, with a name that is not exact", () => {
+  const NAMES = ["api", "api-issue-1", "api-issue-2", "api-issue-10", "api-issue-label", "api-project", "api-team"]
+  beforeEach(() => {
+    for (const name of [...NAMES, "api-project-milestone"]) addPart(`references/${name}.md`, `# ${name}\n`)
+  })
+
+  it.each([
+    ["api-teams", "api-team"],
+    ["api-projects", "api-project"],
+    ["api-milestones", "api-project-milestone"],
+    ["api-issue-labels", "api-issue-label"],
+    ["api-project-mile", "api-project-milestone"],
+  ])("%s prints %s", async (typed, name) => {
+    expect((await run(["skill", "show", typed])).stdout).toEqual([`# ${name}`])
+  })
+
+  it("prints the first of a group's numbered parts and names the others on stderr", async () => {
+    const { stdout, stderr } = await run(["skill", "show", "api-issues"])
+    expect(stdout).toEqual(["# api-issue-1"])
+    expect(stderr.join("")).toContain("the others: api-issue-2, api-issue-10")
+  })
+
+  it("names the three closest, not every part", async () => {
+    await expect(run(["skill", "show", "api-taem"])).rejects.toThrow(
+      /^no skill "api-taem" — the closest are: api-team, [\w-]+, [\w-]+$/,
+    )
+  })
+})
+
 describe("skill show --for", () => {
   const install = (target: "claude" | "agents", content: string) => {
     const path = skillPath(target, "tg-cli", env)
@@ -504,14 +533,14 @@ describe("skillHint", () => {
   }
 
   it("tells an agent the skill is missing", () => {
-    expect(hint()).toBe("agents: `tg skill install` installs this tool's guide")
+    expect(hint()).toBe("agents: the tg-cli skill is not installed; run: tg skill install")
     expect(hint({ env: { AI_AGENT: "claude-code_2.1_agent" } })).toBeUndefined()
   })
 
   it("tells an agent whose copy is older than the CLI", () => {
     install("1.2.0")
     install("1.1.9", "agents")
-    expect(hint()).toBeDefined()
+    expect(hint()).toBe("agents: the tg-cli skill is older than this version; run: tg skill install")
   })
 
   it("stays quiet when the installed copy is current, even in one location only", () => {

@@ -179,6 +179,10 @@ export const metaSchema = v.strictObject({
   now: v.optional(isoTime),
   now_local: v.optional(localTime),
   window: v.optional(v.strictObject({ since: v.optional(isoTime), until: v.optional(isoTime) })),
+  /** When the local copy the answer was read from was last synced. */
+  as_of: v.optional(isoTime),
+  /** `as_of` is older than the command's limit, so the service may say something else by now. */
+  stale: v.optional(v.boolean()),
   ranking: v.optional(rankingSchema),
   model_run: v.optional(modelRunSchema),
   query: v.optional(querySchema),
