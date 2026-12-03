@@ -213,7 +213,7 @@ const verbs: [string, string][] = [
   ["unmute", "undo a mute"],
   ["block", "block a person"],
   ["unblock", "unblock a person"],
-  ["mark-read", "mark a chat read; the other person sees it"],
+  ["mark-read", "mark a chat or a notification read; in a chat the other person sees it"],
   ["mark-unread", "mark a chat unread on the owner's own devices; nobody in it is told"],
   ["archive", "move a chat into the messenger's archive, out of the main chat list; nobody in it is told"],
   ["unarchive", "bring an archived chat back to the main chat list"],
@@ -273,6 +273,15 @@ const collections: [string, string][] = [
   ["replies", "the automatic replies of a profile"],
   ["sends", "messages waiting to be sent, or sent by this tool"],
   ["runs", "past runs of this tool"],
+  // Not `events`, which are calendar entries: wcat, gcal and the meeting CLIs already list them.
+  [
+    "system-events",
+    "typed records of what happened in the tools, such as a sync that failed or a sign-in that expired; few, no content",
+  ],
+  [
+    "notifications",
+    "what the tools tell the owner, on the channels the owner chose: this computer, Desktop, e-mail or a bot",
+  ],
   ["topics", "forum topics in a group"],
   ["models", "local or remote models"],
   ["tags", "labels the owner puts on things"],
@@ -455,6 +464,7 @@ const views: [string, string][] = [
   ["agenda", "what needs a look today"],
   ["busy", "when calendars or people are taken, without what takes them"],
   ["categories", "the categories a thing takes, with what each means"],
+  ["types", "the types a thing comes in, with what each means and what it carries"],
   ["domains", "the internet domains links point to, most linked first"],
   ["places", "the street addresses confirmed as places, most mentioned first"],
   ["mentions", "the people and organizations named in a selected thing's text"],
