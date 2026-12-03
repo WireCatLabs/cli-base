@@ -8,7 +8,17 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
-## Unreleased
+## 3.2.4 — 03.12.2026
+
+### Added
+
+- **`recordings` and `templates` cover what WireCat makes of calls and its AI prompts.** `recordings` now also means
+  what WireCat makes of recorded calls and meetings (`wcat recordings rules`), and `templates` the owner's message
+  templates and AI prompts as well as a business's pre-approved messages. No word or flag changed.
+- **WC-DATA-6 now lets a name plus an indirect signal merge organizations.** A name alone still never merges. Two
+  organizations of the same name merge when they share a person or a phone, and each such merge is recorded with its
+  reason and can be undone (the owner's ruling of 2026-12-03; cli-core's `organization-matching.test.ts` enforces
+  it). Nothing changes for callers of this package.
 
 ### Fixed
 
