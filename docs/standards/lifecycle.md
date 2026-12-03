@@ -83,27 +83,36 @@ and [WC-SECR-2](security.md#wc-secr-2--a-log-keeps-only-known-attribute-keys-and
 
 | Command | At a terminal or in a script | Called over MCP |
 |---|---|---|
-| one-shot | 30 s | 30 s |
-| `cooperative` ([WC-LIFE-10](#wc-life-10--mark-a-long-command-cooperative-when-it-should-stop-at-its-own-pace-and-keep-its-work)) | 5 min | 45 s |
-| `cooperative` that also declares `partial` (a resumable sync) | 15 min | 45 s |
+| one-shot | 30 s | none |
+| `cooperative` ([WC-LIFE-10](#wc-life-10--mark-a-long-command-cooperative-when-it-should-stop-at-its-own-pace-and-keep-its-work)) | 5 min | none |
+| `cooperative` that also declares `partial` (a resumable sync) | 15 min | none |
 
-`--timeout 2m` or the `<PREFIX>_TIMEOUT` variable sets the deadline, higher or lower. Past the deadline a one-shot
-command fails with `timeout` (exit 9).
+A person or a script sets the deadline with `--timeout 2m`; an operator sets one for a whole server with the
+`<PREFIX>_TIMEOUT` variable, which every run it starts inherits. An MCP tool call carries no such field — a client
+asks for a bound by what its host or that operator sets, not per call. Past the deadline a one-shot command fails
+with `timeout` (exit 9).
 
-- **Why:** a command that waits for ever on a dead connection never fails, so nobody learns why it hangs. Over MCP
-  the client cuts a tool call at about 60 s: the MCP TypeScript SDK's `DEFAULT_REQUEST_TIMEOUT_MSEC` is 60000
-  (`@modelcontextprotocol/sdk` 1.32.1, `dist/esm/shared/protocol.js:8`), and users report the same for Claude Desktop
-  and ChatGPT. A cooperative command answers at 45 s, so the agent gets the answer and the way to continue instead of
-  a cut call. Claude Code waits longer ([its MCP page](https://code.claude.com/docs/en/mcp)), but a CLI does not know
-  its client, so it takes the shortest.
-- **Enforced by:** `cli-core: src/cli/deadline.test.ts` · `cli-core: src/cli/program.test.ts`.
-- **Example:** from cli-core 0.473.0, a calendar `sync` in a terminal may run 15 minutes; the same command called over
-  MCP stops at 45 seconds with what it saved. cli-core's `DEFAULT_COMMAND_MS`, `DEFAULT_COOPERATIVE_MS`,
-  `DEFAULT_SYNC_MS` and `DEFAULT_AGENT_COOPERATIVE_MS` (`src/cli/execution.ts`) hold the four values, and `run()` picks
-  one when it starts the command.
+- **Why:** a command that waits for ever on a dead connection never fails, so nobody learns why it hangs. At a
+  terminal nothing else ends it, so the runner takes a deadline. Over MCP the client is the party that gives up, and
+  it says so: the request's cancellation reaches the run, which stops on it as it stops on Ctrl-C, while a cooperative
+  command keeps its work and answers (WC-LIFE-10). A deadline chosen at start-up answers a question the caller has
+  already answered, and answers it wrongly, because a CLI does not know its client and clients differ: the MCP
+  TypeScript SDK cuts a tool call at about 60 s (`DEFAULT_REQUEST_TIMEOUT_MSEC` is 60000,
+  `@modelcontextprotocol/sdk` 1.32.1, `dist/esm/shared/protocol.js:8`) and Claude Code waits longer
+  ([its MCP page](https://code.claude.com/docs/en/mcp)). Whoever runs the CLI asks with `--timeout 2m`; an operator
+  who wants every MCP answer to arrive before its client's cut sets `<PREFIX>_TIMEOUT` on the server, which is the
+  only lever an MCP caller has. The runner does not guess either.
+- **Enforced by:** `cli-core: src/cli/program.test.ts` (the deadline a command sees, and a run past 30 s that is not
+  stopped) · `cli-core: src/mcp/mcp.test.ts` (a cancelled call stops, and the queue goes on).
+- **Example:** a calendar `sync` in a terminal may run 15 minutes; the same command called over MCP runs until its
+  caller cancels it, or until the operator's `<PREFIX>_TIMEOUT` ends it. cli-core's `DEFAULT_COMMAND_MS`,
+  `DEFAULT_COOPERATIVE_MS` and `DEFAULT_SYNC_MS` (`src/cli/execution.ts`) hold the terminal values, and `run()` picks
+  one when it starts the command. `DEFAULT_AGENT_COOPERATIVE_MS` is the budget a client tends to impose, kept for a
+  test that must survive one, not for any run's default.
 - **Exceptions:** a `persistent` command has no deadline and ignores `--timeout`. An `interactive` command has none
   while a person is at the terminal; run headless, it keeps the deadline. `--help` and `--version` need none. A
-  background fetch started with `<PREFIX>_BACKFILL_JOB` is bounded only by an explicit `--timeout`.
+  background fetch started with `<PREFIX>_BACKFILL_JOB` is bounded only by an explicit `--timeout`. A run for an MCP
+  client has none unless its caller asks for one.
 - **Applies to:** CLIs that run on cli-core's `run()`; other CLIs use cli-base's `createDeadline`. **Since:** cli-base
   0.41.0 (the cooperative deadlines: cli-base 0.65.0, cli-core 0.464.0). **Rulings:** the owner's deadlines and
   request budgets (2026-10-27).
@@ -136,8 +145,9 @@ command fails with `timeout` (exit 9).
   `setup` waiting for the history the phone sends after linking. Ctrl-C, SIGTERM, a cancel or an explicit `--timeout`
   then ends only that wait: the command answers with what it got and exits 0, because stopping is the expected end.
   The wait has no default deadline. A second signal ends the command with 130 or 143 as above. However the wait
-  ends, the steps after it are one-shot again (cli-core 0.334.0): bounded by the deadline, and ended by a signal with
-  130 or 143. A write that the stop cuts still follows WC-LIFE-9.
+  ends, the steps after it are one-shot again (cli-core 0.334.0): bounded by the deadline where there is one — a
+  terminal's, or one the caller set — and ended by a signal with 130 or 143. A write that the stop cuts still follows
+  WC-LIFE-9.
 - **Applies to:** CLIs that run on cli-core's `run()`. **Since:** cli-base 0.41.0. **Rulings:** none.
 
 ### WC-LIFE-9 · Never let an abort hide a write that was in flight
@@ -169,8 +179,8 @@ for a repeated key; the transport names that check where it resends. Otherwise t
 - **Example:** `annotate(fetch, { cooperative: true })`. The runner then does not cut the command when the run is
   aborted from outside. The command passes the signal to every operation that can be cancelled, checks it before
   each write, and stops after the current step. `persistent` commands count as cooperative. A cooperative command
-  gets the longer deadline of WC-LIFE-5, and a sync among them spends a request budget (WC-LIFE-16), so it stops
-  before the deadline instead of at it.
+  gets the longer terminal deadline of WC-LIFE-5 — an MCP run has none unless its caller asks for one — and a sync
+  among them spends a request budget (WC-LIFE-16), so it stops before the deadline instead of at it.
 - **Exceptions:** none.
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0. **Rulings:** none.
 
@@ -277,6 +287,10 @@ expected to take: one constant per CLI, `AppIdentity.requestMs` (2 s when it is 
 deadline, and the budget is computed again from it; `--max-pages <pages>` can only lower it. The budget also stops
 when the deadline is closer than the margin plus the slowest request so far, and when the run is cancelled.
 
+A run with no deadline — an MCP call whose client asked for none — has no time-derived count at all: it spends
+`--max-pages` (or the provider's own paging) and stops on a cancellation, not on a clock. Nothing about its answer is
+partial for want of time.
+
 When the budget stops the sync before its end, the sync saves where it is (WC-LIFE-12), exits 0 as a declared
 `partial` answer ([WC-OUT-8](output.md#wc-out-8--exit-0-on-a-partial-answer-only-when-the-command-declares-partial))
 and says in the answer why it stopped and how far it got. Its `next` holds the exact command that continues it, the
@@ -289,8 +303,9 @@ status command answers how far it is
   and the run loses its round; with one, every run ends with an answer, saves its work and says how to go on. One
   `requestMs` per CLI, in one place, keeps the arithmetic the same in every sync of that CLI.
 - **Enforced by:** `cli-core: src/background/budget.test.ts` · `cli-core: src/calendar/testing/sync-contract.ts`.
-- **Example:** `gcal personal sync` over MCP has 45 s: margin 6.75 s, so with gcal's 1.5 s about 25 requests. It
-  answers `state: "partial"`, `stopped: "requests"`, `progress: { calendars, calendarsDone, requests, saved }`, and
+- **Example:** `gcal personal sync` over MCP from a server started with `GCAL_TIMEOUT=45s` has 45 s (an MCP caller
+  cannot pass the root `--timeout` through a tool; the operator sets it): margin 6.75 s, so with gcal's 1.5 s about
+  25 requests. It answers `state: "partial"`, `stopped: "requests"`, `progress: { calendars, calendarsDone, requests, saved }`, and
   `next` with `gcal personal sync`; `gcal personal store status` shows each calendar's progress. `b24 work sync`, with
   b24's 1 s, gets 38 requests in the same 45 s. cli-core builds the budget
   with `runBudgetOf(command, maxPages)` from `@wirecat/cli-core/cli` over `runBudget` in
