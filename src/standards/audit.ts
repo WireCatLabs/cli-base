@@ -220,6 +220,8 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
   // memo and the messengers, measured on the published CLIs 2026-11-26; one difference each would be over the budget of 10).
   // notion-cli joins here until its documents commands ship. A documents group of drive, notion and ydisk differs in
   // 39 paths (session, folders browse, summaries; measured on the published CLIs 2026-11-17).
+  // linkedin-cli (lnkd) is a messenger with no message commands yet (it imports LinkedIn's snapshot), so it is compared
+  // here only, not in "messengers" or "all". It is not in the family packages yet, so `audit --family` skips it.
   {
     name: "shared-roots",
     members: [
@@ -239,6 +241,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
       "ydisk",
       "wordpress",
       "linear",
+      "lnkd",
     ],
     covers: ["commands", "doctor", "skill", "mcp", "upgrade"],
     differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES, WCAT_DOCTOR_DEEP],
