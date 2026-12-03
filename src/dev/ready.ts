@@ -8,7 +8,7 @@ import { createRequire } from "node:module"
 import { join, relative } from "node:path"
 import { parseArgs } from "node:util"
 import { packageVersion } from "../release/index.js"
-import { LIVE_FILE, liveCheckProblems, parseLiveRecords } from "./conformance.js"
+import { LIVE_FILE, liveCheckProblems, parseLiveRecords, renumberedRecord } from "./conformance.js"
 import type { Shell } from "./land.js"
 import type { VitestReport } from "./slow-tests.js"
 
@@ -380,9 +380,17 @@ const liveRow = (cwd: string, shell: Shell, version: string): ReadyRow => {
     return index < 0 ? undefined : `${LIVE_FILE}:${index + 1}`
   }
   const records = parseLiveRecords(text)
-  const problems = liveCheckProblems(shell, records, version)
+  const problems = liveCheckProblems(shell, records, version, cwd)
   const own = lineOf(version)
   if (problems.length === 0 && own) return { id: "live", title, status: "verified", evidence: [own] }
+  const renumbered = own ? undefined : renumberedRecord(shell, records, version, cwd)
+  if (renumbered)
+    return {
+      id: "live",
+      title,
+      status: "verified",
+      evidence: [`${lineOf(renumbered.version)} is ${renumbered.version}'s; only the version number changed since`],
+    }
   if (own)
     return {
       id: "live",

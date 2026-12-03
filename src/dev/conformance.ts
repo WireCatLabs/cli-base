@@ -72,16 +72,87 @@ const everyFileTree = (shell: Shell): string | undefined => {
   return listing.ok ? createHash("sha256").update(listing.out).digest("hex") : undefined
 }
 
-/** A squash merge drops the checked commit from main, so a record names the checked files, not only the commit. */
-export const liveTree = (shell: Shell): string | undefined => {
+const shippedListing = (shell: Shell): string[] | undefined => {
   const listing = shell.run("git", ["ls-tree", "-r", "HEAD", "--", ...LIVE_PATHS])
   if (!listing.ok) return undefined
-  const shipped = listing.out
-    .split("\n")
-    .filter((line) => line && !LIVE_SKIPPED.test(line.split("\t")[1] ?? ""))
-    .join("\n")
-  return `${LIVE_TREE_VERSION}:${createHash("sha256").update(shipped).digest("hex")}`
+  return listing.out.split("\n").filter((line) => line && !LIVE_SKIPPED.test(line.split("\t")[1] ?? ""))
 }
+
+const hashListing = (lines: readonly string[]) =>
+  `${LIVE_TREE_VERSION}:${createHash("sha256").update(lines.join("\n")).digest("hex")}`
+
+/** A squash merge drops the checked commit from main, so a record names the checked files, not only the commit. */
+export const liveTree = (shell: Shell): string | undefined => {
+  const lines = shippedListing(shell)
+  return lines && hashListing(lines)
+}
+
+/** The two places bin/release writes the version number when it raises it, changed the way its `swap` does. */
+const VERSION_SPOTS: Record<string, (version: string) => string> = {
+  "package.json": (version) => `"version": "${version}"`,
+  "src/version.ts": (version) => `const VERSION = "${version}"`,
+}
+
+const blobId = (content: Buffer, hashLength: number) =>
+  createHash(hashLength === 64 ? "sha256" : "sha1")
+    .update(`blob ${content.length}\0`)
+    .update(content)
+    .digest("hex")
+
+/**
+ * HEAD's shipped tree with the number set back from `version` to `from`. The files are read from the working copy,
+ * and only when they match HEAD's blob, so an uncommitted edit never passes as HEAD.
+ */
+const renumberedTree = (shell: Shell, cwd: string, version: string, from: string): string | undefined => {
+  const lines = shippedListing(shell)
+  if (!lines) return undefined
+  let swapped = false
+  const renumbered: string[] = []
+  for (const line of lines) {
+    const [meta = "", path = ""] = line.split("\t")
+    const spot = VERSION_SPOTS[path]
+    if (!spot) {
+      renumbered.push(line)
+      continue
+    }
+    const [mode, type, blob = ""] = meta.split(" ")
+    const file = join(cwd, path)
+    const content = existsSync(file) ? readFileSync(file) : undefined
+    if (!content || blobId(content, blob.length) !== blob) return undefined
+    const text = content.toString("utf8")
+    if (!text.includes(spot(version))) return undefined
+    swapped = true
+    const back = Buffer.from(text.replace(spot(version), spot(from)), "utf8")
+    renumbered.push(`${mode} ${type} ${blobId(back, blob.length)}\t${path}`)
+  }
+  return swapped ? hashListing(renumbered) : undefined
+}
+
+const plainVersion = (version: string) => /^(\d+)\.(\d+)\.(\d+)$/.exec(version)?.slice(1).map(Number)
+
+const below = (a: string, b: string) => {
+  const [x, y] = [plainVersion(a), plainVersion(b)]
+  if (!x || !y) return false
+  return ((x[0] ?? 0) - (y[0] ?? 0) || (x[1] ?? 0) - (y[1] ?? 0) || (x[2] ?? 0) - (y[2] ?? 0)) < 0
+}
+
+/**
+ * The newest record of an earlier version whose shipped files differ from HEAD's only by the version number: a raise
+ * bin/release made because npm had the number, or a re-run after the release workflow failed past that raise. The
+ * code is the code that was checked, so it needs no second live check against the owner's account.
+ */
+export const renumberedRecord = (
+  shell: Shell,
+  records: readonly LiveRecord[],
+  version: string,
+  cwd: string,
+): LiveRecord | undefined =>
+  records.findLast(
+    (record) =>
+      below(record.version, version) &&
+      record.tree.startsWith(`${LIVE_TREE_VERSION}:`) &&
+      renumberedTree(shell, cwd, version, record.version) === record.tree,
+  )
 
 /** A record's tree in the form it was written: a record from before `v2:` hashed every file. */
 const treeLike = (shell: Shell, recorded: string) => (recorded.includes(":") ? liveTree(shell) : everyFileTree(shell))
@@ -98,8 +169,14 @@ export const parseLiveRecords = (text: string): LiveRecord[] =>
       return { version, commit, date, script, tree }
     })
 
-export const liveCheckProblems = (shell: Shell, records: readonly LiveRecord[], version: string): string[] => {
+export const liveCheckProblems = (
+  shell: Shell,
+  records: readonly LiveRecord[],
+  version: string,
+  cwd: string,
+): string[] => {
   const record = records.findLast((entry) => entry.version === version)
+  if (!record && renumberedRecord(shell, records, version, cwd)) return []
   if (!record)
     return [
       `no live check recorded for ${version} in ${LIVE_FILE}: run the live check, then ` +
@@ -136,9 +213,18 @@ const live = (args: string[], io: DevIo, shell: Shell) => {
   const version = values.version ?? packageVersion(io.cwd)
   if (action === "check") {
     const records = existsSync(file) ? parseLiveRecords(readFileSync(file, "utf8")) : []
-    const problems = liveCheckProblems(shell, records, version)
+    const problems = liveCheckProblems(shell, records, version, io.cwd)
     for (const problem of problems) io.err(problem)
-    if (problems.length === 0) io.out(`live check: ${version} passed on the code being released`)
+    const earlier = records.some((record) => record.version === version)
+      ? undefined
+      : renumberedRecord(shell, records, version, io.cwd)
+    if (problems.length === 0)
+      io.out(
+        earlier
+          ? `live check: ${version} passed on the code being released, by ${earlier.version}'s record: ` +
+              "only the version number changed since"
+          : `live check: ${version} passed on the code being released`,
+      )
     return problems.length > 0 ? 1 : 0
   }
   if (action !== "record") {

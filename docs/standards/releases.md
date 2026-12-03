@@ -261,8 +261,12 @@ After the live check of the real service passes
 `git ls-tree -r HEAD -- src package.json pnpm-lock.yaml` without the files that never ship: `*.test.*`, `src/testing/`,
 `__snapshots__/` and `__fixtures__/`. A merge that changes only those needs no new live check. `bin/release` runs
 `cli-dev live check` first: it refuses a version with no line, and one whose shipped files differ from the files the
-record hashed. The commit is information only. A `<tree>` without `v2:` was written before cli-base 0.98.0 and is
-still compared with every file; a line from before cli-base 0.80.8 has no `<tree>` and is compared with its commit.
+record hashed. A version with no line of its own passes on the newest line of a lower version when the shipped files
+differ from that record only by the number: `"version"` in `package.json` and `VERSION` in `src/version.ts`, the raise
+`bin/release` makes when npm already has the number. A re-run after a failed release workflow then needs no second
+live check of the same code. The commit is information only. A `<tree>` without `v2:` was written before cli-base
+0.98.0 and is still compared with every file; a line from before cli-base 0.80.8 has no `<tree>` and is compared
+with its commit.
 
 - **Why:** every automated check passed on bitrix24-cli while it ignored `deny` on reads; a release that says what
   was checked, and a live check bound to the code released, are what a reviewer reads instead of the whole diff.

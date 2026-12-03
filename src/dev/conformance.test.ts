@@ -177,6 +177,82 @@ describe("live check record", () => {
     expect(changed.err[0]).toContain("changed since 0.4.0's live check")
   })
 
+  describe("a version raised after its live check", () => {
+    const pkg = (version: string) => `{\n  "name": "@example/acme-cli",\n  "version": "${version}"\n}\n`
+    const raisedFiles = {
+      "package.json": pkg("0.33.0"),
+      "src/version.ts": 'export const VERSION = "0.33.0"\n',
+      "src/index.ts": "export {}\n",
+      "docs/dev/.keep": "",
+      "CHANGELOG.md": "## 0.33.0 — 02.12.2026\n",
+    }
+    const commit = (cwd: string, message: string) =>
+      git(cwd, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qam", message)
+    const raise = (cwd: string, to: string) => {
+      writeFileSync(join(cwd, "package.json"), pkg(to))
+      writeFileSync(join(cwd, "src/version.ts"), `export const VERSION = "${to}"\n`)
+      writeFileSync(join(cwd, "CHANGELOG.md"), `## ${to} — 03.12.2026\n\n## 0.33.0 — 02.12.2026\n`)
+      writeFileSync(join(cwd, "src/index.test.ts"), "it.todo('x')\n")
+      git(cwd, "add", "-A")
+      commit(cwd, `chore(release): ${to}`)
+    }
+    const recorded = () => {
+      const cwd = repoWith(raisedFiles)
+      conformanceCommand("live", ["record", "--script", "bin/x-live"], ioIn(cwd).io)
+      git(cwd, "add", "-A")
+      commit(cwd, "live check")
+      return cwd
+    }
+
+    it("accepts the earlier record when only the number, the changelog and tests changed, its commit gone", () => {
+      const cwd = recorded()
+      const file = join(cwd, "docs/dev/live-checks.txt")
+      writeFileSync(file, readFileSync(file, "utf8").replace(/ \w{40} /, ` ${"0".repeat(40)} `))
+      commit(cwd, "squashed")
+      raise(cwd, "0.33.1")
+      const { io, out } = ioIn(cwd)
+      expect(conformanceCommand("live", ["check"], io)).toBe(0)
+      expect(out[0]).toBe(
+        "live check: 0.33.1 passed on the code being released, by 0.33.0's record: " +
+          "only the version number changed since",
+      )
+    })
+
+    it("refuses it when shipped code changed too, or the lockfile", () => {
+      const cwd = recorded()
+      raise(cwd, "0.33.1")
+      writeFileSync(join(cwd, "src/index.ts"), "export const changed = 1\n")
+      commit(cwd, "change")
+      const changed = ioIn(cwd)
+      expect(conformanceCommand("live", ["check"], changed.io)).toBe(1)
+      expect(changed.err[0]).toContain("no live check recorded for 0.33.1")
+      const locked = recorded()
+      raise(locked, "0.33.1")
+      writeFileSync(join(locked, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n")
+      git(locked, "add", "-A")
+      commit(locked, "lock")
+      expect(conformanceCommand("live", ["check"], ioIn(locked).io)).toBe(1)
+    })
+
+    it("refuses it when another field of package.json changed with the number", () => {
+      const cwd = recorded()
+      raise(cwd, "0.33.1")
+      writeFileSync(join(cwd, "package.json"), pkg("0.33.1").replace('"\n}', '",\n  "bin": "dist/x.js"\n}'))
+      commit(cwd, "bin")
+      expect(conformanceCommand("live", ["check"], ioIn(cwd).io)).toBe(1)
+    })
+
+    it("never takes a later version's record, or an uncommitted edit as HEAD", () => {
+      const lowered = recorded()
+      raise(lowered, "0.32.9")
+      expect(conformanceCommand("live", ["check"], ioIn(lowered).io)).toBe(1)
+      const cwd = recorded()
+      raise(cwd, "0.33.1")
+      writeFileSync(join(cwd, "src/version.ts"), 'export const VERSION = "0.33.1" // edited\n')
+      expect(conformanceCommand("live", ["check"], ioIn(cwd).io)).toBe(1)
+    })
+  })
+
   it("will not record uncommitted code", () => {
     const cwd = repoWith(files)
     writeFileSync(join(cwd, "src/index.ts"), "export const dirty = 1\n")
