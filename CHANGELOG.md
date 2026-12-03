@@ -8,6 +8,33 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.2.5 — 03.12.2026
+
+### Added
+
+- **`skill show <name>` finds a part by a near name.** `api-teams` prints `api-team`, `api-milestones` prints
+  `api-project-milestone`, and `api-issues` prints `api-issue-1` and names the group's other parts on stderr. A name
+  that fits nothing answers the three closest names, not the whole list.
+- **`skillProblem(app, env)` in `/skill`** says what is wrong with the installed copies of a skill and the command that
+  fixes it, or `undefined`, for a CLI's `doctor` and sign-in.
+- **`meta.as_of` and `meta.stale` say how old the answer's data is.** `as_of` is when the local copy the answer was read
+  from was last synced, in UTC; `stale: true` says that is older than the command's limit. Both are optional (WC-OUT-7).
+- **`--milestone`, `--add-label` and `--remove-label` are vocabulary flags.** `--milestone` names the project milestone
+  something belongs to; the other two change one label and keep the rest, where `--label` replaces the list.
+- **`system-events` and `notifications` are resource words, and `types` is a view.** `system-events` are the typed
+  records of what happened in the tools, such as a failed sync or an expired sign-in (`wcat system-events list`).
+  The word is not `events`, which are calendar entries. `notifications` are what the tools tell the owner, on the
+  channels the owner chose (`wcat notifications list`). `types` lists the types a thing comes in, with what each
+  means (`wcat system-events types`), as `categories` does for categories.
+- **`mark-read` also marks a notification read** (`wcat notifications mark-read 12`). Nobody else sees that; in a
+  chat the other person still does.
+
+### Fixed
+
+- **The daily line for agents says what is wrong.** It reads `agents: the linear-cli skill is not installed; run:
+  linear skill install`, or that the copy is older than this version; before, it said only that a guide could be
+  installed, and agents went past it.
+
 ## 3.2.4 — 03.12.2026
 
 ### Added
