@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -369,6 +370,32 @@ describe("cli-dev ready", () => {
     })
     expect(row(cwd, withListing("100644 blob a\tsrc/a.ts"), "live")?.status).toBe("verified")
     expect(row(cwd, withListing("100644 blob b\tsrc/a.ts"), "live")?.status).toBe("partially")
+  })
+
+  it("verifies the live check from an earlier version's record when only the number changed since", () => {
+    const pkg = (version: string) =>
+      `${JSON.stringify({ version, scripts: Object.fromEntries(SCRIPTS.map((name) => [name, "true"])) }, null, 2)}\n`
+    const blob = (text: string) =>
+      createHash("sha1")
+        .update(`blob ${Buffer.byteLength(text)}\0`)
+        .update(text)
+        .digest("hex")
+    const listing = (text: string) => `100644 blob ${blob(text)}\tpackage.json`
+    const tree = liveTree({ run: () => ({ ok: true, out: listing(pkg("0.2.0")) }), sleep: () => {} })
+    const cwd = cli({
+      "package.json": pkg("0.3.0"),
+      "docs/dev/live-checks.txt": `0.2.0 abc 2026-12-02 bin/x ${tree}\n`,
+    })
+    const scripts = shell(cwd).run
+    const run: Shell = {
+      run: (command, args) =>
+        command === "git" ? { ok: true, out: listing(pkg("0.3.0")) } : scripts.run(command, args),
+      sleep: () => {},
+    }
+    expect(row(cwd, run, "live")).toMatchObject({
+      status: "verified",
+      evidence: ["docs/dev/live-checks.txt:1 is 0.2.0's; only the version number changed since"],
+    })
   })
 
   it("leaves the live check out in cli-template itself, which has no service", () => {

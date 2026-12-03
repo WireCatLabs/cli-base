@@ -8,6 +8,18 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## Unreleased
+
+### Fixed
+
+- **`cli-dev live check` accepts an earlier version's record when only the version number changed since.** When npm
+  already had the version, `bin/release` raised it through a pull request, and a release workflow that then failed
+  left a re-run refused with "no live check recorded for 0.33.1", although the code was the code checked for 0.33.0
+  (bitrix24-cli, 03.12.2026). Now a version with no line of its own passes on the newest line of a lower version
+  whose `v2:` tree equals the shipped files with `"version"` in `package.json` and `VERSION` in `src/version.ts` set
+  back to that version. Any other change to `src/`, `package.json` or `pnpm-lock.yaml` (tests left out, as before)
+  still needs a new live check. `cli-dev ready` shows that record as the evidence (WC-REL-17).
+
 ## 3.2.3 — 02.12.2026
 
 ### Added
