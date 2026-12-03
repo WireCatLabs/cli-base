@@ -7,6 +7,8 @@
   fixes it, or `undefined`, for a CLI's `doctor` and sign-in.
 - **`meta.as_of` and `meta.stale` say how old the answer's data is.** `as_of` is when the local copy the answer was read
   from was last synced, in UTC; `stale: true` says that is older than the command's limit. Both are optional (WC-OUT-7).
+- **`--milestone`, `--add-label` and `--remove-label` are vocabulary flags.** `--milestone` names the project milestone
+  something belongs to; the other two change one label and keep the rest, where `--label` replaces the list.
 
 ### Fixed
 

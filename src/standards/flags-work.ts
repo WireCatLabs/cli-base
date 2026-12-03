@@ -24,4 +24,25 @@ export const WORK_FLAGS: VocabularyFlag[] = [
     type: "string",
     meaning: "the tracker team that owns an issue, by id, key or name",
   },
+  {
+    name: "--milestone",
+    value: "<milestone>",
+    role: "target",
+    type: "string",
+    meaning: "the project milestone it belongs to: its name or id",
+  },
+  {
+    name: "--add-label",
+    value: "<label>",
+    role: "value",
+    type: "string",
+    meaning: "a label to add, keeping the others",
+  },
+  {
+    name: "--remove-label",
+    value: "<label>",
+    role: "value",
+    type: "string",
+    meaning: "a label to take away, keeping the others",
+  },
 ]
