@@ -82,10 +82,11 @@ JSON Schema 2020-12.
 
 - **Why:** `run_id` finds the run later, and `complete` says whether the answer can be trusted as whole.
 - **Enforced by:** review only.
-- **Example:** `{ run_id, duration_ms, accounts?, complete, issues?, truncated?, timezone?, window?, ranking?, model_run?, query? }`.
+- **Example:** `{ run_id, duration_ms, accounts?, complete, issues?, truncated?, timezone?, window?, as_of?, stale?, ranking?, model_run?, query? }`.
   `timezone`
   names the zone a time without one was read or shown in, and `window` the UTC bounds a date filter used
-  ([Time](time.md)). `complete: false` with
+  ([Time](time.md)). `as_of` is when the local copy the answer was read from was last synced, and `stale: true` says
+  that is older than the command's limit. `complete: false` with
   `issues: [{ code, reason?, source }]` says a source failed or was skipped. `truncated` says a size cap cut the
   answer. Neither one means another page exists: that is `page.has_more`. `ranking` says what a hosted model did to
   the order of a search's hits: `{ applied, reason_id?, provider, model, endpoint, sent, cost_usd, usage?, ms }`, with

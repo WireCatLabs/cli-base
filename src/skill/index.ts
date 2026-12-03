@@ -376,6 +376,59 @@ const skillParts = (skill: URL): Record<string, URL> => {
   }
 }
 
+const CLOSEST = 3
+
+/** `api-projects` and `api-project` are one name; only a plain final s is dropped, on both sides alike. */
+const singular = (name: string) => name.replace(/ies$/, "y").replace(/s$/, "")
+
+const editsBetween = (a: string, b: string): number => {
+  let row = Array.from({ length: b.length + 1 }, (_, at) => at)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++)
+      next[j] = Math.min(
+        (row[j] as number) + 1,
+        (next[j - 1] as number) + 1,
+        (row[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
+      )
+    row = next
+  }
+  return row[b.length] as number
+}
+
+/**
+ * The part a typed name means: the exact one, else the one it is in singular or plural, the numbered parts of one group
+ * (`api-issues` is `api-issue-1`, with `api-issue-2` in `more`), or the only one it begins or ends (`api-milestone` is
+ * `api-project-milestone`). Anything else answers the closest names.
+ */
+const partNamed = (
+  names: readonly string[],
+  typed: string,
+): { name: string; more: readonly string[] } | { close: readonly string[] } => {
+  if (names.includes(typed)) return { name: typed, more: [] }
+  const want = singular(typed)
+  const same = names.filter((name) => singular(name) === want)
+  if (same.length === 1) return { name: same[0] as string, more: [] }
+  const numbered = names
+    .filter((name) => /-\d+$/.test(name) && singular(name.replace(/-\d+$/, "")) === want)
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+  if (numbered[0] !== undefined) return { name: numbered[0], more: numbered.slice(1) }
+  // Whole words only: `api-project` would otherwise begin half the list.
+  const words = want.split("-")
+  const holds = names.filter((name) => {
+    const own = singular(name).split("-")
+    return own[0] === words[0] && own.join("-").endsWith(`-${words.slice(1).join("-")}`)
+  })
+  const begins = names.filter((name) => name.startsWith(want))
+  for (const found of [begins, holds]) if (found.length === 1) return { name: found[0] as string, more: [] }
+  const near = new Set([...begins, ...holds])
+  return {
+    close: [...names]
+      .sort((a, b) => Number(near.has(b)) - Number(near.has(a)) || editsBetween(want, a) - editsBetween(want, b))
+      .slice(0, CLOSEST),
+  }
+}
+
 /** What the command writes to and where home is, for this invocation — the host's own output resolution. */
 export type SkillEnvironment = (command: Command) => { renderer: Renderer; streams: Streams; env?: Env }
 
@@ -434,18 +487,24 @@ export const skillCommand = (
       else streams.data(content)
       return
     }
-    const source = name === undefined ? skill : shown[name]
-    if (!source) {
-      throw new CliError("validation_error", `no skill "${name}" — there are: ${named.join(", ")}`)
-    }
-    const content =
-      name === undefined
-        ? readFileSync(source, "utf8").trimEnd()
-        : readFileSync(source, "utf8").trimEnd().replaceAll("{{command}}", app.command)
+    const found = name === undefined ? undefined : partNamed(named, name)
+    if (found && "close" in found)
+      throw new CliError(
+        "validation_error",
+        `no skill "${name}" — ${named.length > CLOSEST ? "the closest are" : "there are"}: ${found.close.join(", ")}`,
+      )
+    const source = found ? (shown[found.name] as URL) : skill
+    const content = found
+      ? readFileSync(source, "utf8").trimEnd().replaceAll("{{command}}", app.command)
+      : readFileSync(source, "utf8").trimEnd()
     // The file itself even into a pipe: saving it is a redirect, and a redirect is where every
     // other command switches to JSON. Asked for by name, it is JSON like the rest.
-    if (machine(this)) renderer.result({ name: name ?? app.appName, content })
+    if (machine(this)) renderer.result({ name: found?.name ?? app.appName, content })
     else streams.data(content)
+    if (found?.more.length)
+      renderer.note(
+        `${found.name} is one part; the others: ${found.more.join(", ")} (\`${app.command} skill show <name>\`)`,
+      )
   })
 
   annotate(command.command("install"), { effects: { remote: "none", local: "write" } })
@@ -511,12 +570,22 @@ export interface SkillHintRequest {
 
 const isAgent = (env: Env): boolean => Boolean(env.AI_AGENT || env.CLAUDECODE)
 
-const needsInstall = (app: SkillApp, env: Env): boolean => {
+const copyProblem = (app: SkillApp, env: Env): string | undefined => {
   const states = skillStatus(app, env).map(({ state }) => state)
   // A location never installed to is a choice (`--for claude`); only no copy at all, or an old one, is worth a line.
-  return (
-    states.every((state) => state === "missing") || states.some((state) => state === "stale" || state === "unversioned")
-  )
+  if (states.every((state) => state === "missing")) return "is not installed"
+  if (states.includes("stale")) return "is older than this version"
+  if (states.includes("unversioned")) return "has no version, so it may be old"
+  return undefined
+}
+
+/**
+ * What is wrong with the installed copies and the command that fixes it, or `undefined`: no copy anywhere, or an old
+ * one. It reads the copies' files and nothing else.
+ */
+export const skillProblem = (app: SkillApp, env: Env): string | undefined => {
+  const problem = copyProblem(app, env)
+  return problem && `the ${app.appName} skill ${problem}; run: ${app.command} skill install`
 }
 
 /**
@@ -530,9 +599,10 @@ export const skillHint = ({ app, argv, env, statePath, enabled = true, now = Dat
     const at = now()
     const shown = readNoticeState(statePath).skillHintAt
     if (shown !== undefined && at - shown < CHECK_EVERY_MS) return undefined
-    if (!needsInstall(app, env)) return undefined
+    const problem = skillProblem(app, env)
+    if (!problem) return undefined
     writeUpdateState(statePath, { skillHintAt: at })
-    return `agents: \`${app.command} skill install\` installs this tool's guide`
+    return `agents: ${problem}`
   } catch {
     return undefined
   }

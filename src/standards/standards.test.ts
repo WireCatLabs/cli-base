@@ -285,6 +285,13 @@ describe("output registry", () => {
     expect(v.is(metaSchema, { ...meta, harder: ranking })).toBe(false)
   })
 
+  it("takes when the local copy was synced in meta.as_of, in UTC, and whether that is stale", () => {
+    const meta = { run_id: "r1", duration_ms: 1, complete: true }
+    expect(v.is(metaSchema, { ...meta, as_of: "2026-12-03T11:20:00.000Z", stale: true })).toBe(true)
+    expect(v.is(metaSchema, { ...meta, as_of: "2026-12-03T12:20:00+01:00" })).toBe(false)
+    expect(v.is(metaSchema, { ...meta, stale: "yes" })).toBe(false)
+  })
+
   it("takes what a model did in the run in meta.model_run, and refuses an unknown key there", () => {
     const run = {
       provider: "openai",

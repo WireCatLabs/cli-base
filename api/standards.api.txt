@@ -193,6 +193,8 @@ itemEnvelopeSchema · const · readonly window: v.OptionalSchema<v.StrictObjectS
 itemEnvelopeSchema · const · readonly since: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.IsoTimestampAction<string, "an ISO 8601 time in UTC">, v.EndsWithAction<string, "Z", "an ISO 8601 time in UTC, ending in `Z`">]>, undefined>;
 itemEnvelopeSchema · const · readonly until: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.IsoTimestampAction<string, "an ISO 8601 time in UTC">, v.EndsWithAction<string, "Z", "an ISO 8601 time in UTC, ending in `Z`">]>, undefined>;
 itemEnvelopeSchema · const · }, undefined>, undefined>;
+itemEnvelopeSchema · const · readonly as_of: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.IsoTimestampAction<string, "an ISO 8601 time in UTC">, v.EndsWithAction<string, "Z", "an ISO 8601 time in UTC, ending in `Z`">]>, undefined>;
+itemEnvelopeSchema · const · readonly stale: v.OptionalSchema<v.BooleanSchema<undefined>, undefined>;
 itemEnvelopeSchema · const · readonly ranking: v.OptionalSchema<v.StrictObjectSchema<{
 itemEnvelopeSchema · const · readonly applied: v.BooleanSchema<undefined>;
 itemEnvelopeSchema · const · readonly reason_id: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "dotted lower-case words, such as `page.next`">]>, undefined>;
@@ -341,6 +343,8 @@ listEnvelopeSchema · const · readonly window: v.OptionalSchema<v.StrictObjectS
 listEnvelopeSchema · const · readonly since: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.IsoTimestampAction<string, "an ISO 8601 time in UTC">, v.EndsWithAction<string, "Z", "an ISO 8601 time in UTC, ending in `Z`">]>, undefined>;
 listEnvelopeSchema · const · readonly until: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.IsoTimestampAction<string, "an ISO 8601 time in UTC">, v.EndsWithAction<string, "Z", "an ISO 8601 time in UTC, ending in `Z`">]>, undefined>;
 listEnvelopeSchema · const · }, undefined>, undefined>;
+listEnvelopeSchema · const · readonly as_of: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.IsoTimestampAction<string, "an ISO 8601 time in UTC">, v.EndsWithAction<string, "Z", "an ISO 8601 time in UTC, ending in `Z`">]>, undefined>;
+listEnvelopeSchema · const · readonly stale: v.OptionalSchema<v.BooleanSchema<undefined>, undefined>;
 listEnvelopeSchema · const · readonly ranking: v.OptionalSchema<v.StrictObjectSchema<{
 listEnvelopeSchema · const · readonly applied: v.BooleanSchema<undefined>;
 listEnvelopeSchema · const · readonly reason_id: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "dotted lower-case words, such as `page.next`">]>, undefined>;
@@ -414,6 +418,8 @@ metaSchema · const · readonly window: v.OptionalSchema<v.StrictObjectSchema<{
 metaSchema · const · readonly since: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.IsoTimestampAction<string, "an ISO 8601 time in UTC">, v.EndsWithAction<string, "Z", "an ISO 8601 time in UTC, ending in `Z`">]>, undefined>;
 metaSchema · const · readonly until: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.IsoTimestampAction<string, "an ISO 8601 time in UTC">, v.EndsWithAction<string, "Z", "an ISO 8601 time in UTC, ending in `Z`">]>, undefined>;
 metaSchema · const · }, undefined>, undefined>;
+metaSchema · const · readonly as_of: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.IsoTimestampAction<string, "an ISO 8601 time in UTC">, v.EndsWithAction<string, "Z", "an ISO 8601 time in UTC, ending in `Z`">]>, undefined>;
+metaSchema · const · readonly stale: v.OptionalSchema<v.BooleanSchema<undefined>, undefined>;
 metaSchema · const · readonly ranking: v.OptionalSchema<v.StrictObjectSchema<{
 metaSchema · const · readonly applied: v.BooleanSchema<undefined>;
 metaSchema · const · readonly reason_id: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "dotted lower-case words, such as `page.next`">]>, undefined>;
