@@ -367,7 +367,7 @@ const collections: [string, string][] = [
   ["calendars", "calendars of an account, each synced or not"],
   ["events", "calendar entries: meetings, appointments and other things on a calendar"],
   ["people", "persons the owner deals with, such as the attendees of events"],
-  ["recordings", "the files a provider recorded of a meeting"],
+  ["recordings", "recorded calls and meetings: a provider's recording files, and what WireCat makes of them"],
   ["jobs", "work this tool runs in the background or on a timer"],
   ["actions", "what an agent proposes to do; the owner confirms or rejects each"],
   [
@@ -399,7 +399,10 @@ const collections: [string, string][] = [
   ["gaps", "ranges a source could contain that the local store does not hold"],
   ["callbacks", "button presses a bot received and may answer"],
   ["webhooks", "addresses a messenger pushes a bot's updates to"],
-  ["templates", "messages a business has approved in advance, the only kind some messengers deliver late"],
+  [
+    "templates",
+    "texts kept to be filled in: messages a business approved in advance, the owner's message templates and AI prompts",
+  ],
   ["media", "files people sent, held by the messenger under an id"],
 ]
 
