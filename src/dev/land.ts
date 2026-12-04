@@ -1,9 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs"
+import { homedir } from "node:os"
+import { join } from "node:path"
 import spawn from "cross-spawn"
 import { foldUnreleased, mergeRepeatedHeadings, restoreReleased } from "../release/index.js"
 
 export interface Shell {
-  run: (command: string, args: readonly string[]) => { ok: boolean; out: string }
+  run: (command: string, args: readonly string[]) => { ok: boolean; out: string; status?: number }
   sleep: (ms: number) => void
 }
 
@@ -12,7 +14,11 @@ export const processShell = (cwd: string): Shell => ({
     // Node's default 1 MiB output limit cut `git show` of a changelog past that size (cli-core 0.607.0).
     const result = spawn.sync(command, [...args], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
     if (result.error) return { ok: false, out: result.error.message }
-    return { ok: result.status === 0, out: `${result.stdout ?? ""}${result.stderr ?? ""}`.trim() }
+    return {
+      ok: result.status === 0,
+      out: `${result.stdout ?? ""}${result.stderr ?? ""}`.trim(),
+      status: result.status ?? undefined,
+    }
   },
   sleep: (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
 })
@@ -111,13 +117,25 @@ export const landChange = ({
     if (!result.ok) throw new Error(`${command} ${args.slice(0, 2).join(" ")} failed: ${result.out}`)
     return result.out
   }
+  // Every WireCat session shares one GitHub API limit, so gh is asked at most every 30 s.
   const mergeable = (pr: string) => {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 4; i++) {
       const state = shell.run("gh", ["pr", "view", pr, "--json", "mergeable", "--jq", ".mergeable"]).out
       if (state === "MERGEABLE" || state === "CONFLICTING") return state
-      shell.sleep(2000)
+      shell.sleep(30_000)
     }
     return "UNKNOWN"
+  }
+  // wait-checks polls once a minute, waits for checks that register late, and exits 2 while they still run.
+  const waitForChecks = (pr: string) => {
+    const [, repo, number] = pr.match(/github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/) ?? []
+    if (!number) throw new Error(`not a pull request URL: ${pr}`)
+    for (;;) {
+      const result = shell.run(join(homedir(), ".claude/bin/wait-checks"), [`${repo}#${number}`])
+      if (result.out) log(result.out)
+      if (result.ok) return
+      if (result.status !== 2) throw new Error(`checks failed on ${pr} — nothing is published`)
+    }
   }
   const abandon = (pr: string) => {
     log(`${pr} no longer merges into main — closing it and folding again on the new main`)
@@ -156,12 +174,7 @@ export const landChange = ({
       abandon(pr)
       continue
     }
-    for (let i = 0; i < 30; i++) {
-      if (Number(shell.run("gh", ["pr", "checks", pr, "--json", "name", "--jq", "length"]).out) > 0) break
-      shell.sleep(2000)
-    }
-    if (!shell.run("gh", ["pr", "checks", pr, "--watch", "--fail-fast"]).ok)
-      throw new Error(`checks failed on ${pr} — nothing is published`)
+    waitForChecks(pr)
     const subject = `${change.title} (#${pr.split("/").pop()})`
     if (!shell.run("gh", ["pr", "merge", pr, "--squash", "--delete-branch", "--subject", subject]).ok) {
       if (mergeable(pr) !== "CONFLICTING") throw new Error(`${pr} did not merge — nothing is published`)

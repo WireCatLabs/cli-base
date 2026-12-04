@@ -20,12 +20,16 @@ beforeEach(() => {
   logs = []
 })
 
-const fakeShell = (answer: (call: string) => { ok?: boolean; out?: string } | undefined): Shell => ({
+const fakeShell = (answer: (call: string) => { ok?: boolean; out?: string; status?: number } | undefined): Shell => ({
   run: (command, args) => {
     const call = [command, ...args].join(" ")
     calls.push(call)
     const given = answer(call)
-    return { ok: given?.ok ?? true, out: given?.out ?? (call.startsWith("gh pr create") ? PR : "") }
+    return {
+      ok: given?.ok ?? true,
+      out: given?.out ?? (call.startsWith("gh pr create") ? PR : ""),
+      status: given?.status,
+    }
   },
   sleep: () => {},
 })
@@ -39,9 +43,7 @@ const mergeableOnce = (states: string[]) => (call: string) =>
 describe("landFold", () => {
   it("folds on a fresh main, waits for the checks and squash-merges", () => {
     const answer = mergeableOnce(["UNKNOWN", "MERGEABLE"])
-    expect(land(fakeShell((c) => answer(c) ?? (c.includes("--jq length") ? { out: "3" } : undefined)))).toBe(
-      `folded Unreleased into 0.9.0 (${PR})`,
-    )
+    expect(land(fakeShell(answer))).toBe(`folded Unreleased into 0.9.0 (${PR})`)
     expect(readFileSync(file, "utf8")).toBe(folded)
     expect(calls.slice(0, 2)).toEqual(["git fetch -q origin", "git merge -q --ff-only origin/main"])
     expect(calls).toContain(
@@ -60,7 +62,7 @@ describe("landFold", () => {
     expect(land(shell)).toBeUndefined()
     expect(calls).toContain(`gh pr close ${PR} --delete-branch`)
     expect(calls.filter((c) => c.startsWith("gh pr create"))).toHaveLength(1)
-    expect(calls.some((c) => c.startsWith("gh pr checks"))).toBe(false)
+    expect(calls.some((c) => c.includes("wait-checks"))).toBe(false)
     expect(logs.at(-1)).toContain("nothing to land")
   })
 
@@ -71,7 +73,7 @@ describe("landFold", () => {
       if (c.startsWith("git merge -q --ff-only") && merges === 1)
         writeFileSync(file, stacked.replace("Newer", "Newest"))
       if (c.startsWith("gh pr merge")) return { ok: ++merges > 1 }
-      return answer(c) ?? (c.includes("--jq length") ? { out: "1" } : undefined)
+      return answer(c)
     })
     expect(land(shell)).toBe(`folded Unreleased into 0.9.0 (${PR})`)
     expect(readFileSync(file, "utf8")).toContain("- Newest fix.\n- Older fix.")
@@ -88,24 +90,33 @@ describe("landFold", () => {
     expect(calls.filter((c) => c.startsWith("gh pr close"))).toHaveLength(2)
   })
 
+  it("asks wait-checks for the pull request again while its checks run", () => {
+    const statuses = [2, 2]
+    const shell = fakeShell((c) => {
+      if (!c.includes("wait-checks")) return undefined
+      const status = statuses.shift()
+      return status ? { ok: false, status, out: "still running" } : { out: "all done" }
+    })
+    expect(land(shell)).toBe(`folded Unreleased into 0.9.0 (${PR})`)
+    expect(calls.filter((c) => c.endsWith("/.claude/bin/wait-checks o/r#7"))).toHaveLength(3)
+  })
+
   it("stops without merging when the checks fail", () => {
-    const shell = fakeShell((c) =>
-      c.includes("--watch") ? { ok: false } : c.includes("--jq length") ? { out: "1" } : undefined,
-    )
+    const shell = fakeShell((c) => (c.includes("wait-checks") ? { ok: false, status: 1 } : undefined))
     expect(() => land(shell)).toThrow(/checks failed/)
     expect(calls.some((c) => c.startsWith("gh pr merge"))).toBe(false)
   })
 
   it("lands a merge of repeated headings when nothing sits above the dated section", () => {
     writeFileSync(file, `${dated}\n### Fixed\n\n- Oldest fix.\n`)
-    const shell = fakeShell((c) => (c.includes("--jq length") ? { out: "1" } : undefined))
+    const shell = fakeShell(() => undefined)
     expect(land(shell)).toBe(`merged repeated headings in 0.9.0 (${PR})`)
     expect(readFileSync(file, "utf8")).toBe(dated.replace("- Older fix.", "- Older fix.\n- Oldest fix."))
   })
 
   it("lands a restore that names the entries it moved", () => {
     writeFileSync(file, `${dated}- Late fix.\n`)
-    const shell = fakeShell((c) => (c.includes("--jq length") ? { out: "1" } : undefined))
+    const shell = fakeShell(() => undefined)
     const landed = landChange({
       file,
       branch: "release/restore-0.9.0",
