@@ -25,6 +25,8 @@ export interface WcatContext extends SearchEnv {
   stderr: Output
   /** The tool running the dispatcher: described from its metadata, without starting it again. */
   self?: WcatTool
+  /** The runtime and script of the running tool, so `wcat-wirecat` hands wcat's commands to itself. */
+  selfProgram?: readonly string[]
   /** How long one `--wcat-describe` may take; 2 s when left out. */
   describeTimeoutMs?: number
   /** Where SIGTERM and SIGHUP arrive, to pass on to the tool; `process` when left out. */
@@ -195,9 +197,22 @@ const shortcuts = async (args: readonly string[], json: boolean, context: WcatCo
 
 const WIRECAT_PROGRAM = `${PROGRAM_PREFIX}${WIRECAT_TOOL}`
 
+/**
+ * The command that starts `wcat-wirecat`. The running one when it is `wcat-wirecat`: an older copy earlier on PATH,
+ * such as an npm install beside a pnpm one, would answer without the newer commands.
+ */
+const wirecatCommand = (context: WcatContext): readonly string[] | undefined => {
+  if (context.self?.command === WIRECAT_TOOL && context.selfProgram?.length) return context.selfProgram
+  const [path] = findOnPath(WIRECAT_PROGRAM, context)
+  return path === undefined ? undefined : [path]
+}
+
 /** `wcat-wirecat` answers this word, or undefined when it is not one of its words or not installed. */
-const wirecatProgram = (word: string | undefined, context: WcatContext): string | undefined =>
-  (WIRECAT_COMMANDS as readonly string[]).includes(word as string) ? findOnPath(WIRECAT_PROGRAM, context)[0] : undefined
+const wirecatProgram = (word: string | undefined, context: WcatContext): readonly string[] | undefined =>
+  (WIRECAT_COMMANDS as readonly string[]).includes(word as string) ? wirecatCommand(context) : undefined
+
+const runCommand = ([path, ...lead]: readonly string[], args: readonly string[], context: WcatContext) =>
+  runTool(path as string, [...lead, ...args], context)
 
 const wirecatMissing = (word: string): CliError => {
   const pkg = FIRST_PARTY_TOOLS.find((tool) => tool.name === WIRECAT_TOOL)?.package
@@ -211,6 +226,7 @@ const wirecatMissing = (word: string): CliError => {
 /**
  * `wcat` itself: the words after `wcat`. Built-in commands come first, then the words `wcat-wirecat` answers, so a
  * `wcat-<name>` program can never take one over; anything else names a tool, and the rest of the line is that tool's.
+ * A word no program on PATH is named after goes to `wcat-wirecat`, unless it is one of WireCat's own tools.
  */
 export const runWcat = async (args: readonly string[], context: WcatContext): Promise<number> => {
   const [first, ...rest] = args
@@ -228,8 +244,8 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
     // Help is about wcat's own commands, where `--compact` and the other global options are; bare `wcat` and
     // `wcat --help --json` still list the tools.
     if (!json && (first === "--help" || first === "-h" || first === "help")) {
-      const [wirecat] = findOnPath(WIRECAT_PROGRAM, context)
-      if (wirecat !== undefined) return await runTool(wirecat, args, context)
+      const wirecat = wirecatCommand(context)
+      if (wirecat !== undefined) return await runCommand(wirecat, args, context)
     }
     if (words.length === 0 || first === "--help" || first === "-h" || first === "help") {
       const tools = await listTools(context)
@@ -242,7 +258,7 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
     }
     if (first === "shortcuts") return await shortcuts(words.slice(1), json, context)
     const wirecat = wirecatProgram(first, context)
-    if (wirecat !== undefined) return await runTool(wirecat, args, context)
+    if (wirecat !== undefined) return await runCommand(wirecat, args, context)
     if ((BUILT_IN_COMMANDS as readonly string[]).includes(first as string))
       throw new CliError("validation_error", `wcat ${first} is reserved for a later version of wcat`, {
         reason: "input.invalid",
@@ -257,8 +273,14 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
     if (path === undefined) {
       // `wcat work search …`: wcat's first word may be an account group, which no program on PATH is named after.
       const grouped = wirecatProgram(rest[0], context)
-      if (grouped !== undefined && TOOL_NAME.test(name)) return await runTool(grouped, args, context)
+      if (grouped !== undefined && TOOL_NAME.test(name)) return await runCommand(grouped, args, context)
       if ((WIRECAT_COMMANDS as readonly string[]).includes(rest[0] as string)) throw wirecatMissing(rest[0] as string)
+      // A command wcat gained after this copy of cli-base: wcat-wirecat answers it, or says the word is unknown.
+      const newer =
+        TOOL_NAME.test(name) && !FIRST_PARTY_TOOLS.some((tool) => tool.name === name)
+          ? wirecatCommand(context)
+          : undefined
+      if (newer !== undefined) return await runCommand(newer, args, context)
       const installed = [...installedPrograms(context).keys()]
       throw new CliError(
         "not_found",

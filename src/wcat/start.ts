@@ -54,7 +54,15 @@ export const wcatStart = async (tool: WcatTool, io: Partial<WcatStartIo> = {}): 
   }
   if (first === DISPATCH_FLAG) {
     const { runWcat } = await import("./dispatch.js")
-    const code = await runWcat(rest, { env, platform, stdout, stderr: io.stderr ?? process.stderr, self: tool })
+    const [runtime, script] = argv
+    const code = await runWcat(rest, {
+      env,
+      platform,
+      stdout,
+      stderr: io.stderr ?? process.stderr,
+      self: tool,
+      ...(runtime && script ? { selfProgram: [runtime, script] } : {}),
+    })
     return { code }
   }
   const folder = binFolder({

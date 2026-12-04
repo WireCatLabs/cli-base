@@ -482,11 +482,14 @@ the word instead of writing anything else. `manifestSchema` (valibot) and `manif
   and SIGHUP on, and answers the tool's exit code (128 + the signal number when a signal ended it). Ctrl-C reaches the
   tool from the terminal; `wcat` only waits for it.
 - A tool that is not installed is `not_found` with reason `tool.not-installed`, `details.tool` and
-  `details.installed`.
+  `details.installed`, when `wcat-wirecat` is not on PATH or the word is one of WireCat's own tools (`tg`). Otherwise
+  the word goes to `wcat-wirecat` with the whole line, so a command wcat added after this cli-base still runs; a word
+  wcat does not know either is its `validation_error`.
 - `BUILT_IN_COMMANDS` (`help`, `version`, `shortcuts`, `doctor`, `update`, `upgrade`, `app`) are answered by `wcat` before
   any program is looked up; those not built yet are a `validation_error`.
 - `WIRECAT_COMMANDS` (`search`, `context`, `people`, `mcp`, `doctor`, `upgrade` and the rest) come next: when
-  `wcat-wirecat` is on PATH, `wcat` starts it with every word, the first one included. Without it such a word is
+  `wcat-wirecat` is on PATH, `wcat` starts it with every word, the first one included; run inside `wcat-wirecat`, it
+  starts the running program, never an older copy earlier on PATH. Without it such a word is
   `not_found` with reason `tool.not-installed` and `details.tool: "wirecat"`, and `doctor` and `upgrade` stay
   reserved. A `wcat-<word>` program never runs for one of these words. `mail` is not one: it is mail-cli's. A first
   word that names no program, followed by one of these words, is an account group (`wcat work search all invoice`)
