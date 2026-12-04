@@ -205,7 +205,7 @@ const verbs: [string, string][] = [
   ["remind", "tell the owner once about what starts soon: print it, or run the owner's own program for it"],
   ["press", "press a button under a bot's message; the bot sees who pressed it"],
   ["action", "show what a bot is doing in a chat, such as typing, for a few seconds"],
-  ["watch", "follow new events as they come, and keep them"],
+  ["watch", "follow new events as they come; a messenger's watch also stores the new messages"],
   ["close", "close a thing that stays: a poll, a task"],
   ["join", "join a chat"],
   ["leave", "leave a chat"],
@@ -276,11 +276,13 @@ const collections: [string, string][] = [
   // Not `events`, which are calendar entries: wcat, gcal and the meeting CLIs already list them.
   [
     "system-events",
-    "typed records of what happened in the tools, such as a sync that failed or a sign-in that expired; few, no content",
+    "typed records of what happened in the tools, such as a sync that failed or a sign-in that expired; only " +
+      "important things are recorded, with the tool, profile and error code, never the text of a message or document",
   ],
+  // Not "channels": that word is the sites and social accounts the owner publishes on.
   [
     "notifications",
-    "what the tools tell the owner, on the channels the owner chose: this computer, Desktop, e-mail or a bot",
+    "what the tools tell the owner, sent where the owner's rules say: this computer, WireCat Desktop, e-mail or a bot",
   ],
   ["topics", "forum topics in a group"],
   ["models", "local or remote models"],
