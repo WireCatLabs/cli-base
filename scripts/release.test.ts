@@ -83,12 +83,15 @@ const release = ({ version, published, changelog, fragment, args = [] }: Repo) =
     ].join("\n"),
   )
   stub(stubs, "gh", "exit 1")
+  mkdirSync(join(work, ".claude/bin"), { recursive: true })
+  stub(join(work, ".claude/bin"), "wait-checks", "exit 0")
   const run = spawnSync("sh", ["bin/release", ...args], {
     cwd: repo,
     encoding: "utf8",
     env: {
       ...process.env,
       PATH: `${stubs}:${process.env.PATH}`,
+      HOME: work,
       XDG_RUNTIME_DIR: work,
       GIT_AUTHOR_NAME: "t",
       GIT_AUTHOR_EMAIL: "t@example.com",
