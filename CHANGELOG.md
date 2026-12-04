@@ -8,6 +8,22 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.2.8 — 04.12.2026
+
+### Fixed
+
+- **`cli-dev changelog fold --land` and `restore --land` wait for checks once a minute.** They waited with
+  `gh pr checks --watch`, which asks GitHub every 10 s, and asked whether checks had registered every 2 s, spending
+  the one API limit every WireCat session shares. They now wait with `~/.claude/bin/wait-checks`, which polls once a
+  minute and keeps waiting while no check has registered yet, and ask whether the pull request merges at most every
+  30 s. Without that tool on the machine the wait fails and nothing is merged.
+
+### Security
+
+- **cross-spawn 7.1.1** (GHSA-w3gc-668g-rf8f, high: command injection on Windows when the command is not a plain
+  program name or path). cli-base pinned 7.1.0, so every CLI's published package failed `npm audit`, and the
+  cli-core release gate stopped on it.
+
 ## 3.2.7 — 04.12.2026
 
 ### Fixed
