@@ -20,7 +20,8 @@ export const WIRECAT_TOOL = "wirecat"
 
 /**
  * The first words `wcat-wirecat` answers. They come before any `wcat-<word>` program, so a tool on PATH can never
- * take one over. `mail` is not one: it is mail-cli's.
+ * take one over. `mail` is not one: it is mail-cli's. A word wcat adds before this list knows it still reaches
+ * `wcat-wirecat` while no `wcat-<word>` is installed; wcat's own tests fail until the word is here.
  */
 export const WIRECAT_COMMANDS = [
   "actions",
@@ -49,13 +50,16 @@ export const WIRECAT_COMMANDS = [
   "mentions",
   "messages",
   "models",
+  "notifications",
   "orders",
   "organizations",
+  "owner",
   "payments",
   "people",
   "pipelines",
   "products",
   "projects",
+  "recordings",
   "records",
   "relationships",
   "reminders",
@@ -70,6 +74,7 @@ export const WIRECAT_COMMANDS = [
   "store",
   "subscriptions",
   "sync",
+  "system-events",
   "tags",
   "tasks",
   "templates",
