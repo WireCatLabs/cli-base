@@ -8,6 +8,27 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.2.6 — 04.12.2026
+
+### Added
+
+- **linkedin-cli (`lnkd`) is in the `shared-roots` parity group**, compared with its neighbours over `commands`,
+  `doctor`, `skill`, `mcp` and `upgrade`. It has no message commands yet, so it is in neither `messengers` nor `all`.
+  `audit --family` skips it until it is on npm. Its monthly run takes the minute 02:57 UTC in the WC-CI-9 table.
+
+### Fixed
+
+- **The `notifications` meaning no longer says "channels".** That word already means the sites and social accounts
+  the owner publishes on. It now says the notices go where the owner's rules send them: this computer, WireCat
+  Desktop, e-mail or a bot.
+- **The `system-events` meaning says what "few, no content" meant.** A tool records only what someone would act on
+  or what explains a later problem, with the tool, profile, codes and counts, never the text of a message or document.
+- **The `watch` verb no longer says it keeps events.** It follows new events as they come. Only a messenger's watch
+  also stores the new messages, and `system-events watch` stores nothing.
+- **wcat did not have the `notifications` and `system-events` commands when 3.2.5 came out.** 3.2.5's examples
+  (`wcat notifications list`, `mark-read`, `wcat system-events types`) show the words, which came first. The commands
+  arrive with the wcat release that mounts them.
+
 ## 3.2.5 — 03.12.2026
 
 ### Added
