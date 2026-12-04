@@ -276,8 +276,9 @@ const collections: [string, string][] = [
   // Not `events`, which are calendar entries: wcat, gcal and the meeting CLIs already list them.
   [
     "system-events",
-    "typed records of what happened in the tools, such as a sync that failed or a sign-in that expired; only " +
-      "important things are recorded, with the tool, profile and error code, never the text of a message or document",
+    "typed records of what happened in the tools, such as a sync that failed or a sign-in that expired: only what " +
+      "someone would act on or what explains a later problem, with the tool, profile, codes and counts, never the " +
+      "text of a message or document",
   ],
   // Not "channels": that word is the sites and social accounts the owner publishes on.
   [
