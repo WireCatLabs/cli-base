@@ -276,8 +276,11 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
       if (grouped !== undefined && TOOL_NAME.test(name)) return await runCommand(grouped, args, context)
       if ((WIRECAT_COMMANDS as readonly string[]).includes(rest[0] as string)) throw wirecatMissing(rest[0] as string)
       // A command wcat gained after this copy of cli-base: wcat-wirecat answers it, or says the word is unknown.
-      const newer = FIRST_PARTY_TOOLS.some((tool) => tool.name === name) ? undefined : wirecatCommand(context)
-      if (newer !== undefined && TOOL_NAME.test(name)) return await runCommand(newer, args, context)
+      const newer =
+        TOOL_NAME.test(name) && !FIRST_PARTY_TOOLS.some((tool) => tool.name === name)
+          ? wirecatCommand(context)
+          : undefined
+      if (newer !== undefined) return await runCommand(newer, args, context)
       const installed = [...installedPrograms(context).keys()]
       throw new CliError(
         "not_found",

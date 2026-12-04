@@ -224,6 +224,21 @@ describe.skipIf(process.platform === "win32")("wcatStart", () => {
     expect(JSON.parse(printed).items.map((item: { name: string }) => item.name)).toContain("tg")
   })
 
+  it("in dispatch mode, wcat-wirecat hands wcat's commands to itself, started from its own argv", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "wcat-self-"))
+    tool(dir, "runtime", `printf "%s|" "$@" > ${join(dir, "args")}; exit 4`)
+    tool(dir, "wcat-wirecat", "exit 9")
+    const self = { command: "wirecat", version: "3.0.0", description: "wcat" }
+    const io = {
+      argv: [join(dir, "runtime"), "/pkg/wcat-wirecat.js", "--wcat-dispatch", "recordings", "rules", "list"],
+      env: { PATH: dir },
+      platform: "linux" as const,
+      stderr: { write: () => true },
+    }
+    expect(await wcatStart(self, io)).toEqual({ code: 4 })
+    expect(readFileSync(join(dir, "args"), "utf8")).toBe("/pkg/wcat-wirecat.js|recordings|rules|list|")
+  })
+
   it("writes the launcher into the bin folder of an npm install, and only there", async () => {
     const prefix = mkdtempSync(join(tmpdir(), "wcat-start-"))
     const pkg = join(prefix, "lib/node_modules/@wirecat/alpha-cli")
