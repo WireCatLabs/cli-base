@@ -816,7 +816,7 @@ describe("audit --family", () => {
       ["drive", "@wirecat/drive-cli"],
       ["gcal", "@wirecat/gcal-cli"],
       ["hubspot", "@wirecat/hubspot-cli"],
-      ["linear", "@wirecat/linear-cli"],
+      ["lnr", "@wirecat/linear-cli"],
       ["mail", "@wirecat/mail-cli"],
       ["max", "@wirecat/max-cli"],
       ["tg", "@wirecat/tg-cli"],

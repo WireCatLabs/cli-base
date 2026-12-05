@@ -18,7 +18,7 @@ const PACKAGES = new Map<string, string>([
   ["amo", "@wirecat/amo-cli"],
   ["ydisk", "@wirecat/yandex-disk-cli"],
   ["wordpress", "@wirecat/wordpress-cli"],
-  ["linear", "@wirecat/linear-cli"],
+  ["lnr", "@wirecat/linear-cli"],
   ["hubspot", "@wirecat/hubspot-cli"],
   ["attio", "@wirecat/attio-cli"],
 ])
