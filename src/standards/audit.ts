@@ -240,7 +240,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
       "attio",
       "ydisk",
       "wordpress",
-      "linear",
+      "lnr",
       "lnkd",
     ],
     covers: ["commands", "doctor", "skill", "mcp", "upgrade"],
@@ -262,11 +262,11 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
     covers: ["deals", "sync", "search", "store", "schedule", "account"],
     differences: [],
   },
-  // The tracker CLIs: GitHub's issues are tracker items in gthb, as Linear's are in linear. gthb is not in the family
+  // The tracker CLIs: GitHub's issues are tracker items in gthb, as Linear's are in lnr. gthb is not in the family
   // packages yet, so `audit --family` skips it, as beeline. Which more roots to cover is settled once gthb's tree is.
   {
     name: "tracker",
-    members: ["linear", "gthb"],
+    members: ["lnr", "gthb"],
     covers: ["issues", "sync", "search", "store"],
     differences: [],
   },
