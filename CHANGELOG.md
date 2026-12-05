@@ -8,6 +8,13 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.2.9 — 05.12.2026
+
+### Fixed
+
+- **`audit --family` and the parity groups name linear-cli `lnr`**, its command since 0.10.0. Under the old name the
+  family audit installed the released linear-cli next to the one being checked and stopped with "lnr is given twice".
+
 ## 3.2.8 — 04.12.2026
 
 ### Fixed
