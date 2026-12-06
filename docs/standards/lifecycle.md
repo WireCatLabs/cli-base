@@ -86,7 +86,7 @@ and [WC-SECR-2](security.md#wc-secr-2--a-log-keeps-only-known-attribute-keys-and
 | one-shot | 30 s | 30 s | (no task: 30 s) |
 | `cooperative` ([WC-LIFE-10](#wc-life-10--mark-a-long-command-cooperative-when-it-should-stop-at-its-own-pace-and-keep-its-work)) | 5 min | 45 s | 5 min |
 | `cooperative` that also declares `partial` (a resumable sync) | 15 min | 45 s | 15 min |
-| marked long and cannot be split (`runsLong`, such as hearing voice messages) | 5 min | answers that it started; the run goes on for 5 min | 5 min |
+| marked long and cannot be split (`runsLong`, such as hearing voice messages) | 5 min | 5 min; after 20 s it answers that it started, and the run goes on | 5 min |
 
 `--timeout 2m` or the `<PREFIX>_TIMEOUT` variable sets the deadline, higher or lower. The owner sets the default of
 the three long kinds once for every CLI on the computer with `long_command_timeout` in the shared config, beside the
@@ -100,15 +100,16 @@ Over MCP the server chooses by what the client can do:
   `tasks/cancel`; the agent spends no tokens while it waits.
 - Any other client keeps the answer it waits for: 45 s for a cooperative command, `partial` with `next` for a resumable
   one ([WC-LIFE-16](#wc-life-16--a-sync-spends-a-request-budget-sized-to-its-deadline-and-its-answer-says-how-to-continue)).
-- A long command that cannot be split answers a client without tasks that it started, with its run's id and
-  `runs show <id>`, which reads the run's record while it goes on. It keeps running.
+- A long command that cannot be split and is still running after 20 s answers a client without tasks that it
+  started, with its run's id and `runs show <id>`, which reads the run's record while it goes on. It keeps running.
 
 Only the long kinds take a `timeout` input in their MCP schema; no other tool has one. Their help says how long they
 usually take, what happens at the limit, and how to go on.
 
-A call answered early — a task, a run that started, or a command its deadline or a cancel cut off — still holds the
-server's one-at-a-time queue until the command and the provider calls it left have stopped, up to 60 s, so two
-commands never share the journal, the registry and the connection at once.
+A call answered early still holds the server's one-at-a-time queue, so two commands never share the journal, the
+registry and the connection at once. A task or a run that started holds it until it ends, within its own deadline; a
+command its deadline or a cancel cut off holds it until it and the provider calls it left have stopped, up to 60 s.
+The run log's readers (`runs list`, `runs show`, `runs path`) never wait in the queue, so a client can follow a run.
 
 - **Why:** a CLI does not know its client's patience, and clients differ a lot. claude.ai and Claude Desktop cut a tool
   call at 240 s ([Claude connector docs](https://claude.com/docs/connectors/building)); Claude Code waits far longer
