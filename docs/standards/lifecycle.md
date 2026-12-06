@@ -101,15 +101,21 @@ Over MCP the server chooses by what the client can do:
 - Any other client keeps the answer it waits for: 45 s for a cooperative command, `partial` with `next` for a resumable
   one ([WC-LIFE-16](#wc-life-16--a-sync-spends-a-request-budget-sized-to-its-deadline-and-its-answer-says-how-to-continue)).
 - A long command that cannot be split and is still running after 20 s answers a client without tasks that it
-  started, with its run's id and `runs show <id>`, which reads the run's record while it goes on. It keeps running.
+  started, with the id of the run doing the work and `runs show <id>`, which reads the run's record while it goes on.
+  It keeps running. When the owner turned recording off, the answer says it started and names no run: no record is
+  written for it. The client's cancel stops the command until that answer goes out; after it, the server's close
+  does.
 
 Only the long kinds take a `timeout` input in their MCP schema; no other tool has one. Their help says how long they
 usually take, what happens at the limit, and how to go on.
 
 A call answered early still holds the server's one-at-a-time queue, so two commands never share the journal, the
-registry and the connection at once. A task or a run that started holds it until it ends, within its own deadline; a
-command its deadline or a cancel cut off holds it until it and the provider calls it left have stopped, up to 60 s.
-The run log's readers (`runs list`, `runs show`, `runs path`) never wait in the queue, so a client can follow a run.
+registry and the connection at once. A task or a run that started holds it until it ends, within its own deadline.
+Meanwhile every other call, and any already waiting, is refused at once with `rate_limited` (reason `mcp.busy`, safe
+to retry), naming the task or the run to follow: a client would cut a call that waits that long, so waiting would fail
+it anyway. A command its deadline or a cancel cut off holds the queue until it and the provider calls it left have
+stopped, up to 60 s, and the next call waits for it as usual. `tasks/get`, `tasks/cancel` and the run log's readers
+(`runs list`, `runs show`, `runs path`) never wait in the queue, so a client can follow a run.
 
 - **Why:** a CLI does not know its client's patience, and clients differ a lot. claude.ai and Claude Desktop cut a tool
   call at 240 s ([Claude connector docs](https://claude.com/docs/connectors/building)); Claude Code waits far longer
