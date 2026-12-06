@@ -43,8 +43,10 @@ planned check exists, a review answers it.
 
 ### WC-SRCH-1 · After a sync, every kind the store holds is found by words and by meaning
 
-A kind with text gets its search words and its embedded passages in the same sync that brings it in. A kind with no
-text of its own (a call, a payment) is embedded from a line built from its fields: who, when, how much, what.
+A kind with text gets its search words and its embedded passages by the CLI's own sync or import plus one
+`wcat sync` (WC-SRCH-3). A kind with little text of its own (a call, a payment, a CRM deal) is embedded from a line
+built from its fields: who, when, how much, what. Text
+kept in metadata (a poll's question, a channel's topic) is searchable text too.
 
 - **Why:** in a benchmark on a synthetic archive, whole kinds were found only by their exact words after a sync that
   said it was done: calendar events (wirecat#1053), imported messages and payments
@@ -57,15 +59,18 @@ text of its own (a call, a payment) is embedded from a line built from its field
   `wcat search all '<a paraphrase of it>'`.
 - **Exceptions:** a record with no text and no fields to describe it (a photo with no caption) is found by its chat,
   sender and date only.
-- **Applies to:** wcat, cli-core, and every CLI that writes records into the store. **Since:** cli-base 3.2.10.
+  A kind the owner turned off (CRM activities before consent) or a type the CLI's design page leaves out of search
+  (birthdays in a calendar) is outside the rule; the skill says so.
+- **Applies to:** wcat, cli-core, and every CLI that writes records into the store. A shared command (cli-core's
+  calendar, tracker, CRM or documents sync) is fixed in cli-core. **Since:** cli-base 3.2.10.
   **Rulings:** none.
 
 ### WC-SRCH-2 · `left: 0` means every record is findable, and a status counts work not yet split
 
 A sync's progress
-([WC-LIFE-14](lifecycle.md#wc-life-14--a-syncs-status-command-says-how-far-it-is-in-one-shape)) counts every step a
-record still needs before search finds it: text not yet split into passages, passages without a vector,
-conversations not yet built. A preview counts the records it would split, not only the passages already split. When
+([WC-LIFE-14](lifecycle.md#wc-life-14--a-syncs-status-command-says-how-far-it-is-in-one-shape)) counts, in
+`remaining` and per kind, every step a record still needs before search finds it: text not yet split into passages,
+passages without a vector, conversations not yet built. A yes-or-no "more next run" is not a count. A preview counts the records it would split, not only the passages already split. When
 nothing is left, search prints no hint to sync.
 
 - **Why:** `wcat sync` reported `left: 0` while whole kinds had no vectors, because it counted only the passages its
@@ -79,22 +84,29 @@ nothing is left, search prints no hint to sync.
 
 ### WC-SRCH-3 · One sync finishes the backlog within its time budget, with no hidden step
 
-`wcat sync` runs every step a kind needs (splitting, embedding, building conversations) for every CLI's data. Each
+`wcat sync` runs every step a kind needs (splitting, embedding, building conversations) for every CLI's data,
+messenger accounts included: it embeds their messages itself or runs the CLI's step under its own deadline. Without
+wcat, a CLI's own `sync` and `import` do the same by default, so its fallback search finds by meaning too. Each
 step embeds until it is done or the sync's deadline is near, saves each batch, and goes on next run
 ([WC-LIFE-12](lifecycle.md#wc-life-12--save-a-long-syncs-work-per-item-or-per-page-so-a-kill-loses-nothing-saved),
 [WC-LIFE-16](lifecycle.md#wc-life-16--a-sync-spends-a-request-budget-sized-to-its-deadline-and-its-answer-says-how-to-continue)).
-A fixed number of passages per run is not a budget.
+A fixed number of passages per run is not a budget, and neither is a fixed number of records per import run. An
+embed option that is off by default (`--embed`, `--catch-up`) is a hidden step.
 
 - **Why:** the first full build of the synthetic archive needed 57 runs of `wcat sync`, plus per-CLI steps nobody is
   told about (`conversations rebuild`, a messenger's `conversations embed`, `zm meetings embeddings`). A meeting
   embedding run lost its whole batch of 1,574 passages on a 30 s timeout
   ([zoom-cli#445](https://github.com/WireCatLabs/zoom-cli/pull/445)); a fixed cap per run left a backlog for many
-  syncs (wirecat#1066).
+  syncs (wirecat#1066). Telegram, MAX and Slack messages get vectors only from their own CLI's `conversations rebuild`
+  or a sync option that is off by default, with fixed caps per run; `wcat sync` runs neither. Calendar, tracker,
+  CRM and document syncs embed only with `--embed`, 600 passages a run. One mailbox import stopped at 200 messages
+  and had to be run four or five times.
 - **Enforced by:** review only, check planned: the fixture test of WC-SRCH-1, with more passages than one batch,
   expects one sync with the default deadline to leave nothing, and a killed sync to keep its saved batches.
 - **Example:** after importing a Zoom transcript folder, `wcat sync` alone makes the meetings findable by meaning.
 - **Exceptions:** a backlog larger than one deadline allows ends `partial` with the command that continues it
-  (WC-LIFE-16).
+  (WC-LIFE-16). A step that needs the owner's yes (transcribing audio with an engine that may send it out) is not run
+  unasked; the sync answer names it.
 - **Applies to:** wcat, and every CLI whose data wcat searches. **Since:** cli-base 3.2.10. **Rulings:** none.
 
 ## The result page
@@ -161,8 +173,8 @@ owner.
 
 ### WC-SRCH-8 · A newer record about the same thing shows next to the older hit
 
-Under a hit, a `later:` line names a newer record of the same thread, chat, mail thread or document title, for every
-kind, with no window cap. Versions of one document stand newest first.
+Under each hit on the first page, a `later:` line names a newer record of the same thread, chat, mail thread, meeting
+series, CRM deal or document title, for every kind, with no window cap. Versions of one document stand newest first.
 
 - **Why:** of the agent answers that had the evidence in view and still went wrong, half picked an older value. The
   `later` index read messages and documents but not mail, and three copies of one document stood in the order
@@ -173,13 +185,18 @@ kind, with no window cap. Versions of one document stand newest first.
 - **Exceptions:** none.
 - **Applies to:** cli-core, wcat. **Since:** cli-base 3.2.10. **Rulings:** none.
 
-### WC-SRCH-9 · The first page of a compact search fits 8,192 bytes
+### WC-SRCH-9 · The first page of a compact search fits 12,288 bytes
+
+The cap holds for the default page, whatever its number of lines; a default page is 10 lines. A short record (up to
+about 1,200 characters) still prints whole, so the agent need not open it. When the page would pass the cap, the
+longest lines are cut first and the page says so.
 
 - **Why:** an agent pays for every byte it reads in every later turn
   ([WC-GUIDE-1](guidance.md#wc-guide-1--give-the-agent-the-cli-in-levels-each-under-its-cap-and-pointing-at-the-next)).
-  Compact pages measured 2,600 to 7,700 bytes; a cap keeps a passage (WC-SRCH-6) from growing the page unseen.
+  Compact pages measured 2,600 to 7,700 bytes, but ten whole records reach about 12,000, and nothing capped the page,
+  so a longer passage (WC-SRCH-6) could grow it unseen. The cap is the size of one reference file (WC-GUIDE-6).
 - **Enforced by:** review only, check planned: the replay of WC-SRCH-20 fails a page over the cap.
-- **Example:** `wcat search all '<question>' --compact` prints 10 lines and a coverage line in under 8 KB.
+- **Example:** `wcat search all '<question>' --compact` prints 10 lines and a coverage line in under 12 KB.
 - **Exceptions:** `--json` and a raised `--limit`, which the agent asked for.
 - **Applies to:** cli-core, wcat, and every CLI with its own `search all`. **Since:** cli-base 3.2.10. **Rulings:**
   none.
@@ -189,7 +206,15 @@ kind, with no window cap. Versions of one document stand newest first.
 These rules apply to the part of a skill that teaches searching: wcat's skill, and a CLI's fallback search when wcat
 is not installed. Size and order stay with
 [WC-GUIDE-3](guidance.md#wc-guide-3--keep-skillmd-to-6144-bytes-in-the-order-below-and-put-the-rest-in-references-it-links);
-the search rules below sit in SKILL.md itself, because it is the only file read on every task.
+the search rules below sit in SKILL.md itself, because it is the only file read on every task. A CLI skill whose
+search goes to wcat first
+([WC-GUIDE-4](guidance.md#wc-guide-4--say-in-the-skill-that-wcat-searches-first-and-when-to-fall-back)) may carry
+them for its fallback as one short block of about three lines, since wcat's skill is not there when wcat is not
+installed:
+
+> Search again by angle (other words, the person, one kind, a time window, an account) until a record states the
+> fact; stop after three angles, six searches at most. Then say not found, what you searched and the closest record.
+> When records disagree the latest wins, unless the question asks about an earlier moment.
 
 ### WC-SRCH-10 · The skill never tells the agent to search once or to stop after a few tries
 
@@ -207,7 +232,9 @@ searches usually do, and no line tells the agent to answer from a hit line it ha
 
 ### WC-SRCH-11 · The skill names the angles to search again and when to stop
 
-The skill lists the angles: other words, the person, one kind, a time window, an account. It says when to stop: at
+The skill lists the angles: other words, the person, one kind, a time window, an account (in a CLI that takes a
+profile, another profile only when the owner named it), and the service's own search where the CLI offers one. It
+says when to stop: at
 once when a record states the asked fact; otherwise after three different angles, more only while a hit gives a new
 lead, with a ceiling of about six searches, and early when the angles keep returning the same near records. Reading
 a record does not count as a search.
@@ -251,7 +278,7 @@ SKILL.md. A past tense alone or a past date is not such a cue.
 
 This extends WC-GUIDE-3's ban on missing commands to options and query syntax: an option is named only on a command
 that takes it, and a query term (`from:`, `date:[a TO b]`) only where the command's query reads it. What the skill
-says a lane holds matches the code.
+says a lane holds matches the code, and so does the frontmatter (the binary it names).
 
 - **Why:** wcat's search topic taught `--before-time` on search, which no search command takes, and said bank payments
   were outside a lane that held them. An agent that follows such a line gets an error or skips the right search.
@@ -275,14 +302,16 @@ statement. A WireCat seed or template format is an addition, never the only way 
 - **Enforced by:** review only, check planned: an import test per source over a synthetic file in the service's own
   format.
 - **Example:** `slk personal import '<Slack export>.zip'`.
-- **Exceptions:** a source with no user export, read through its API only.
+- **Exceptions:** a source synced through an API that reads every field its export holds needs no file import. When
+  wcat reads a source's export (`wcat records import`), the source's CLI meets the rule if its skill names that route.
 - **Applies to:** every CLI that imports files. **Since:** cli-base 3.2.10. **Rulings:** none.
 
 ### WC-SRCH-16 · An import keeps every fact the export carries
 
 Each field that a question can ask about lands in its column: amounts and currencies, participants and attendees
 with their role, start and end or duration, thread and reply links, edits (as an edit time, not a marker in the
-text), attachments (as attachment rows, not a placeholder line), reactions, the time zone. A title keeps its
+text), attachments (as attachment rows, not a placeholder line), reactions, a channel's topic and its changes, the
+time zone. A title keeps its
 characters.
 
 - **Why:** the import audit of the synthetic archive found meetings without a duration although the transcript gives
@@ -303,9 +332,14 @@ links those identities made by a rule. A link the owner made stays
 ([WC-DATA-6](data-model.md#wc-data-6--every-link-records-how-it-was-made-the-owners-link-wins-ambiguity-makes-no-link)).
 When two persons merge, the records' involvements move to the person that stays.
 
-- **Why:** a corrected Slack export, imported over the old one, renamed three identities but left their rule-made
-  links to the owner, so 145 colleague messages still showed as the owner's. Calendar attendees stayed on merged
-  persons, so the survivor showed no events. The only fix was a new store.
+Where the store holds a richer synced copy of a record, the two are joined field by field: the import wins for the
+fields it carries and that differ (sender, text, edit time), and a field only the sync has (reactions, views) stays.
+"The synced copy is newer, so skip the record" is not a rule.
+
+- **Why:** a corrected Slack export, imported over the old one, renamed three identities but left the links their
+  old, wrong names had made, so 145 colleague messages still showed as the owner's. Calendar attendees stayed on
+  merged persons, so the survivor showed no events. The only fix was a new store. Messenger imports skip a message the
+  store already holds, so a corrected export changes nothing.
 - **Enforced by:** review only, check planned: a test that imports a fixture, imports a corrected copy and compares
   the store with a fresh import of the corrected copy.
 - **Example:** after re-importing a fixed export, `wcat people show <colleague>` lists their messages again.
@@ -359,9 +393,11 @@ The thresholds are written in the set's README before a run; a change to one is 
 - **Enforced by:** review only, check planned: a cli-testing job that cli-core and wcat run before each release.
 - **Example:** cli-testing
   [`performance/search/ranking-faults`](https://github.com/WireCatLabs/cli-testing/tree/main/performance/search/ranking-faults)
-  replays every agent query of a benchmark round the same way.
+  is the starting point: it replays every agent query of a benchmark round, but on a large benchmark store with the
+  embedding model loaded. The release job keeps the queries and a small store with its vectors in the repository.
 - **Exceptions:** none.
-- **Applies to:** cli-core and wcat; a CLI with its own ranking adds its own set. **Since:** cli-base 3.2.10.
+- **Applies to:** cli-core and wcat; a CLI with its own ranking, or one that merges a service's own search hits into
+  `search all`, adds its own set. **Since:** cli-base 3.2.10.
   **Rulings:** none.
 
 ### WC-SRCH-21 · The query set is synthetic, public and grows with each miss
