@@ -9,6 +9,17 @@ export const timezoneOf = (given?: string): string => {
   }
   return zone
 }
+// Building a formatter costs about 0.4 ms and a CLI's start reads every date in its query examples: one per zone.
+const formatters = new Map<string, Intl.DateTimeFormat>()
+const formatterFor = (kind: "day" | "wall" | "today", zone: string, options: Intl.DateTimeFormatOptions) => {
+  const key = `${kind} ${zone}`
+  let formatter = formatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-CA", { ...options, timeZone: zone })
+    formatters.set(key, formatter)
+  }
+  return formatter
+}
 const calendar = (value: string, span: Span) => {
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) queryError("query.invalid-date", span, "use an ISO date such as 2026-10-01")
   const year = Number(value.slice(0, 4)),
@@ -25,13 +36,7 @@ export const dayBoundary = (value: string, zone: string, next: boolean, span: Sp
   const date = calendar(value, span)
   if (next) date.setUTCDate(date.getUTCDate() + 1)
   const wanted = date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate()
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: zone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    era: "short",
-  })
+  const formatter = formatterFor("day", zone, { year: "numeric", month: "2-digit", day: "2-digit", era: "short" })
   const dayAt = (time: number) => {
     const parts = formatter.formatToParts(time)
     const value = (name: string) => Number(parts.find((p) => p.type === name)?.value)
@@ -75,8 +80,7 @@ export const wallTime = (value: string, zone: string, span: Span): number => {
     check.getUTCSeconds() !== Number(second)
   )
     queryError("query.invalid-date", span)
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: zone,
+  const formatter = formatterFor("wall", zone, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -118,12 +122,7 @@ const AGO = /^(\d+)(m|h|d)$/u
 const MOMENT = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?$/u
 const AGO_MS: Record<string, number> = { m: 60_000, h: 3_600_000, d: 86_400_000 }
 const dayOf = (word: string, zone: string, now: number, span: Span): string => {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: zone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now)
+  const today = formatterFor("today", zone, { year: "numeric", month: "2-digit", day: "2-digit" }).format(now)
   if (word === "today") return today
   const date = calendar(today, span)
   date.setUTCDate(date.getUTCDate() - 1)
