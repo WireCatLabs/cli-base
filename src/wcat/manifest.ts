@@ -63,7 +63,8 @@ const line = (max: number) => v.pipe(v.string(), v.regex(/^\S(?:[^\n\r]*\S)?$/, 
  * A sign-in Desktop runs in its own window: the words, whether the secret the person types is the command's whole
  * stdin, and for cli-core's application password sign-in the flags that take the site and the user name Desktop asks
  * for. The other flags and names say where Desktop passes what the person typed. Desktop takes them only from
- * WireCat's own tools, so a tool it did not build keeps to the words, `stdin`, `site` and `login`.
+ * WireCat's own tools, so a tool it did not build keeps to the words, `stdin`, `site`, `login`, `owner` and `kind`.
+ * Desktop 0.12.13 and older refuse a tool whose method has `owner` or `kind`.
  */
 const signInMethodSchema = v.strictObject({
   id: v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,31}$/, "a lower-case method id")),
@@ -74,6 +75,15 @@ const signInMethodSchema = v.strictObject({
   stdin: v.optional(v.boolean()),
   site: v.optional(v.literal("--site")),
   login: v.optional(v.literal("--login")),
+  /**
+   * The flag that takes the user or organization whose data the sign-in reads, as cli-core's `tokenSessionCommand`
+   * `owner` (a GitHub owner). Desktop asks for it and passes it: required unless the method is `kind: "device"` (a token
+   * method, with `stdin`, which cli-core refuses without one); optional on a device method, whose tool lists the owners
+   * to choose from when it needs one.
+   */
+  owner: v.optional(v.literal("--owner")),
+  /** `device`: the tool shows a one-time code and the page to enter it on (cli-core's device flow), so no stdin. */
+  kind: v.optional(v.literal("device")),
   /** The flag that takes a new profile's mail address. */
   address: v.optional(v.literal("--address")),
   /** The variable the CLI reads an app password or token from: a flag would show it in the process list. */
@@ -643,13 +653,23 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
       if (lacks.length > 0)
         throw new ManifestError([`signIn method ${method.id}: \`${path}\` takes no ${lacks.join(" or ")}`])
     }
+    if (method.kind === "device" && (method.stdin || method.site || method.login))
+      throw new ManifestError([
+        `signIn method ${method.id}: a device sign-in shows a code to enter on the provider's page; it reads no stdin`,
+      ])
+    if (method.owner && method.kind !== "device" && method.stdin !== true)
+      throw new ManifestError([
+        `signIn method ${method.id}: Desktop asks the owner with a token on stdin or for a device sign-in, not otherwise`,
+      ])
     const passed = OURS_ONLY.filter((key) => method[key] !== undefined)
     if (passed.length > 0 && !(typeof pkg.name === "string" && pkg.name.startsWith("@wirecat/")))
       throw new ManifestError([
         `signIn method ${method.id}: Desktop takes ${passed.join(", ")} only from WireCat's own @wirecat packages`,
       ])
     const path = rest.slice(0, end + 1).join(" ")
-    const flags = [method.address, method.clientFile, method.portal, method.appId].filter((flag) => flag !== undefined)
+    const flags = [method.address, method.clientFile, method.portal, method.appId, method.owner].filter(
+      (flag) => flag !== undefined,
+    )
     const missing = flags.filter((flag) => !takes(path, flag))
     if (missing.length > 0)
       throw new ManifestError([`signIn method ${method.id}: \`${path}\` takes no ${missing.join(" or ")}`])

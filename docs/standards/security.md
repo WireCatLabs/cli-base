@@ -312,9 +312,12 @@ not carried out. A name that matches is not proof of who someone is.
 ### WC-SECR-22 · Sign in with OAuth through cli-core's sign-in module
 
 `@wirecat/cli-core/oauth` authorizes on a loopback address on `127.0.0.1` or through a relay page, with `state`,
-PKCE S256, a timeout, cancel and a paste fallback; it exchanges, refreshes and revokes; and its token keeper takes a
-lock per keyring entry that every process shares, so two processes refreshing at once send one request. It keeps no
-store and runs no search. A CLI declares its provider and may replace any step.
+PKCE S256, a timeout, cancel and a paste fallback, or by device code (`oauthSessionCommand({ signIn: "device" })`): a
+one-time code the owner enters on the provider's page, for a provider that has no loopback redirect, such as a GitHub
+App; it exchanges, refreshes and revokes; and its token keeper takes a lock per keyring entry that every process
+shares, so two processes refreshing at once send one request. It keeps no store and runs no search. A CLI declares its
+provider and may replace any step. A device sign-in that Desktop runs is a manifest method with `kind: "device"`:
+Desktop shows the code with the page from the tool's `pairing_code` step.
 
 - **Why:** a sign-in written once, with its lock and its checks, is one place to get right instead of one per CLI.
 - **Enforced by:** `cli-core: src/oauth/keeper.test.ts` · `cli-core: src/oauth/storage.test.ts`.
