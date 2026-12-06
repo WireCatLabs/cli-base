@@ -467,6 +467,30 @@ describe("buildManifest", () => {
     expect(() => build({ signIn: signIn({ ...appPassword, site: "--url" }) }, commands)).toThrow('Expected "--site"')
   })
 
+  it("passes the owner flag and the device kind, only when the command takes --owner and the device reads no stdin", () => {
+    const signIn = (...methods: object[]) => ({ ...identity.signIn, methods }) as ManifestIdentity["signIn"]
+    const tree = program()
+    tree.commands
+      .find((command) => command.name() === "session")
+      ?.commands.find((c) => c.name() === "start")
+      ?.option("--owner <name>", "the owner")
+    const commands = describeProgram(tree)
+    const device = {
+      id: "app",
+      label: "Acme app",
+      words: ["{profile}", "session", "start", "--json"],
+      kind: "device",
+      owner: "--owner",
+    } as const
+    const token = { id: "token", label: "Token", words: device.words, stdin: true, owner: "--owner" } as const
+
+    expect(build({ signIn: signIn(device, token) }, commands).desktop.signIn?.methods).toEqual([device, token])
+    expect(() => build({ signIn: signIn(token) })).toThrow("`session start` takes no --owner")
+    expect(() => build({ signIn: signIn({ ...device, stdin: true }) }, commands)).toThrow("reads no stdin")
+    expect(() => build({ signIn: signIn({ ...token, owner: "--org" }) }, commands)).toThrow("takes no --org")
+    expect(() => build({ signIn: signIn({ ...device, kind: "browser" }) }, commands)).toThrow('Expected "device"')
+  })
+
   it("names setupFrom when the CLI has cli-core's setup flow commands, so Desktop asks for the flow", () => {
     const flow = (names: string[]) => {
       const tree = program()
