@@ -8,6 +8,16 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.2.11 — 06.12.2026
+
+### Fixed
+
+- **A CLI spends less time starting.** `defineQuery` reads every date in a list's query examples when a CLI starts,
+  and each date built a new `Intl.DateTimeFormat`, about 0.4 ms apiece. The query dates now keep one formatter per
+  time zone, so a date filter in a query is faster too. In gthb the examples took 26 ms of a 714 ms `--help`, 19 ms
+  of it building formatters; reusing them saves most of that
+  ([cli-core#3734](https://github.com/WireCatLabs/cli-core/issues/3734)).
+
 ## 3.2.10 — 06.12.2026
 
 ### Added
