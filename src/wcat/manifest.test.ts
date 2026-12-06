@@ -467,7 +467,8 @@ describe("buildManifest", () => {
     expect(() => build({ signIn: signIn({ ...appPassword, site: "--url" }) }, commands)).toThrow('Expected "--site"')
   })
 
-  it("passes the owner flag and the device kind, only when the command takes --owner and the device reads no stdin", () => {
+  // `@example/acme-cli`: neither key is WireCat's own, so any tool may declare them, as site and login.
+  it("passes --owner and the device kind from any package, where the command takes the flag and the method fits", () => {
     const signIn = (...methods: object[]) => ({ ...identity.signIn, methods }) as ManifestIdentity["signIn"]
     const tree = program()
     tree.commands
@@ -488,7 +489,10 @@ describe("buildManifest", () => {
     expect(() => build({ signIn: signIn(token) })).toThrow("`session start` takes no --owner")
     expect(() => build({ signIn: signIn({ ...device, stdin: true }) }, commands)).toThrow("reads no stdin")
     expect(() => build({ signIn: signIn({ ...token, owner: "--org" }) }, commands)).toThrow("takes no --org")
-    expect(() => build({ signIn: signIn({ ...device, kind: "browser" }) }, commands)).toThrow('Expected "device"')
+    expect(() => build({ signIn: signIn({ ...token, stdin: undefined }) }, commands)).toThrow("not otherwise")
+    const { owner: _, ...bare } = device
+    expect(build({ signIn: signIn(bare) }, commands).desktop.signIn?.methods).toEqual([bare])
+    expect(() => build({ signIn: signIn({ ...bare, kind: "browser" }) }, commands)).toThrow('Expected "device"')
   })
 
   it("names setupFrom when the CLI has cli-core's setup flow commands, so Desktop asks for the flow", () => {

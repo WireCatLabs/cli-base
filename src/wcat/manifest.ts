@@ -77,8 +77,9 @@ const signInMethodSchema = v.strictObject({
   login: v.optional(v.literal("--login")),
   /**
    * The flag that takes the user or organization whose data the sign-in reads, as cli-core's `tokenSessionCommand`
-   * `owner` (a GitHub owner). Desktop asks for it and passes it: required on a token method, which cli-core refuses
-   * without one; optional on a `device` method, whose tool lists the owners to choose from when it needs one.
+   * `owner` (a GitHub owner). Desktop asks for it and passes it: required unless the method is `kind: "device"` (a token
+   * method, with `stdin`, which cli-core refuses without one); optional on a device method, whose tool lists the owners
+   * to choose from when it needs one.
    */
   owner: v.optional(v.literal("--owner")),
   /** `device`: the tool shows a one-time code and the page to enter it on (cli-core's device flow), so no stdin. */
@@ -655,6 +656,10 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
     if (method.kind === "device" && (method.stdin || method.site || method.login))
       throw new ManifestError([
         `signIn method ${method.id}: a device sign-in shows a code to enter on the provider's page; it reads no stdin`,
+      ])
+    if (method.owner && method.kind !== "device" && method.stdin !== true)
+      throw new ManifestError([
+        `signIn method ${method.id}: Desktop asks the owner with a token on stdin or for a device sign-in, not otherwise`,
       ])
     const passed = OURS_ONLY.filter((key) => method[key] !== undefined)
     if (passed.length > 0 && !(typeof pkg.name === "string" && pkg.name.startsWith("@wirecat/")))
