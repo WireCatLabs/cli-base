@@ -1035,7 +1035,7 @@ export const main = async (argv: readonly string[], io: DevIo): Promise<number> 
       })
       const [version = ""] = positionals
       const run = (command: string, commandArgs: readonly string[]) =>
-        spawn.sync(command, [...commandArgs], { cwd: io.cwd, stdio: "inherit" }).status ?? 1
+        spawn.sync(command, [...commandArgs], { cwd: io.cwd, stdio: "inherit", windowsHide: true }).status ?? 1
       const published = (spec: string) =>
         Boolean(
           spawn

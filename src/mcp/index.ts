@@ -26,6 +26,7 @@ const realRun: RunCommand = (file, args) => {
     timeout: 10_000,
     maxBuffer: 256_000,
     env: executableEnvironment(process.env),
+    windowsHide: true,
   })
   return { status: result.status, error: result.error, stdout: result.stdout ?? "", stderr: result.stderr ?? "" }
 }
@@ -133,6 +134,7 @@ export const probeStdio = async (
       crossSpawn(executableOnPath(file, env), args, {
         env: executableEnvironment(env),
         stdio: "pipe",
+        windowsHide: true,
       }) as ChildProcessWithoutNullStreams,
   }: {
     timeoutMs?: number

@@ -47,7 +47,7 @@ const ATTEMPTS = 3
 export const installFamily = (
   packages: ReadonlyMap<string, string>,
   install: (args: string[]) => SpawnSyncReturns<string> = (args) =>
-    spawn.sync("npm", args, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }),
+    spawn.sync("npm", args, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, windowsHide: true }),
   wait = 3000,
 ): Family => {
   const prefix = mkdtempSync(join(tmpdir(), "cli-dev-family-"))

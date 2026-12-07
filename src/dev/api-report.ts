@@ -337,7 +337,11 @@ export const apiReportCommand = (args: string[], io: DevIo): number => {
   }
   if (!values["skip-build"]) {
     const manager = String(pkg.packageManager ?? "npm").split("@")[0] || "npm"
-    const built = spawn.sync(manager, ["run", "build"], { cwd: io.cwd, stdio: ["ignore", "inherit", "inherit"] })
+    const built = spawn.sync(manager, ["run", "build"], {
+      cwd: io.cwd,
+      stdio: ["ignore", "inherit", "inherit"],
+      windowsHide: true,
+    })
     if (built.status !== 0) {
       io.err(`${manager} run build failed: the API report reads the built .d.ts files`)
       return 1

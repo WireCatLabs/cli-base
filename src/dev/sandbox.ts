@@ -74,6 +74,7 @@ export const inEmptyHome = <T>(
       encoding: "utf8",
       timeout: 60_000,
       maxBuffer: 64 * 1024 * 1024,
+      windowsHide: true,
     })
   try {
     return body(call)

@@ -211,6 +211,7 @@ const runProgram: RunProgram = (file, args, env) => {
     timeout: 30_000,
     maxBuffer: 256_000,
     env: executableEnvironment(env),
+    windowsHide: true,
   })
   return { status: result.status, ...(result.error ? { error: result.error } : {}), stdout: result.stdout ?? "" }
 }
