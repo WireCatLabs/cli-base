@@ -19,7 +19,6 @@ export interface CommandResult {
 }
 
 export interface RunOptions {
-  /** Typed into the program's questions. */
   input?: string
   timeoutMs?: number
 }

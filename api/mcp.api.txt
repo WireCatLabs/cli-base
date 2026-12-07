@@ -5,12 +5,16 @@ CommandResult · interface · error?: Error;
 CommandResult · interface · stdout: string;
 CommandResult · interface · stderr: string;
 CommandResult · interface · }
-McpClient · type · export type McpClient = "codex" | "claude-code";
+McpClient · type · export type McpClient = "codex" | "claude-code" | "hermes";
 ProbeResult · interface · export interface ProbeResult {
 ProbeResult · interface · tools: string[];
 ProbeResult · interface · potentialWrites: string[];
 ProbeResult · interface · }
-RunCommand · type · export type RunCommand = (file: string, args: string[]) => CommandResult;
+RunCommand · type · export type RunCommand = (file: string, args: string[], options?: RunOptions) => CommandResult;
+RunOptions · interface · export interface RunOptions {
+RunOptions · interface · input?: string;
+RunOptions · interface · timeoutMs?: number;
+RunOptions · interface · }
 StdioEntry · interface · export interface StdioEntry {
 StdioEntry · interface · type: "stdio";
 StdioEntry · interface · command: string;
