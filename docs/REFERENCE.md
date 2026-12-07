@@ -477,7 +477,8 @@ the word instead of writing anything else. `manifestSchema` (valibot) and `manif
   `wcat-<name> --wcat-describe` with no input, a 2 s limit and a 64 KiB cap; a program that does not answer is listed
   without one. WireCat's own tools that are missing follow, each with its install command. `--json` prints the list
   as a list envelope, and two programs with one name are a warning that names both.
-- `wcat --version` adds cli-base's version and the tool that runs it.
+- `wcat --version` starts with the version of `wcat-wirecat` (@wirecat/wirecat), which answers wcat's own commands,
+  then cli-base's version and the tool that runs it. Without `wcat-wirecat` the version is cli-base's.
 - `wcat <tool> [args]` starts the first `wcat-<tool>` on PATH with the same streams and environment, passes SIGTERM
   and SIGHUP on, and answers the tool's exit code (128 + the signal number when a signal ended it). Ctrl-C reaches the
   tool from the terminal; `wcat` only waits for it.

@@ -239,7 +239,12 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
     if (first === "--version" || first === "-V" || first === "version") {
       const tools = await listTools(context)
       const by = context.self ? `, run by ${PROGRAM_PREFIX}${context.self.command} ${context.self.version}` : ""
-      context.stdout.write(`wcat ${baseVersion()} (@wirecat/cli-base${by})\n\n${listText(tools)}`)
+      // wcat's commands are wcat-wirecat's, so its version is wcat's; the dispatcher may be an older tool's cli-base.
+      const wirecat = tools.find((tool) => tool.name === WIRECAT_TOOL && tool.installed && tool.version)
+      const head = wirecat
+        ? `wcat ${wirecat.version} (@wirecat/wirecat, cli-base ${baseVersion()}${by})`
+        : `wcat ${baseVersion()} (@wirecat/cli-base${by})`
+      context.stdout.write(`${head}\n\n${listText(tools)}`)
       return 0
     }
     // Help is about wcat's own commands, where `--compact` and the other global options are; bare `wcat` and
