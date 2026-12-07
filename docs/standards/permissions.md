@@ -437,8 +437,8 @@ passes its command to `setupPermissionCeiling(env, command)` so its own switch h
   `drive config set writes on` in its message, and `gcal` still writes.
 - **Exceptions:** a tool with its own config command (wcat, zoom) has no `writes` setting yet; `writes.all` holds for
   it.
-- **Applies to:** every CLI that writes, from cli-core 3.16.5. A tool pinned to an older cli-core honours `writes.all`
-  and ignores its own switch. **Since:** cli-base 3.2.13. **Rulings:** NEED-3027.
+- **Applies to:** every CLI that writes, from cli-core 3.17.0. A tool pinned to an older cli-core honours `writes.all`
+  and ignores its own switch. **Since:** cli-base 3.3.1. **Rulings:** NEED-3027.
 
 ### WC-PERM-25 · A sign-in asks for write where the API allows, and a refused write names its fix
 
@@ -460,7 +460,7 @@ around it (the MCP instructions say so). A `next` step to such a line is never `
   `files upload` with `drive work session start` in the message.
 - **Exceptions:** a provider whose API cannot write (LinkedIn's member data), and a CLI that only reads by design (pbx,
   beeline). A pasted token's scopes are set in the provider's own settings: the fix names where, not a command.
-- **Applies to:** every CLI that signs in to a provider or refuses a write. **Since:** cli-base 3.2.13.
+- **Applies to:** every CLI that signs in to a provider or refuses a write. **Since:** cli-base 3.3.1.
   **Rulings:** NEED-3027, NEED-3029.
 
 ## Sources
