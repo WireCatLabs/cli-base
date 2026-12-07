@@ -2,7 +2,7 @@ import type { ChildProcessWithoutNullStreams } from "node:child_process"
 import crossSpawn from "cross-spawn"
 import { executableEnvironment, executableOnPath } from "../executable.js"
 
-export type McpClient = "codex" | "claude-code"
+export type McpClient = "codex" | "claude-code" | "hermes"
 
 export interface StdioEntry {
   type: "stdio"
@@ -18,20 +18,32 @@ export interface CommandResult {
   stderr: string
 }
 
-export type RunCommand = (file: string, args: string[]) => CommandResult
+export interface RunOptions {
+  input?: string
+  timeoutMs?: number
+}
 
-const realRun: RunCommand = (file, args) => {
+export type RunCommand = (file: string, args: string[], options?: RunOptions) => CommandResult
+
+const realRun: RunCommand = (file, args, { input, timeoutMs = 10_000 } = {}) => {
   const result = crossSpawn.sync(executableOnPath(file, process.env), args, {
     encoding: "utf8",
-    timeout: 10_000,
+    timeout: timeoutMs,
     maxBuffer: 256_000,
     env: executableEnvironment(process.env),
     windowsHide: true,
+    ...(input === undefined ? {} : { input }),
   })
   return { status: result.status, error: result.error, stdout: result.stdout ?? "", stderr: result.stderr ?? "" }
 }
 
-const executable = (client: McpClient): string => (client === "codex" ? "codex" : "claude")
+const executable = (client: McpClient): string =>
+  client === "codex" ? "codex" : client === "hermes" ? "hermes" : "claude"
+
+// Hermes asks before it adds or removes and exits 0 whatever happens, so the answer is typed in and the result read
+// back from its config. An empty line takes each question's default: enable every tool, but never save a server it
+// could not start, overwrite one or keep one the owner asked to remove (hermes_cli/mcp_config.py, Hermes 0.19).
+const HERMES_ANSWER = { input: "\n", timeoutMs: 120_000 }
 
 const presentIn = (client: McpClient, name: string, run: RunCommand): boolean => {
   const state = lookUp(client, name, run)
@@ -41,7 +53,13 @@ const presentIn = (client: McpClient, name: string, run: RunCommand): boolean =>
 
 /** @experimental */
 export const setupArguments = (client: McpClient, name: string, entry: StdioEntry): string[] => {
-  const variables = Object.entries(entry.env ?? {}).flatMap(([key, value]) => ["--env", `${key}=${value}`])
+  const pairs = Object.entries(entry.env ?? {}).map(([key, value]) => `${key}=${value}`)
+  if (client === "hermes") {
+    // Hermes's --env takes every pair after one flag, and --args takes the rest of the line, so it comes last.
+    const env = pairs.length > 0 ? ["--env", ...pairs] : []
+    return ["mcp", "add", name, "--command", entry.command, ...env, "--args", ...entry.args]
+  }
+  const variables = pairs.flatMap((pair) => ["--env", pair])
   if (client === "codex") return ["mcp", "add", name, ...variables, "--", entry.command, ...entry.args]
   return ["mcp", "add", "--scope", "user", name, ...variables, "--", entry.command, ...entry.args]
 }
@@ -59,17 +77,21 @@ export type StdioEntryState = "registered" | "missing" | "unavailable"
 
 const lookUp = (client: McpClient, name: string, run: RunCommand): StdioEntryState => {
   const file = executable(client)
-  const existing = run(file, ["mcp", "get", name, ...(client === "codex" ? ["--json"] : [])])
+  const existing =
+    client === "hermes"
+      ? run(file, ["config", "get", `mcp_servers.${name}`, "--json"])
+      : run(file, ["mcp", "get", name, ...(client === "codex" ? ["--json"] : [])])
   if (existing.error) return "unavailable"
   if (existing.status === 0) return "registered"
-  if (!/No MCP server named/i.test(existing.stdout + existing.stderr)) {
+  if (!/No MCP server named|Config key not set/i.test(existing.stdout + existing.stderr)) {
     throw new Error(`${file} could not check its MCP configuration`)
   }
   return "missing"
 }
 
 /**
- * Whether the client has a server by this name; reads only, through the client's own `mcp get`.
+ * Whether the client has a server by this name; reads only, through the client's own `mcp get` (Hermes:
+ * `config get mcp_servers.<name>`).
  *
  * @experimental
  */
@@ -85,7 +107,7 @@ export const stdioEntryStatus = (
 /** @experimental */
 export const removeArguments = (client: McpClient, name: string): string[] =>
   // Claude Code without a scope removes from whichever scope holds the name, which may be a project's own entry.
-  client === "codex" ? ["mcp", "remove", name] : ["mcp", "remove", "--scope", "user", name]
+  client === "claude-code" ? ["mcp", "remove", "--scope", "user", name] : ["mcp", "remove", name]
 
 /**
  * Takes out what `installStdioEntry` added; a name the client does not have is left alone and reported.
@@ -100,8 +122,9 @@ export const removeStdioEntry = (
   checkName(name)
   if (!presentIn(client, name, run)) return { client, name, removed: false }
   const file = executable(client)
-  const removed = run(file, removeArguments(client, name))
+  const removed = run(file, removeArguments(client, name), client === "hermes" ? HERMES_ANSWER : {})
   if (removed.status !== 0 || removed.error) throw new Error(`${file} could not remove ${name}`)
+  if (client === "hermes" && lookUp(client, name, run) !== "missing") throw new Error(`${file} kept ${name}`)
   return { client, name, removed: true }
 }
 
@@ -116,8 +139,10 @@ export const installStdioEntry = (
   const file = executable(client)
   if (presentIn(client, name, run)) throw new Error(`${name} is already configured in ${file}; remove it there first`)
   const args = setupArguments(client, name, entry)
-  const added = run(file, args)
+  const added = run(file, args, client === "hermes" ? HERMES_ANSWER : {})
   if (added.status !== 0 || added.error) throw new Error(`${file} could not add ${name}`)
+  if (client === "hermes" && lookUp(client, name, run) !== "registered")
+    throw new Error(`${file} did not add ${name}: it could not start the server or list its tools`)
   return { client, name, command: [entry.command, ...entry.args] }
 }
 
