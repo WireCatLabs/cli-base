@@ -8,6 +8,23 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.2.12 — 07.12.2026
+
+### Added
+
+- **`--add-assignee` and `--remove-assignee` in the work vocabulary.** cli-core's code writes (`pulls update` in
+  gthb, [cli-core#3819](https://github.com/WireCatLabs/cli-core/pull/3819)) take them beside `--add-label` and
+  `--remove-label`: a person to assign or unassign, keeping the others. `cli-dev lint` no longer reports them as
+  options with no role.
+
+### Fixed
+
+- **WC-CMD-17 and WC-OUT-9: a next step whose sync fills a gap waits for the owner.** A sync that brings in history,
+  chats or a query the owner never synced, such as the `sync --query` a search names, is marked
+  `safe_to_auto_execute: false`, so an agent asks before it pulls months of mail or messages into the store. A step
+  that goes on with a sync the owner already runs stays safe (owner's ruling, 2026-12-07;
+  [cli-core#3777](https://github.com/WireCatLabs/cli-core/issues/3777)). Nothing changes for callers of this package.
+
 ## 3.2.11 — 06.12.2026
 
 ### Fixed
