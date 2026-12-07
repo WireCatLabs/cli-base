@@ -120,7 +120,9 @@ JSON Schema 2020-12.
 - **Example:** `next` holds the step to take, then one alternative. Each has `kind` (`command`, or `user_action` with
   no command) and `safe_to_auto_execute`. A step that reads the service and writes only the local store (a sync) is
   safe; it counts as a read, also over MCP
-  ([WC-CMD-17](commands.md#wc-cmd-17--declare-effects-on-every-command)). A step that reads nothing remotely and writes locally (`store reindex`) is not: it waits to be asked. A step
+  ([WC-CMD-17](commands.md#wc-cmd-17--declare-effects-on-every-command)). A sync that fills a gap, bringing in what the
+  owner never synced, is not: it waits to be asked. A step that reads nothing remotely and writes locally
+  (`store reindex`) waits too. A step
   is built from ids, counts and cursors the CLI holds, never from text a message, mail or document carried. A CLI
   answer's command step also has `line`, the whole command with the profile (`tg personal mcp config`), because
   `command` is the bare path an MCP router takes and a copied path without the profile fails.
