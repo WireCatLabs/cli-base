@@ -45,4 +45,18 @@ export const WORK_FLAGS: VocabularyFlag[] = [
     type: "string",
     meaning: "a label to take away, keeping the others",
   },
+  {
+    name: "--add-assignee",
+    value: "<login>",
+    role: "value",
+    type: "string",
+    meaning: "a person to assign, keeping the others",
+  },
+  {
+    name: "--remove-assignee",
+    value: "<login>",
+    role: "value",
+    type: "string",
+    meaning: "a person to unassign, keeping the others",
+  },
 ]
