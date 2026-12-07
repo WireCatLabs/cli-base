@@ -152,7 +152,8 @@ const signalNumber = (signal: NodeJS.Signals): number => constants.signals[signa
 export const runTool = (path: string, args: readonly string[], context: WcatContext): Promise<number> =>
   new Promise((resolve, reject) => {
     const signals = context.signals ?? process
-    const child = crossSpawn(path, [...args], { stdio: "inherit", env: context.env })
+    // A wcat without a console (Desktop starts it so) would otherwise give the tool a visible console of its own.
+    const child = crossSpawn(path, [...args], { stdio: "inherit", env: context.env, windowsHide: true })
     const pass = (signal: NodeJS.Signals) => () => child.kill(signal)
     const term = pass("SIGTERM")
     const hup = pass("SIGHUP")

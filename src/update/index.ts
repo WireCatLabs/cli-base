@@ -179,6 +179,7 @@ export const runUpdate = (argv: readonly string[]): number => {
     stdio: ["inherit", 2, 2],
     shell,
     env: executableEnvironment(process.env),
+    windowsHide: true,
   })
   if (error) throw new Error(`could not start ${argv[0]}: ${error.message}`)
   return status ?? 1

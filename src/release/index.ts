@@ -51,7 +51,12 @@ export const releaseCheck = (
 }
 
 export const run = (root: string, command: string, args: readonly string[]) => {
-  const done = spawnSync(command, args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+  const done = spawnSync(command, args, {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    windowsHide: true,
+  })
   const output = `${done.stdout ?? ""}${done.stderr ?? ""}${done.error ? String(done.error) : ""}`
   return { ok: done.status === 0, output, stdout: done.stdout ?? "" }
 }
