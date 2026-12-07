@@ -73,6 +73,14 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     expect(out).toContain("Installed:")
   })
 
+  it("prints the version of the wcat-wirecat it hands wcat's commands to, not its own cli-base's", async () => {
+    tool(other, "wcat-wirecat", describing("wirecat", "exit 9"))
+    expect(await wcat(["--version"])).toBe(0)
+    expect(out).toMatch(
+      /^wcat 2\.1\.0 \(@wirecat\/wirecat, cli-base \d+\.\d+\.\d+(-[\w.]+)?, run by wcat-alpha 1\.0\.0\)\n/,
+    )
+  })
+
   it("runs a tool with the rest of the words and answers its exit code", async () => {
     expect(await wcat(["beta", "one", "--json"])).toBe(3)
     expect(err).toBe("")
