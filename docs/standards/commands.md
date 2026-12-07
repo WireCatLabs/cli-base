@@ -223,8 +223,20 @@ A search is never such a read: it writes nothing to the local store, even when i
 that stores it, such as `mail <profile> sync --query <query>` (owner's ruling, 2026-11-29;
 [wirecat#928](https://github.com/WireCatLabs/wirecat/issues/928)). Its effects are `{ remote: "read", local: "read" }`.
 
+A sync that fills a gap is a read too, but a next step that runs it is **not safe to run unasked**. Such a sync widens
+what the store holds: it brings in history, chats or a query the owner never synced, such as the `sync --query` a
+search names, or a `messages sync` for a range the store lacks. It can pull months of mail or messages, so the agent
+asks the owner first (`safe_to_auto_execute: false`). A step that goes on with a sync the owner already runs (the same
+sync after it stopped early, or after it left messages without vectors) stays safe (owner's ruling, 2026-12-07;
+[cli-core#3777](https://github.com/WireCatLabs/cli-core/issues/3777)).
+
 - **Why:** retries and unasked next steps are judged on effects, and a command without them counts as a write.
-- **Enforced by:** `missing-command-effects` · `cli-core: src/cli/effects.test.ts` · `wirecat: src/effects.test.ts`.
+  Effects alone cannot tell a gap from a resume, so cli-core tells them apart by the step id. It sets
+  `safe_to_auto_execute` when it prints the answer, so a value a CLI writes there is replaced. A gap step uses one of
+  cli-core's gap ids (`messages.sync`, `mail.sync-found`, `meetings.sync-found`); a resume uses any other id, such as
+  `messages.sync-again` or a CLI's own `mail.sync`.
+- **Enforced by:** `missing-command-effects` · `cli-core: src/cli/effects.test.ts` · `cli-core: src/cli/steps.test.ts`
+  · `wirecat: src/effects.test.ts`.
 - **Example:** `annotate(send, { effects: { remote: "write", local: "write" } })`. Each side is `none`, `read` or
   `write`. A sync that reads the service and writes the local store is `{ remote: "read", local: "write" }`.
 - **Exceptions:** none. Without `effects`, the error handler never marks a failure safe to retry, and a next step
@@ -236,7 +248,7 @@ that stores it, such as `mail <profile> sync --query <query>` (owner's ruling, 2
   gives the option.
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0 (what counts as a read: cli-base 0.65.0). **Rulings:** the
   owner's ruling on what counts as a read over MCP (2026-10-27); the owner's ruling that a search never writes to the
-  store (2026-11-29).
+  store (2026-11-29); the owner's ruling that a sync filling a gap waits to be asked (2026-12-07).
 
 ### WC-CMD-18 · Declare `lifetime` and `cooperative` instead of matching command names
 
