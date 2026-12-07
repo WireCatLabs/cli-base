@@ -231,7 +231,10 @@ sync after it stopped early, or after it left messages without vectors) stays sa
 [cli-core#3777](https://github.com/WireCatLabs/cli-core/issues/3777)).
 
 - **Why:** retries and unasked next steps are judged on effects, and a command without them counts as a write.
-  Effects alone cannot tell a gap from a resume, so the step says which one it is.
+  Effects alone cannot tell a gap from a resume, so cli-core tells them apart by the step id. It sets
+  `safe_to_auto_execute` when it prints the answer, so a value a CLI writes there is replaced. A gap step uses one of
+  cli-core's gap ids (`messages.sync`, `mail.sync-found`, `meetings.sync-found`); a resume uses any other id, such as
+  `messages.sync-again` or a CLI's own `mail.sync`.
 - **Enforced by:** `missing-command-effects` · `cli-core: src/cli/effects.test.ts` · `cli-core: src/cli/steps.test.ts`
   · `wirecat: src/effects.test.ts`.
 - **Example:** `annotate(send, { effects: { remote: "write", local: "write" } })`. Each side is `none`, `read` or
