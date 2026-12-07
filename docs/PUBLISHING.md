@@ -4,8 +4,8 @@ Where a WireCat CLI is published or listed, how each channel gets it, how to pro
 gone wrong on each. The release itself (version, changelog, `bin/release`) is in [Releases](standards/releases.md);
 this page starts where the npm package exists.
 
-State as of 2026-11-01. A per-CLI status that changes with every release (latest versions, pending listings) is in
-the [status](#status-on-2026-11-01) table at the end; the steps above it change only when a channel does.
+State as of 2026-12-07. A per-CLI status that changes with every release (latest versions, pending listings) is in
+the [status](#status-on-2026-12-07) table at the end; the steps above it change only when a channel does.
 
 ## The channels
 
@@ -15,13 +15,14 @@ the [status](#status-on-2026-11-01) table at the end; the steps above it change 
 | [ClawHub](#clawhub) | skill `wirecat-<cmd>` by `wirecat` | `release.yml` jobs `clawhub-dry-run`, `clawhub` | `https://clawhub.ai/api/v1/skills/wirecat-<cmd>?ownerHandle=wirecat` |
 | [MCP Registry](#mcp-registry) | server `dev.wirecat/<repo>` | `release.yml` jobs `mcp-registry-dry-run`, `mcp-registry` | `https://registry.modelcontextprotocol.io/v0/servers?search=dev.wirecat` |
 | [Claude Code plugins](#claude-code-plugins) | plugin `wirecat-<cmd>@wirecat` | daily sync pull request in [claude-plugins](https://github.com/WireCatLabs/claude-plugins) | `plugin.json` `version` on its `main` |
-| [Hermes and other agents](#hermes-and-other-agents) | the skill, installed locally | `<cli> skill install --for <agent>`; the skill index on wirecat.dev | `https://wirecat.dev/.well-known/skills/index.json` |
+| [Hermes and other agents](#hermes-and-other-agents) | the skill and the MCP server, installed locally | `<cli> skill install --for <agent>`, `<cli> <profile> mcp add <client>`; the skill index on wirecat.dev; ClawHub | `https://wirecat.dev/.well-known/skills/index.json` |
 | [Glama](#glama) | an MCP server listing | `glama.json` and `Dockerfile`, then the owner on glama.ai | `https://glama.ai/mcp/servers/WireCatLabs/<repo>` |
 | [GitHub](#github-releases-and-wiki) | release notes, a wiki copy of `docs/` | `release.yml` job `tag`; `wiki.yml` | the repository's Releases page |
 | [wirecat.dev](#wirecatdev) | docs, the skill index, `install.ps1` | cli-docs `deploy.yml` | the site |
 
 Nothing is published to Homebrew, winget, scoop, apt or skills.sh. skills.sh reads GitHub on its own
-(`npx skills add WireCatLabs/<repo> --skill <name>`).
+(`npx skills add WireCatLabs/<repo> --skill <name>`). It also reads a plugin marketplace, so
+`npx skills add WireCatLabs/claude-plugins` offers every WireCat skill at once (25 on 2026-12-07).
 
 ### Four version numbers
 
@@ -186,8 +187,9 @@ seed) and sets `mcpName` for a WireCatLabs CLI; an older CLI adds both itself an
 ## Claude Code plugins
 
 [WireCatLabs/claude-plugins](https://github.com/WireCatLabs/claude-plugins) is a plugin marketplace named `wirecat`
-with one skill-only plugin per CLI. A user runs `claude plugin marketplace add WireCatLabs/claude-plugins`, then
-`claude plugin install wirecat-<cmd>@wirecat`.
+with one skill-only plugin per CLI, all 22 since claude-plugins#19. A plugin has its skill's ClawHub name
+(`wirecat-whatsapp`, `wirecat-gthb`); the one exception is `wirecat`, which is `wirecat-memo` on ClawHub. A user
+runs `claude plugin marketplace add WireCatLabs/claude-plugins`, then `claude plugin install wirecat-<name>@wirecat`.
 
 **Each release.** Nothing in the CLI's repository. `sync.yml` runs daily: `bin/sync-skills` takes each plugin's
 `metadata.source` (`{npm, skill}`), unpacks the latest npm version, copies `skills/<skill>/`, and raises the plugin's
@@ -213,7 +215,7 @@ validates inline.
 
 ## Hermes and other agents
 
-There is no Hermes registry to publish to. A skill reaches an agent three ways:
+There is no Hermes registry to publish to. A skill reaches an agent four ways:
 
 - **The CLI installs it.** `<cli> skill install --for claude|agents|hermes|all`
   ([`src/skill`](../src/skill/index.ts)). For Hermes it writes `~/.agents/skills/<app>/` and adds that folder to
@@ -224,6 +226,14 @@ There is no Hermes registry to publish to. A skill reaches an agent three ways:
   `hermes skills install well-known:https://wirecat.dev/.well-known/skills/<cli>` installs from it. A new CLI
   appears there once it has a `tools.json` entry; a newer skill once its `docsRef` is raised.
 - **Hermes reads GitHub** (`hermes skills tap add WireCatLabs/<repo>`), from `main`.
+- **Hermes and OpenClaw read ClawHub**: `hermes skills install clawhub/@wirecat/wirecat-<cmd>` (the owner-checked
+  form, Hermes `tools/skills_hub_clawhub.py`) or `openclaw skills install @wirecat/wirecat-<cmd>`.
+
+The MCP server reaches Hermes through `<cli> <profile> mcp add hermes` (cli-core from #3833, on cli-base 3.3.0's
+[`src/mcp`](../src/mcp/index.ts)), as it reaches Codex and Claude Code. It runs `hermes mcp add` with an empty answer
+to Hermes's question, then reads `hermes config get mcp_servers.<name>` back, because Hermes exits 0 even when it
+saved nothing. `hermes config set mcp_servers.<name> '<json>'` is no shortcut: Hermes 0.19 stores the JSON as a
+string, and `hermes mcp list` then crashes.
 
 ## Glama
 
@@ -257,28 +267,46 @@ release through CI:
   after the first publish
 - [ ] MCP Registry: `server.json` and `mcpName` (made by `new` from cli-template 0.12.0; added by hand before that);
   the jobs come with the template
-- [ ] claude-plugins: a pull request adding `plugins/wirecat-<cmd>/`
+- [ ] claude-plugins: a pull request adding `plugins/<ClawHub slug>/`
 - [ ] cli-docs: a `tools.json` entry (also puts the skill in the wirecat.dev index), and the skills page's lists
 - [ ] Glama, if it serves MCP: `glama.json` and `Dockerfile`, then the owner lists it
 - [ ] wiki, if it has `wiki.yml`: save its first page by hand
 
-## Status on 2026-11-01
+## Status on 2026-12-07
 
-| CLI | npm (provenance) | ClawHub | MCP Registry | Plugin | wirecat.dev index | Glama |
-|---|---|---|---|---|---|---|
-| tg | yes | 1.0.1, suspicious | yes | yes | yes | not listed |
-| max | yes | 1.0.3 | yes | yes | yes | not listed |
-| whatsapp | yes | 1.0.1 | yes | yes | yes | listed |
-| zoom | yes | 1.0.1 | yes | yes | yes | listed |
-| drive | yes | 1.0.0 | yes | yes | yes | not listed |
-| memo | yes | 1.0.4, suspicious | yes | yes | yes | not listed |
-| gcal | yes | 1.0.0 pending ([#4046](https://github.com/openclaw/clawhub/issues/4046)) | from its next release | yes | yes | no files |
-| mail | 0.1.0, no provenance (first version by hand) | from its first CI release | from its first CI release | yes | after cli-docs#463 | no files |
+| CLI | npm (provenance) | ClawHub | MCP Registry | Plugin | wirecat.dev index |
+|---|---|---|---|---|---|
+| tg | 0.144.7, yes | `wirecat-tg` 1.0.16 | yes | `wirecat-tg` | yes |
+| max | 0.129.3, yes | `wirecat-max` 1.0.10 | yes | `wirecat-max` | yes |
+| whatsapp | 0.55.2, yes | `wirecat-whatsapp` 1.0.10 | yes | `wirecat-whatsapp` | yes |
+| zoom | 0.86.10, yes | `wirecat-zoom` 1.0.13 | yes | `wirecat-zoom` | yes |
+| drive | 0.81.6, yes | `wirecat-drive` 1.0.5 | yes | `wirecat-drive` | yes |
+| wcat (`@wirecat/wirecat`) | 3.10.44, yes | `wirecat-memo` 1.0.53 (`skills/wcat` only) | yes | `wirecat` | yes, with its 3 workflow skills |
+| gcal | 0.41.2, yes | `wirecat-gcal` 1.0.10 | yes | `wirecat-gcal` | yes |
+| mail | 0.43.4, yes | `wirecat-mail` 1.0.11 | yes | `wirecat-mail` | yes |
+| files | 0.6.10, yes | `wirecat-files` 1.0.3 | yes | `wirecat-files` | yes |
+| slk | 0.8.5, yes | `wirecat-slack` 1.0.3 | yes | `wirecat-slack` | yes |
+| lnkd | 0.1.0, no (first version by hand) | from its first CI release | from its first CI release | `wirecat-lnkd` | yes |
+| ydisk | 0.12.5, yes | `wirecat-ydisk` 1.0.5 | yes | `wirecat-ydisk` | yes |
+| notion | 0.16.3, yes | `wirecat-notion` 1.0.4 | yes | `wirecat-notion` | yes |
+| linear | 0.11.0, yes | `wirecat-linear` 1.0.5 | yes | `wirecat-linear` | yes |
+| gthb | 0.2.6, yes | `wirecat-gthb` 1.0.6 | yes | `wirecat-gthb` | yes |
+| wordpress | 0.8.2, yes | `wirecat-wordpress` 1.0.3 | yes | `wirecat-wordpress` | yes |
+| b24 | 0.36.7, yes | `wirecat-b24` 1.0.16 | yes | `wirecat-b24` | yes |
+| amo | 0.8.5, yes | `wirecat-amo` 1.0.4 | yes | `wirecat-amo` | yes |
+| attio | 0.11.4, yes | `wirecat-attio` 1.0.7 | yes | `wirecat-attio` | yes |
+| hubspot | 0.12.2, yes | `wirecat-hubspot` 1.0.4 | yes | `wirecat-hubspot` | yes |
+| pbx | 0.17.1, yes | `wirecat-asterisk` 1.0.3 | yes | `wirecat-asterisk` | yes |
+| beeline | 0.12.2, yes | `wirecat-beeline` 1.0.2 | from its next release (beeline-cli#106) | `wirecat-beeline` | no: not in cli-docs `tools.json` |
+
+Glama was not checked again; on 2026-11-01 it listed whatsapp and zoom.
 
 Open:
 
-- mail-cli's first release through CI publishes it to ClawHub and the MCP Registry; the site lists it once
-  cli-docs#463 merges.
+- linkedin-cli's first release through CI publishes it to ClawHub and the MCP Registry.
+- beeline needs a cli-docs `tools.json` entry to reach the wirecat.dev skill index.
+- `@wirecat/wirecat` ships four skills; ClawHub gets only `skills/wcat`. `mail-triage`, `morning-digest` and
+  `task-triage` reach agents through the plugin, the wirecat.dev index and skills.sh, not ClawHub.
 - How the ClawHub token is created, its scope and expiry, and how a second member joins `wirecat` are not written
   down.
 - `CLAWHUB_TOKEN` and `MCP_REGISTRY_PRIVATE_KEY` are visible to every repository of the organization, so anyone who
