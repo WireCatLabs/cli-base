@@ -8,6 +8,15 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.3.1 — 08.12.2026
+
+### Fixed
+
+- **`wcat --version` prints the version of `wcat-wirecat` (@wirecat/wirecat), the program that answers wcat's own
+  commands.** It printed the cli-base version of whichever tool the `wcat` launcher started, such as an older
+  `wcat-gthb`, so `wcat 3.2.9` showed while @wirecat/wirecat 3.10.44 ran every command. cli-base's version and the
+  tool that runs it follow in brackets. Without `wcat-wirecat` installed the line is unchanged.
+
 ## 3.3.0 — 07.12.2026
 
 ### Added
