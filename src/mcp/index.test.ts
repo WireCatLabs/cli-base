@@ -87,6 +87,62 @@ const recording = (answers: ReturnType<RunCommand>[]) => {
   return { calls, run }
 }
 
+describe("Hermes Agent", () => {
+  const notSet = { status: 1, stdout: "Config key not set: mcp_servers.max-work", stderr: "" }
+  const saved = { status: 0, stdout: '{"command": "/usr/bin/node"}', stderr: "" }
+  const answered = () => {
+    const calls: { args: string[]; input?: string }[] = []
+    const answers = [notSet, { status: 0, stdout: "", stderr: "" }]
+    const run = (last: ReturnType<RunCommand>): RunCommand => {
+      return (_file, args, options) => {
+        calls.push({ args, ...(options?.input === undefined ? {} : { input: options.input }) })
+        return answers[calls.length - 1] ?? last
+      }
+    }
+    return { calls, run }
+  }
+
+  it("puts every variable after one --env and the server's own arguments last", () => {
+    expect(setupArguments("hermes", "max-work", entry)).toEqual([
+      "mcp",
+      "add",
+      "max-work",
+      "--command",
+      "/usr/bin/node",
+      "--env",
+      "MAX_CONFIG_DIR=/tmp/work config",
+      "--args",
+      "/opt/max/dist/bin/max.js",
+      "work",
+      "mcp",
+    ])
+    expect(setupArguments("hermes", "max-work", { ...entry, env: {} })).not.toContain("--env")
+  })
+
+  it("answers Hermes's question with its default and reads the config back", () => {
+    const { calls, run } = answered()
+    expect(installStdioEntry("hermes", "max-work", entry, { run: run(saved) }).name).toBe("max-work")
+    expect(calls.map(({ args }) => args.slice(0, 3))).toEqual([
+      ["config", "get", "mcp_servers.max-work"],
+      ["mcp", "add", "max-work"],
+      ["config", "get", "mcp_servers.max-work"],
+    ])
+    expect(calls[1]?.input).toBe("\n")
+  })
+
+  it("fails when Hermes exits 0 but saved nothing, as it does for a server it could not start", () => {
+    const { run } = answered()
+    expect(() => installStdioEntry("hermes", "max-work", entry, { run: run(notSet) })).toThrow("did not add")
+  })
+
+  it("removes by name and checks the entry is gone", () => {
+    const { calls, run } = recording([saved, { status: 0, stdout: "", stderr: "" }, notSet])
+    expect(removeStdioEntry("hermes", "max-work", { run }).removed).toBe(true)
+    expect(calls[1]).toEqual(["mcp", "remove", "max-work"])
+    expect(stdioEntryStatus("hermes", "max-work", recording([notSet])).state).toBe("missing")
+  })
+})
+
 describe("local MCP removal", () => {
   it("removes Claude Code's user entry only, never a project's entry of the same name", () => {
     const { calls, run } = recording([{ status: 0, stdout: "tg:", stderr: "" }])
