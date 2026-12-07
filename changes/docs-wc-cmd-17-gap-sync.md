@@ -1,4 +1,4 @@
-### Changed
+### Fixed
 
 - **WC-CMD-17 and WC-OUT-9: a next step whose sync fills a gap waits for the owner.** A sync that brings in history,
   chats or a query the owner never synced, such as the `sync --query` a search names, is marked
