@@ -8,6 +8,14 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.4.1 — 09.12.2026
+
+### Fixed
+
+- **`wcat --version` prints one line.** It printed the version and then the whole list of tools, as bare `wcat`
+  does. A version flag answers the version only; the tools and their versions stay in `wcat` and `wcat --json`. A
+  tool picks this up when it bundles the `wcat` launcher with this cli-base.
+
 ## 3.4.0 — 08.12.2026
 
 ### Changed — may break callers
