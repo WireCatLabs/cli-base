@@ -210,13 +210,25 @@ Each of these is set with `annotate(command, { … })` from `@wirecat/cli-base/c
 
 ### WC-CMD-17 · Declare `effects` on every command
 
-A command **writes** when it changes something on the service (`remote: "write"`), or when it changes the local
-store or files without reading the service first (`remote: "none"`, `local: "write"`, such as `store reindex` or
-`config set`). A command that reads the service and only saves what it read into the owner's local store
-(`{ remote: "read", local: "write" }`, such as `sync` or `calendars list`) is a **read**: on the command line, in
-[WC-CMD-6](#wc-cmd-6--give-one-action-or-one-report-one-leaf-command), over MCP
-([WC-MCP-4](mcp.md#wc-mcp-4--read-runs-only-reading-commands-and-write-only-writing-ones)) and as a next step
+A command **writes** only when it changes the source, the service the CLI speaks for. That is a write on the service
+(`remote: "write"`), a change of what a later run may do (an authority change, `grantsAuthority`), a command that
+destroys or replaces the owner's local data (`destroysLocalData`: `store reset|clear|import|migrate|decrypt`,
+`store copies delete`) and a call to another service without the `processesElsewhere` mark, such as a delivery to a
+CRM. A command without `effects` counts as a write too. Everything else is a **read**, even when it writes on this
+computer: a sync (`{ remote: "read", local: "write" }`, such as `sync` or `calendars list`), a download into a folder,
+an export, a transcription, embeddings or an analysis by a local or a cloud model (the model only processes what it
+is sent, so the call is marked `processesElsewhere`), an index or other derived data, and local metadata such as
+notes, tags, tasks, saved searches and the local CRM. `chats rules set|unset` are reads as well. A read runs under a
+`readonly` level ([WC-PERM-2](permissions.md#wc-perm-2--there-are-four-levels-deny-readonly-ask-allow)) and through
+the MCP `read` tool
+([WC-MCP-4](mcp.md#wc-mcp-4--read-runs-only-reading-commands-and-write-only-writing-ones)), the same on the command
+line and over MCP. cli-core decides it with `changesSource`. In
+[WC-CMD-6](#wc-cmd-6--give-one-action-or-one-report-one-leaf-command), saving what a command read is not a change.
+
+Retries and next steps stay stricter
 ([WC-OUT-9](output.md#wc-out-9--offer-at-most-two-next-steps-and-mark-a-step-safe-only-when-it-changes-nothing-on-the-service)).
+A sync is safe to repeat and to run unasked, but a step that writes locally without reading the service first, such
+as `store reindex`, waits to be asked.
 
 A search is never such a read: it writes nothing to the local store, even when it asks the service
 (`--backend server|both`). It shows what the service found with `found_in: "server"`, and its `next` names the sync
@@ -240,15 +252,15 @@ sync after it stopped early, or after it left messages without vectors) stays sa
 - **Example:** `annotate(send, { effects: { remote: "write", local: "write" } })`. Each side is `none`, `read` or
   `write`. A sync that reads the service and writes the local store is `{ remote: "read", local: "write" }`.
 - **Exceptions:** none. Without `effects`, the error handler never marks a failure safe to retry, and a next step
-  that runs the command is never safe to run unasked. cli-base's `writes()` (`src/standards/effects.ts`) still
-  counts every local write as a write; cli-core's MCP router adds its own `fetchesOnly` test (cli-core 0.468.0), so
-  `sync` and `calendars list` run through `read`. A command whose only local write is the file an owner-only option
-  names (`mcp: false`, such as `events export --output`) stays a write, and cli-core's `writesFileOnlyWith` marks it:
-  an MCP tool never offers the option, so it runs through `read`, and `<PREFIX>_READ_ONLY` refuses only a run that
-  gives the option.
-- **Applies to:** all CLIs. **Since:** cli-base 0.41.0 (what counts as a read: cli-base 0.65.0). **Rulings:** the
-  owner's ruling on what counts as a read over MCP (2026-10-27); the owner's ruling that a search never writes to the
-  store (2026-11-29); the owner's ruling that a sync filling a gap waits to be asked (2026-12-07).
+  that runs the command is never safe to run unasked. The read-only lock (`<PREFIX>_READ_ONLY`,
+  [WC-PERM-12](permissions.md#wc-perm-12--prefix_read_only-refuses-every-write)) keeps its own, stricter list. As of
+  2026-12-08 cli-core still refuses `chats rules set|unset` under `readonly`; its follow-up lets them run.
+- **Applies to:** all CLIs. **Since:** cli-base 0.41.0 (what counts as a read: cli-base 0.65.0, a change of the
+  source only: cli-core
+  [#3862](https://github.com/WireCatLabs/cli-core/pull/3862)). **Rulings:** the owner's ruling that `readonly` and
+  the MCP `read` tool stop only a change of the source (2026-12-08), which replaces the rulings that every local write
+  is a write (2026-10-27, 2026-11-14); the owner's ruling that a search never writes to the store (2026-11-29); the
+  owner's ruling that a sync filling a gap waits to be asked (2026-12-07).
 
 ### WC-CMD-18 · Declare `lifetime` and `cooperative` instead of matching command names
 
