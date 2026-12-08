@@ -8,6 +8,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describeAnswer, type ShippedManifest, type WcatTool } from "./describe.js"
 import { binFolder, ensureLauncher, type LauncherState } from "./launcher.js"
+import { adoptLegacyEnv } from "./legacy-env.js"
 import { DESCRIBE_FLAG, DISPATCH_FLAG } from "./names.js"
 
 export interface WcatStartIo {
@@ -41,6 +42,7 @@ export interface WcatStart {
  *   ships `contracts/wirecat.json`.
  * - `wcat-tg --wcat-dispatch …`, which only the launcher passes, runs `wcat …`.
  * - Any other start makes sure the `wcat` launcher in the tool's bin folder works: a few `stat` calls when it does.
+ *   With `legacyEnvPrefix`, it first copies the old variables to the new names and says so in one line on stderr.
  */
 export const wcatStart = async (tool: WcatTool, io: Partial<WcatStartIo> = {}): Promise<WcatStart> => {
   const argv = io.argv ?? process.argv
@@ -65,6 +67,8 @@ export const wcatStart = async (tool: WcatTool, io: Partial<WcatStartIo> = {}): 
     })
     return { code }
   }
+  const notice = adoptLegacyEnv(env, tool.command, tool)
+  if (notice) (io.stderr ?? process.stderr).write(`${notice}\n`)
   const folder = binFolder({
     name: tool.command,
     argv1: argv[1],

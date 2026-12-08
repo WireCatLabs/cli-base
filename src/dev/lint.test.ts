@@ -1273,6 +1273,22 @@ describe("cli-dev lint", () => {
     expect(err.join("\n")).not.toContain("wcat-hosts")
   })
 
+  it("warns about an environment prefix without WC, and keeps the exit code", async () => {
+    document(clean())
+    mkdirSync(join(root, "contracts"))
+    const manifest = (env: string) => JSON.stringify({ network: { hosts: [] }, desktop: { storage: { env } } })
+    writeFileSync(join(root, "contracts/wirecat.json"), manifest("WCTG"))
+    const code = await lint()
+    expect(err.join("\n")).not.toContain("wcat-env-prefix")
+
+    writeFileSync(join(root, "contracts/wirecat.json"), manifest("TG"))
+    err.length = 0
+    expect(await lint()).toBe(code)
+    expect(err).toContain(
+      "warning  wcat-env-prefix  contracts/wirecat.json: the environment prefix TG has no WC: make envPrefix WCTG and legacyEnvPrefix TG, so the old names still work for a while",
+    )
+  })
+
   it("checks the types package.json publishes, and says when it publishes none", async () => {
     document(clean())
     await lint()

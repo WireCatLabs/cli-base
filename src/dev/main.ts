@@ -73,7 +73,14 @@ import type { ContractEdit } from "./shared-contracts.js"
 import { slowTests, type VitestReport } from "./slow-tests.js"
 import { matrixPage, matrixRows, type ProgramNode, parseArgvLog, type Untested } from "./test-matrix.js"
 import { versionCommand } from "./version-command.js"
-import { binNameWarnings, describeWarnings, hostsWarnings, WCAT_RULES, type WcatWarning } from "./wcat-lint.js"
+import {
+  binNameWarnings,
+  describeWarnings,
+  envPrefixWarnings,
+  hostsWarnings,
+  WCAT_RULES,
+  type WcatWarning,
+} from "./wcat-lint.js"
 
 export interface DevIo {
   cwd: string
@@ -626,9 +633,15 @@ const lintRun = (args: string[], io: DevIo) => {
   return report(io, problems, "lint: ok")
 }
 
-const shippedManifest = (cwd: string): { network?: { hosts?: unknown }; docs_url?: unknown } | undefined => {
+interface ShippedManifest {
+  network?: { hosts?: unknown }
+  docs_url?: unknown
+  desktop?: { storage?: { env?: unknown } }
+}
+
+const shippedManifest = (cwd: string): ShippedManifest | undefined => {
   const path = join(cwd, MANIFEST_FILE)
-  return existsSync(path) ? (readJson(path) as { network?: { hosts?: unknown }; docs_url?: unknown }) : undefined
+  return existsSync(path) ? (readJson(path) as ShippedManifest) : undefined
 }
 
 const shippedHosts = (cwd: string): string[] | undefined => {
@@ -649,9 +662,11 @@ const networkContext = (cwd: string): NetworkContext => {
 const wcatWarnings = (cwd: string, cli: string | undefined): WcatWarning[] => {
   const pkgPath = join(cwd, "package.json")
   const pkg = existsSync(pkgPath) ? (readJson(pkgPath) as { name?: unknown; bin?: unknown }) : {}
+  const manifest = shippedManifest(cwd)
   return [
     ...binNameWarnings(pkg),
-    ...hostsWarnings(shippedManifest(cwd)),
+    ...hostsWarnings(manifest),
+    ...envPrefixWarnings(manifest),
     ...(cli ? describeWarnings(inEmptyHome(cwd, cli, process.env, (call) => call(["--wcat-describe"]))) : []),
   ]
 }

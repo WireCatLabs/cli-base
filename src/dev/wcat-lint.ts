@@ -1,14 +1,15 @@
 /**
- * `cli-dev lint`'s checks for joining `wcat` (WC-CMD-29) and for the hosts its manifest declares (WC-CMD-32). They warn
- * and never fail the run: every CLI still installs its short name until it moves to `wcat-<name>`, many declare no
- * hosts yet, and each warning becomes a failure once they do.
+ * `cli-dev lint`'s checks for joining `wcat` (WC-CMD-29), for the hosts its manifest declares (WC-CMD-32) and for its
+ * environment prefix (WC-CMD-35). They warn and never fail the run: every CLI still installs its short name until it
+ * moves to `wcat-<name>`, many declare no hosts yet, most prefixes have no `WC` yet, and each warning becomes a failure
+ * once they do.
  */
 import { parseDescribe } from "../wcat/describe.js"
 import { MANIFEST_FILE } from "../wcat/manifest.js"
 import { DESCRIBE_FLAG, PROGRAM_PREFIX, RESERVED_NAMES, TOOL_NAME } from "../wcat/names.js"
 
 /** Warnings, not lint rules: an entry in `lint/overrides.json` silences one, with its reason, like any override. */
-export const WCAT_RULES = ["wcat-bin-name", "wcat-describe", "wcat-hosts"] as const
+export const WCAT_RULES = ["wcat-bin-name", "wcat-describe", "wcat-hosts", "wcat-env-prefix"] as const
 
 export interface WcatWarning {
   rule: (typeof WCAT_RULES)[number]
@@ -78,3 +79,19 @@ export const hostsWarnings = (manifest: { network?: { hosts?: unknown } } | unde
             "declares no network.hosts, so undeclared-host is skipped: list every host the CLI contacts in `hosts` of the WCAT identity, [] for none, and run cli-dev manifest",
         },
       ]
+
+/** The prefix starts with `WC`, so no other program's variables (`NOTION_TOKEN`, `TG_*`) reach the CLI. */
+export const envPrefixWarnings = (
+  manifest: { desktop?: { storage?: { env?: unknown } } } | undefined,
+): WcatWarning[] => {
+  const prefix = manifest?.desktop?.storage?.env
+  return typeof prefix !== "string" || prefix.startsWith("WC")
+    ? []
+    : [
+        {
+          rule: "wcat-env-prefix",
+          target: MANIFEST_FILE,
+          message: `the environment prefix ${prefix} has no WC: make envPrefix WC${prefix} and legacyEnvPrefix ${prefix}, so the old names still work for a while`,
+        },
+      ]
+}
