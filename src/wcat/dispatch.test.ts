@@ -67,10 +67,12 @@ describe.skipIf(process.platform === "win32")("wcat's own commands", () => {
     })
   })
 
-  it("prints its version and who runs it, then the list", async () => {
-    expect(await wcat(["--version"])).toBe(0)
-    expect(out).toMatch(/^wcat \d+\.\d+\.\d+(-[\w.]+)? \(@wirecat\/cli-base, run by wcat-alpha 1\.0\.0\)\n/)
-    expect(out).toContain("Installed:")
+  it("prints one line: its version and who runs it", async () => {
+    for (const flag of ["--version", "-V", "version"]) {
+      out = ""
+      expect(await wcat([flag])).toBe(0)
+      expect(out).toMatch(/^wcat \d+\.\d+\.\d+(-[\w.]+)? \(@wirecat\/cli-base, run by wcat-alpha 1\.0\.0\)\n$/)
+    }
   })
 
   it("prints the version of the wcat-wirecat it hands wcat's commands to, not its own cli-base's", async () => {

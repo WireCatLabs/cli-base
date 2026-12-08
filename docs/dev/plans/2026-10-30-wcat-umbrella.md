@@ -105,7 +105,7 @@ confirms that MCP entries and WireCat Desktop call `wcat-<tool>` directly.
   environment, passes signals through, and exits with its exit code.
 - `wcat` alone, or `wcat --help`: lists the `wcat-*` commands found on PATH with their versions. A tool that is not
   installed is named with its install command.
-- `wcat --version`: its own version and the list above.
+- `wcat --version`: its own version, one line (since 2026-12-08; it printed the list above too before).
 - An unknown tool is a closed error code with the list of installed ones (the output standard applies, `--json` too).
 - Not in this plan: `wcat doctor`, `wcat update` and other commands across tools. The dispatcher leaves room for
   them: a built-in name wins over a `wcat-<name>` program, and the built-in list is reserved now.
