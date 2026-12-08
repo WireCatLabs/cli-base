@@ -1,4 +1,4 @@
-### Changed
+### Fixed
 
 - **WC-PERM-6 matches cli-core's defaults.** Deleting a message and an automatic reply the owner enabled are `allow`
   (owner, 2026-11-14), and the list names the store, model and meeting keys added since.
