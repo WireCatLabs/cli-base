@@ -78,6 +78,7 @@ import {
   describeWarnings,
   envPrefixWarnings,
   hostsWarnings,
+  WCAT_ERRORS,
   WCAT_RULES,
   type WcatWarning,
 } from "./wcat-lint.js"
@@ -618,9 +619,12 @@ const lintRun = (args: string[], io: DevIo) => {
   io.err(
     `lint: ${violations.length} violations — ${verdict.baselined} in the baseline, ${verdict.overridden} overridden (budget ${budget}), ${verdict.fresh.length} new`,
   )
-  for (const warning of warnings)
-    if (!wcatOverridden.has(`${warning.rule} ${warning.target}`))
-      io.err(`warning  ${warning.rule}  ${warning.target}: ${warning.message}`)
+  for (const warning of warnings) {
+    if (wcatOverridden.has(`${warning.rule} ${warning.target}`)) continue
+    const line = `${warning.rule}  ${warning.target}: ${warning.message}`
+    if (WCAT_ERRORS.has(warning.rule)) problems.push(`error  ${line}`)
+    else io.err(`warning  ${line}`)
+  }
   if (values["allow-stale"]) for (const line of stale) io.err(`warning  ${line}`)
   for (const line of advised) io.err(`warning  ${line}`)
   if (!existsSync(join(io.cwd, MANIFEST_FILE))) io.err(`undeclared-host: skipped, no ${MANIFEST_FILE}`)

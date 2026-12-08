@@ -12,11 +12,6 @@ export interface WcatTool {
   docs?: string
   /** `WCTG` gives `WCTG_PROFILE`, `WCTG_CONFIG_DIR`…: cli-core's `AppIdentity.envPrefix`. */
   envPrefix?: string
-  /**
-   * The prefix before a `WC` one (WC-CMD-35): `TG`. `wcatStart` reads its variables under the new names until it is
-   * removed.
-   */
-  legacyEnvPrefix?: string
 }
 
 /** Format of the `--wcat-describe` answer; a later format adds keys and keeps these. */
