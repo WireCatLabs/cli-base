@@ -8,6 +8,26 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.4.0 — 08.12.2026
+
+### Changed — may break callers
+
+- **`cli-dev lint` fails on an environment prefix without `WC` (WC-CMD-35, owner, 2026-12-08).** `wcat-env-prefix`
+  is now an error, not a warning: make `envPrefix` `WC<OLD>` in `src/identity.ts` and run `cli-dev manifest`. Every
+  WireCat CLI moves in the same batch (issue #853).
+
+### Fixed
+
+- **WC-CMD-17 and WC-PERM-2 no longer say cli-core refuses `chats rules set|unset` under `readonly`.** cli-core
+  [#3863](https://github.com/WireCatLabs/cli-core/pull/3863) lets them run, still behind `mcp.authority`.
+
+### Removed
+
+- **`legacyEnvPrefix` and the copy of old variable names at start.** The owner ruled that the old names stop working
+  now, with no period of reading both. `wcatStart` no longer copies `TG_<NAME>` to `WCTG_<NAME>` and prints no notice,
+  and `WcatTool` has no `legacyEnvPrefix`. A CLI that set it drops it; its changelog tells users to rename `TG_*` to
+  `WCTG_*`. cli-core's `WIRECAT_TOOLS` keeps its own `legacyEnvPrefix`, only to treat both prefixes as the tool's.
+
 ## 3.3.3 — 08.12.2026
 
 ### Fixed
