@@ -431,8 +431,8 @@ passes its command to `setupPermissionCeiling(env, command)` so its own switch h
 
 - **Why:** the owner asked for one control per tool and one for all of them, in Desktop and at a terminal alike,
   separate from what the provider's sign-in allows (NEED-3027, 2026-12-07).
-- **Enforced by:** `cli-core: src/cli/config-command.test.ts`, `src/cli/settings.test.ts`,
-  `src/cli/command-permissions.test.ts`.
+- **Enforced by:** `cli-core: src/cli/config-command.test.ts` · `cli-core: src/cli/settings.test.ts` ·
+  `cli-core: src/cli/command-permissions.test.ts`.
 - **Example:** `drive config set writes off`; then `drive work files upload` exits 5 with
   `drive config set writes on` in its message, and `gcal` still writes.
 - **Exceptions:** a tool with its own config command (wcat, zoom) has no `writes` setting yet; `writes.all` holds for

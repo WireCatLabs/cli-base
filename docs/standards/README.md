@@ -33,7 +33,7 @@ the four steps that need a person. A new CLI is ready for its first release when
 | [Output](output.md) | `OUT` | 25 | Data on stdout only, envelopes, errors, exit codes, partial answers, projection, list results in a TypeScript API |
 | [MCP](mcp.md) | `MCP` | 13 | The MCP tools, how they come from commands, what each permission shows |
 | [Accounts](accounts.md) | `ACCT` | 13 | The explicit profile, reads across accounts, scope flags, linked identities, sign-in commands, wcat's account groups |
-| [Permissions](permissions.md) | `PERM` | 23 | Levels, keys, defaults, hard limits, the write guard and its journal, handing the keys to cli-core |
+| [Permissions](permissions.md) | `PERM` | 25 | Levels, keys, defaults, hard limits, the write guard and its journal, handing the keys to cli-core, the write switches, sign-in with write |
 | [Architecture](architecture.md) | `ARCH` | 19 | Layers, dependency direction, vendor types, what goes in which package, the command tree built once |
 | [Lifecycle](lifecycle.md) | `LIFE` | 17 | Opening late, who closes, deadlines, long-running commands, the `serve` relay, resumable syncs and their request budget, the run log, provider requests inside the run, request timeouts and retries |
 | [Store](store.md) | `STORE` | 14 | Store areas, account scope, migrations, test isolation |
