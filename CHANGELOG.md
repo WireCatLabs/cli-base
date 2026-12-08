@@ -8,6 +8,28 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.3.2 — 08.12.2026
+
+### Added
+
+- **WC-PERM-24: two write switches cap every profile**, `writes.all` for every WireCat tool and `writes` per tool,
+  turned off from anywhere and on only by the owner at a terminal or in WireCat Desktop.
+- **WC-PERM-25: a sign-in asks for write where the API allows, and a refused write names its fix**: one
+  `permission_error` with a reason and the whole line with the real profile, which an agent shows the owner and does
+  not run.
+- **WC-CMD-35: a CLI's environment prefix starts with `WC`** (owner, 2026-12-08), so the official Notion, Slack or
+  Telegram tools' variables (`NOTION_TOKEN`, `SLACK_TOKEN`, `TG_*`) never reach a WireCat CLI. `cli-dev lint` warns
+  (`wcat-env-prefix`) about a manifest whose prefix has no `WC`, and passes.
+- **`legacyEnvPrefix` keeps the old names working while a CLI moves.** Set it in `DESKTOP` beside the new
+  `envPrefix` (`WCTG` and `TG`): `wcatStart` copies every `TG_<NAME>` to `WCTG_<NAME>` that is not set yet, before the
+  program loads, and writes one line on stderr naming the old variables. A new name that is set wins. Without
+  `legacyEnvPrefix` nothing changes.
+
+### Fixed
+
+- **WC-PERM-6 matches cli-core's defaults.** Deleting a message and an automatic reply the owner enabled are `allow`
+  (owner, 2026-11-14), and the list names the store, model and meeting keys added since.
+
 ## 3.3.1 — 08.12.2026
 
 ### Fixed
