@@ -244,7 +244,7 @@ export const runWcat = async (args: readonly string[], context: WcatContext): Pr
       const head = wirecat
         ? `wcat ${wirecat.version} (@wirecat/wirecat, cli-base ${baseVersion()}${by})`
         : `wcat ${baseVersion()} (@wirecat/cli-base${by})`
-      context.stdout.write(`${head}\n\n${listText(tools)}`)
+      context.stdout.write(`${head}\n`)
       return 0
     }
     // Help is about wcat's own commands, where `--compact` and the other global options are; bare `wcat` and
