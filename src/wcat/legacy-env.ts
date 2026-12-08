@@ -1,10 +1,4 @@
-/** A CLI's environment prefix, and the one it had before its `WC` prefix (WC-CMD-35). */
-export interface EnvPrefixes {
-  /** `WCTG` gives `WCTG_PROFILE`, `WCTG_CONFIG_DIR`… */
-  envPrefix?: string
-  /** The prefix before `envPrefix`: `TG`. Its variables are read under the new names until it is removed. */
-  legacyEnvPrefix?: string
-}
+import type { WcatTool } from "./describe.js"
 
 const SHOWN = 3
 
@@ -16,7 +10,7 @@ const SHOWN = 3
 export const adoptLegacyEnv = (
   env: NodeJS.ProcessEnv,
   command: string,
-  { envPrefix, legacyEnvPrefix }: EnvPrefixes,
+  { envPrefix, legacyEnvPrefix }: Pick<WcatTool, "envPrefix" | "legacyEnvPrefix">,
 ): string | undefined => {
   if (!envPrefix || !legacyEnvPrefix || envPrefix === legacyEnvPrefix) return undefined
   const old = `${legacyEnvPrefix}_`

@@ -8,10 +8,8 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describeAnswer, type ShippedManifest, type WcatTool } from "./describe.js"
 import { binFolder, ensureLauncher, type LauncherState } from "./launcher.js"
-import { adoptLegacyEnv, type EnvPrefixes } from "./legacy-env.js"
+import { adoptLegacyEnv } from "./legacy-env.js"
 import { DESCRIBE_FLAG, DISPATCH_FLAG } from "./names.js"
-
-export type { EnvPrefixes }
 
 export interface WcatStartIo {
   /** `process.argv`: the runtime, the script, then the words. */
@@ -46,7 +44,7 @@ export interface WcatStart {
  * - Any other start makes sure the `wcat` launcher in the tool's bin folder works: a few `stat` calls when it does.
  *   With `legacyEnvPrefix`, it first copies the old variables to the new names and says so in one line on stderr.
  */
-export const wcatStart = async (tool: WcatTool & EnvPrefixes, io: Partial<WcatStartIo> = {}): Promise<WcatStart> => {
+export const wcatStart = async (tool: WcatTool, io: Partial<WcatStartIo> = {}): Promise<WcatStart> => {
   const argv = io.argv ?? process.argv
   const env = io.env ?? process.env
   const platform = io.platform ?? process.platform
