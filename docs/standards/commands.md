@@ -253,8 +253,7 @@ sync after it stopped early, or after it left messages without vectors) stays sa
   `write`. A sync that reads the service and writes the local store is `{ remote: "read", local: "write" }`.
 - **Exceptions:** none. Without `effects`, the error handler never marks a failure safe to retry, and a next step
   that runs the command is never safe to run unasked. The read-only lock (`<PREFIX>_READ_ONLY`,
-  [WC-PERM-12](permissions.md#wc-perm-12--prefix_read_only-refuses-every-write)) keeps its own, stricter list. As of
-  2026-12-08 cli-core still refuses `chats rules set|unset` under `readonly`; its follow-up lets them run.
+  [WC-PERM-12](permissions.md#wc-perm-12--prefix_read_only-refuses-every-write)) keeps its own, stricter list.
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0 (what counts as a read: cli-base 0.65.0, a change of the
   source only: cli-core
   [#3862](https://github.com/WireCatLabs/cli-core/pull/3862)). **Rulings:** the owner's ruling that `readonly` and
