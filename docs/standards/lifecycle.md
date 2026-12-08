@@ -333,8 +333,7 @@ status command answers how far it is
   `@wirecat/cli-core/background`.
 - **Exceptions:** known gaps, as of 2026-11-09: only cli-core's calendar and CRM syncs spend a budget, so gcal and
   b24 (see "Who follows"). The
-  continuing step names the command, not the MCP tool, and until the WC-CMD-17 follow-up the router sends that
-  command to `write`, not `read`.
+  continuing step names the command, not the MCP tool; the router sends that sync to `read` (WC-CMD-17).
 - **Applies to:** every CLI with a sync. **Since:** cli-base 0.65.0. **Rulings:** the owner's deadlines and request
   budgets (2026-10-27).
 

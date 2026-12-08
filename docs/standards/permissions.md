@@ -49,15 +49,26 @@ way for a command the owner types and for an agent over MCP. A config file that 
 
 - `deny` — nothing, not even a read. The command answers `permission_error` (exit 5) before it connects, and an agent
   still discovers the command, marked unavailable with its permission reason ([WC-MCP-6](mcp.md)).
-- `readonly` — reads work, writes answer `permission_error`. On a key that only writes, such as `messages.delete`, it
-  is the same as `deny`.
+- `readonly` — only a change of the source answers `permission_error`: a write on the service, an authority change,
+  a command that destroys or replaces local data and a call to another service without the `processesElsewhere` mark.
+  Everything that changes only this computer runs: reads, syncs, downloads, exports, transcription by a local or a
+  cloud model, indexes and embeddings, and local metadata such as notes, tags, tasks, saved searches, the local CRM and
+  `chats rules set|unset` ([WC-CMD-17](commands.md#wc-cmd-17--declare-effects-on-every-command) defines a read). On a
+  key that only changes the source, such as `messages.delete`, it is the same as `deny`.
 - `ask` — a write asks first. See WC-PERM-9 for a terminal and [WC-MCP-7](mcp.md) for an agent.
 - `allow` — goes ahead and never asks.
-- **Why:** four words cover every choice the owner makes, and each one reads the same for every command.
-- **Enforced by:** review only.
-- **Example:** `tg work config set permissions.messages readonly`.
-- **Exceptions:** none.
-- **Applies to:** every CLI that writes. **Since:** cli-base 0.41.0. **Rulings:** none.
+- **Why:** four words cover every choice the owner makes, and each one reads the same for every command. The owner
+  sets `readonly` to keep an agent from changing the service, not to keep it from working with what it read.
+- **Enforced by:** `cli-core: src/cli/command-permissions.test.ts` · `cli-core: src/cli/effects.test.ts`.
+- **Example:** `tg work config set permissions.messages readonly`. Then `messages download` and `tags add` run, in a
+  terminal and over MCP, and `messages send` and `store reset` answer `permission_error`.
+- **Exceptions:** the read-only lock (`<PREFIX>_READ_ONLY`, WC-PERM-12) is stricter and still refuses most local
+  writes. As of 2026-12-08 cli-core still refuses `chats rules set|unset` under `readonly`; its follow-up lets them
+  run.
+- **Applies to:** every CLI that writes. **Since:** cli-base 0.41.0 (a change of the source only: cli-core
+  [#3862](https://github.com/WireCatLabs/cli-core/pull/3862)). **Rulings:** the owner's ruling that `readonly` stops
+  only a change of the source (2026-12-08), which replaces the rulings that every local write is a write (2026-10-27,
+  2026-11-14).
 
 ### WC-PERM-3 · A key is a command path, and the most specific key wins
 

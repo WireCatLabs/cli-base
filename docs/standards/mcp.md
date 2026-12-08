@@ -70,23 +70,29 @@ Every entry in the catalogue must be a command the CLI has.
 
 Every command says whether it writes. `read` refuses a command that writes, and `write` refuses one that only reads.
 Both declare the answer envelope (a list `{ items, page, … }` or one thing `{ item, … }`) as their `outputSchema`.
-A command that reads the service and only saves what it read into the owner's local store, such as `sync` or
-`calendars list`, is a read and runs through `read`
-([WC-CMD-17](commands.md#wc-cmd-17--declare-effects-on-every-command) defines it).
+`read` takes every command that does not change the source, the service the CLI speaks for: a sync, a download into
+a folder, an export, a transcription, embeddings, derived data and local metadata such as tags, notes and tasks.
+`write` takes a write on the service, an authority change, a command that destroys or replaces local data and a call
+to another service without the `processesElsewhere` mark
+([WC-CMD-17](commands.md#wc-cmd-17--declare-effects-on-every-command) defines it). The terminal and MCP agree: a
+command that runs under a `readonly` level runs through `read`.
 
 - **Why:** an agent host can let `read` run freely and ask a person before `write`. `read` carries the MCP
   `readOnlyHint`, which the [MCP schema](https://modelcontextprotocol.io/specification/2025-11-25/schema#toolannotations)
-  describes as "the tool does not modify its environment". A local copy of what the service already holds changes
-  nothing the owner would have to undo, so a sync stays under it; sending it through `write` would make a host ask a
-  person before every refresh.
-- **Enforced by:** `cli-core: src/mcp/mcp.test.ts` · `cli-core: src/mcp/output-schema.test.ts`.
-- **Example:** `max_read { "command": "messages send", … }` is refused. `gcal_read { "command": "sync" }` runs:
-  cli-core counts a command that only fetches into the local store as a read (`fetchesOnly`, cli-core 0.468.0).
-  `gcal_read { "command": "events export", … }` runs too: its one write is the file `--output` names, and MCP tools
-  never offer `--output` (cli-core's `writesFileOnlyWith`).
-- **Exceptions:** none.
-- **Applies to:** all CLIs. **Since:** cli-base 0.41.0 (what counts as a read: cli-base 0.65.0). **Rulings:** the
-  owner's ruling on what counts as a read over MCP (2026-10-27).
+  describes as "the tool does not modify its environment". For the owner the environment is the service: a local
+  copy, a file in a folder or a tag on this computer changes nothing there, so it stays under `read`; sending it
+  through `write` would make a host ask a person before every refresh or download.
+- **Enforced by:** `cli-core: src/mcp/mcp.test.ts` · `cli-core: src/mcp/output-schema.test.ts` ·
+  `cli-core: src/cli/effects.test.ts`.
+- **Example:** `max_read { "command": "messages send", … }` is refused. `gcal_read { "command": "sync" }` runs, and so
+  do `tg_read { "command": "messages download", … }` under `permissions.messages readonly` and
+  `tg_read { "command": "tags add", … }`. `tg_write { "command": "tags add", … }` is refused and names `tg_read`.
+  `tg_read { "command": "store reset" }` is refused: it destroys local data.
+- **Exceptions:** a sign-in runs under `readonly` but never through `read`.
+- **Applies to:** all CLIs. **Since:** cli-base 0.41.0 (what counts as a read: cli-base 0.65.0, a change of the
+  source only: cli-core [#3862](https://github.com/WireCatLabs/cli-core/pull/3862)). **Rulings:** the owner's ruling
+  that `readonly` and the MCP `read` tool stop only a change of the source (2026-12-08), which replaces the ruling on
+  what counts as a read over MCP (2026-10-27).
 
 ### WC-MCP-5 · Unknown arguments are refused before anything runs
 
