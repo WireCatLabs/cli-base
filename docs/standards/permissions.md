@@ -95,22 +95,24 @@ Commands that look after the tool and its files, and never show a message, have 
   when it runs (`replies.send`).
 - **Applies to:** messenger CLIs. **Since:** cli-base 0.41.0. **Rulings:** none.
 
-### WC-PERM-6 · The built-in defaults ask only before what cannot be undone
+### WC-PERM-6 · The built-in defaults ask only before what reaches past the owner's own messages
 
 With no `permissions` set, a profile may do almost everything. The built-in defaults, cli-core's
 `DEFAULT_PERMISSIONS` (`src/sends/permissions.ts`), are:
 
 ```json
 {
-  "messages.delete": "ask", "bot.messages.delete": "ask", "account.devices.end": "ask",
+  "messages.delete": "allow", "bot.messages.delete": "allow", "account.devices.end": "ask",
   "topics.enable": "ask", "topics.delete": "ask", "chats.delete": "ask", "chats.clear": "ask",
-  "replies.send": "deny",
+  "replies.send": "allow",
   "mcp.authority": "deny",
   "store.backup": "ask", "store.restore": "ask", "store.migrate": "ask", "store.repair": "ask",
-  "store.reset": "ask", "store.clear": "ask", "store.decrypt": "ask", "store.copies.delete": "ask",
+  "store.reset": "ask", "store.import": "ask", "store.clear": "ask", "store.decrypt": "ask",
+  "store.copies.delete": "ask", "store.recover.run": "ask",
   "server.start": "ask", "server.stop": "ask", "server.restart": "ask",
-  "models.download": "ask", "images.models.download": "ask",
-  "schedule.run": "ask", "schedule.exec": "ask", "doctor.reports.create": "ask"
+  "models.download": "ask", "models.set": "allow", "models.add": "ask", "images.models.download": "ask",
+  "schedule.run": "ask", "schedule.exec": "ask", "doctor.reports.create": "ask",
+  "meetings.create": "ask", "meetings.update": "ask", "meetings.cancel": "ask"
 }
 ```
 
@@ -119,17 +121,19 @@ schedules or recipient lists (NEED-1662, cli-core 0.400.0). The `store`, `server
 keys give a key to writes that had none, so an MCP server can offer them (NEED-1663, cli-core 0.401.0). A CLI that
 declares `commandPermissions` (WC-PERM-22) gets these defaults beneath its own.
 
+Deleting a message and an automatic reply the owner enabled do not ask (owner, 2026-11-14). A profile that wants the
+question sets `messages.delete: ask`, and `replies.send: deny` stops every automatic reply.
+
 A default is never made stricter without the owner's word.
 
-- **Why:** the tool should work without questions; only a deletion, a logout, an automatic reply, a change to the
-  store or this machine, or a change to what an agent may do needs one.
+- **Why:** the tool should work without questions; only a logout of another device, a chat or topic that goes away
+  for good, a change to the store or this machine, a meeting that reaches its invitees, or a change to what an agent
+  may do needs one.
 - **Enforced by:** `cli-core: src/sends/permissions.test.ts`.
-- **Example:** a new profile sends at once, and asks before `messages delete`.
-- **Exceptions:** where the messenger has replies, `replies.send` is `deny`: a reply rule writes to people with nobody
-  typing a command, so it waits for the owner's own `allow`. A messenger with no `replies` group, such as wa, has no
-  use for the key.
+- **Example:** a new profile sends and deletes its own messages at once, and asks before `chats delete`.
+- **Exceptions:** none.
 - **Applies to:** messenger CLIs. A CLI that is not a messenger sets its own defaults (WC-PERM-22). **Since:** cli-base
-  0.41.0. **Rulings:** NEED-568, NEED-1662, NEED-1663.
+  0.41.0. **Rulings:** NEED-568 (replaced 2026-11-14), NEED-1662, NEED-1663.
 
 ### WC-PERM-7 · A built-in default only ever tightens
 
@@ -407,6 +411,57 @@ builds a context of its own.
   `"deny": { "profile": "personal" }`, so every CLI made from it runs the check on each pull request.
 - **Exceptions:** none.
 - **Applies to:** every CLI on cli-core's `run()`. **Since:** cli-base 0.80.1. **Rulings:** none.
+
+### WC-PERM-24 · Two write switches cap every profile: one for every tool, one per tool
+
+The owner has two switches above every profile's `permissions`. `<cli> config set writes.all off` stops the writes of
+every WireCat tool: `writes.all` is the first-run answer "read only" (`setup.permissions` in the shared config file).
+`<cli> config set writes off` stops this tool's writes alone (`setup.writes_off` in the same file). WireCat Desktop
+shows both, in the general settings and in each tool's settings. While one is off, every write of
+that tool is refused with `permission.ceiling`, for the owner, scripts and agents alike; reads, sign-in and
+housekeeping (WC-PERM-5) still run, so the owner can sign in and turn writes back on. When both are on, each
+profile's levels decide.
+
+Off works from anywhere but a read-only process (WC-PERM-12) or one locked to a profile (`<PREFIX>_PROFILE_LOCK`):
+the switches change every profile. On lifts a limit, so only the owner turns it on: at a terminal, or from Desktop
+(`WIRECAT_CALLER=desktop`). A run an agent started (`agentOf`), a command an MCP server runs and a script without a
+terminal are refused. This guards against a change by mistake and is not a boundary: a process that can edit the
+shared config file can write the switch, and anyone can set `WIRECAT_CALLER`. A tool that keeps its own levels
+passes its command to `setupPermissionCeiling(env, command)` so its own switch holds.
+
+- **Why:** the owner asked for one control per tool and one for all of them, in Desktop and at a terminal alike,
+  separate from what the provider's sign-in allows (NEED-3027, 2026-12-07).
+- **Enforced by:** `cli-core: src/cli/config-command.test.ts` · `cli-core: src/cli/settings.test.ts` ·
+  `cli-core: src/cli/command-permissions.test.ts`.
+- **Example:** `drive config set writes off`; then `drive work files upload` exits 5 with
+  `drive config set writes on` in its message, and `gcal` still writes.
+- **Exceptions:** a tool with its own config command (wcat, zoom) has no `writes` setting yet; `writes.all` holds for
+  it.
+- **Applies to:** every CLI that writes, from cli-core 3.17.0. A tool pinned to an older cli-core honours `writes.all`
+  and ignores its own switch. **Since:** cli-base 3.3.1. **Rulings:** NEED-3027.
+
+### WC-PERM-25 · A sign-in asks for write where the API allows, and a refused write names its fix
+
+A CLI whose provider grants scopes at sign-in asks for read and write by default; read-only is an option
+(`session start --access read`), never the default. Before it opens the browser it says what it asks for. A sign-in
+again keeps every grant the profile already holds.
+
+A write refused for a missing permission is one `permission_error` (exit 5) with a reason: `permission.level`,
+`permission.ceiling`, `permission.read-only-lock`, `oauth.scope-missing` or the provider's own. Its message holds the
+whole line that fixes it, with the real profile, never a placeholder like `<profile>`, and says who runs it: the
+owner, at a terminal or in Desktop. An agent shows that line to the owner word for word and does not run it or work
+around it (the MCP instructions say so). A `next` step to such a line is never `safe_to_auto_execute`.
+`session status` and `doctor` say whether the sign-in can write and whether WireCat writes are on (WC-PERM-24).
+
+- **Why:** the owner signed in to Drive from Desktop and got read-only access with no way to add write; the agent's
+  error had `<profile>` in it and no line to show (NEED-3027, NEED-3029, BUG-3029).
+- **Enforced by:** `cli-core: src/cli/command-permissions.test.ts` · drive-cli and gcal-cli session tests.
+- **Example:** `drive work session start` asks for `drive`; a profile signed in with `--access read` refuses
+  `files upload` with `drive work session start` in the message.
+- **Exceptions:** a provider whose API cannot write (LinkedIn's member data), and a CLI that only reads by design (pbx,
+  beeline). A pasted token's scopes are set in the provider's own settings: the fix names where, not a command.
+- **Applies to:** every CLI that signs in to a provider or refuses a write. **Since:** cli-base 3.3.1.
+  **Rulings:** NEED-3027, NEED-3029.
 
 ## Sources
 

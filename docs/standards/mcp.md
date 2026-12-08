@@ -124,8 +124,8 @@ profile's permissions, the recipient list and the hourly limit decide.
 
 - **Why:** nobody is at a terminal to answer the question, and a form would only teach people to click yes.
 - **Enforced by:** `cli-core: src/mcp/mcp.test.ts`.
-- **Example:** with the built-in `messages.delete: ask`, an agent's `messages delete` runs. To stop it, set
-  `messages.delete: readonly`.
+- **Example:** with the built-in `chats.delete: ask`, an agent's `chats delete` runs. To stop it, set
+  `chats.delete: readonly`.
 - **Exceptions:** none. drive's own server also lets an `ask` write go ahead.
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0. **Rulings:** NEED-772, NEED-773, NEED-1421.
 
