@@ -6,6 +6,7 @@ Manifest · type · export type Manifest = v.InferOutput<typeof manifestSchema>;
 ManifestIdentity · interface · export interface ManifestIdentity extends WcatTool {
 ManifestIdentity · interface · appName: string;
 ManifestIdentity · interface · envPrefix: string;
+ManifestIdentity · interface · legacyEnvPrefix?: string;
 ManifestIdentity · interface · tagline?: string;
 ManifestIdentity · interface · signIn?: SignIn;
 ManifestIdentity · interface · syncs?: string;

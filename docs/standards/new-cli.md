@@ -138,6 +138,8 @@ installing that command; nothing else is registered anywhere.
   is `<scope>-<name>` of the package or starts with `<scope>-<name>-`, with `.` and `_` read as `-`: `@acme/crm-cli`
   keeps its data in `acme-crm-cli`. Only the scope's owner publishes under it, so the folder Desktop may delete is
   theirs. `new` names it so for a package outside `@wirecat`.
+- **The environment prefix.** `envPrefix` in `src/identity.ts` starts with `WC`: `new` writes `WC<COMMAND>` for a
+  WireCat CLI. See [WC-CMD-35](commands.md#wc-cmd-35--start-the-environment-prefix-with-wc).
 - **The short name.** A CLI may install it beside `wcat-<name>`, as the template does. Without it,
   `wcat shortcuts add <name>` makes `<name>` a shortcut to `wcat-<name>`, only when no program on PATH has that name.
 

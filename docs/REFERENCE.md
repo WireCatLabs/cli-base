@@ -414,6 +414,10 @@ else await startCli(…)
   the file's bytes. It reads the file and never rebuilds it. An unreadable file, or an answer past the 64 KiB cap
   (`DESCRIBE_MAX_BYTES`), answers format 1. `parseDescribe` reads either format.
 - **`--wcat-dispatch …`**, which only the launcher passes, runs `runWcat` with the rest of the words.
+- **Old variable names.** With `envPrefix` and `legacyEnvPrefix` in the argument (`WCTG` and `TG`), any other start
+  first copies each `TG_<NAME>` to `WCTG_<NAME>` that is not set, in the environment it was given, and writes one
+  line on stderr naming the old variables. See
+  [WC-CMD-35](standards/commands.md#wc-cmd-35--start-the-environment-prefix-with-wc).
 - **Any other start** checks the launcher and returns `{ launcher }`: `kept`, `written`, `foreign`, `newer` or
   `failed`, or nothing when the tool is not a global npm, pnpm or bun install (npx, a checkout, a project's
   `node_modules/.bin`). It never prints and never throws. When the launcher works, the check is a few `stat` calls.

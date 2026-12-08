@@ -380,6 +380,8 @@ export interface ManifestIdentity extends WcatTool {
   appName: string
   /** The environment prefix: cli-core's `AppIdentity.envPrefix`. */
   envPrefix: string
+  /** The prefix before a `WC` one, still read by `wcatStart` for a while (WC-CMD-35). */
+  legacyEnvPrefix?: string
   /** At most 55 characters: Desktop's Tools page line. */
   tagline?: string
   signIn?: SignIn

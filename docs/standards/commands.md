@@ -580,6 +580,31 @@ a subcommand of its own to a shared group. A CLI does not need every path.
   so the rule stays a warning until cli-core marks them.
 - **Applies to:** all CLIs. **Since:** cli-base 1.1.0, as a warning. **Rulings:** none.
 
+### WC-CMD-35 · Start the environment prefix with `WC`
+
+The identity's `envPrefix` names every variable the CLI reads: `WCNOTION` gives `WCNOTION_PROFILE`,
+`WCNOTION_CONFIG_DIR`, `WCNOTION_TOKEN`. It starts with `WC`, then upper-case letters and digits, with no `_`, and no
+other WireCat tool has it, old or new (cli-core's `WIRECAT_TOOLS` lists them all).
+
+- **Why:** other programs read variables named after the service: the official Notion, Slack or Telegram tools,
+  a web framework's `MAIL_*` settings. A plain `NOTION_TOKEN` or `SLACK_TOKEN` set for one of them reached the WireCat CLI too. With `WC`
+  in front, a variable means one program only.
+- **Enforced by:** `src/dev/wcat-lint.ts` · `cli-core: src/ports/wirecat-tools.test.ts`.
+- **How it is checked:** `cli-dev lint` reads the prefix from the shipped manifest's `desktop.storage.env` and warns
+  (`wcat-env-prefix`) when it has no `WC`, and passes. It becomes an error once every WireCat CLI has moved. cli-core's
+  test checks that the prefixes in `WIRECAT_TOOLS`, old and new, are unique and have no `_`.
+- **How a CLI moves:** `envPrefix: "WCTG"` in `IDENTITY`, and the old prefix as `legacyEnvPrefix: "TG"` in `DESKTOP`.
+  `wcatStart` copies each `TG_<NAME>` to `WCTG_<NAME>` when the new name is unset, before the program loads, so the
+  rest of the CLI reads only the new names; a new name that is set wins. It copies every old name, the CLI's own
+  ones too (`TG_API_ID`), and writes one line on stderr naming them:
+  `tg reads TG_PROFILE as WCTG_…; the TG_ names stop working in a later release, so rename the ones meant for tg to WCTG_…`.
+  In the same release, the CLI renames the variables its own code and documents name, and cli-core's `WIRECAT_TOOLS`
+  entry gets the new `envPrefix` and the old one as `legacyEnvPrefix`, so core drops both profile variables when it
+  runs the tool. `legacyEnvPrefix` is removed in a later minor release, said in the changelog.
+- **Example:** notion-cli: `WCNOTION_PROFILE=work notion pages list`, never `NOTION_PROFILE`.
+- **Exceptions:** none. `wcat` itself has `WCAT`.
+- **Applies to:** all CLIs. **Since:** cli-base 3.3.2, as a warning. **Rulings:** owner, 2026-12-08.
+
 ## Sources
 
 These documents explain the rules on this page in more detail. Where one of them disagrees with this page, this page
