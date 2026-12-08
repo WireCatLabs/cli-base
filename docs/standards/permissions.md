@@ -63,8 +63,7 @@ way for a command the owner types and for an agent over MCP. A config file that 
 - **Example:** `tg work config set permissions.messages readonly`. Then `messages download` and `tags add` run, in a
   terminal and over MCP, and `messages send` and `store reset` answer `permission_error`.
 - **Exceptions:** the read-only lock (`<PREFIX>_READ_ONLY`, WC-PERM-12) is stricter and still refuses most local
-  writes. As of 2026-12-08 cli-core still refuses `chats rules set|unset` under `readonly`; its follow-up lets them
-  run.
+  writes.
 - **Applies to:** every CLI that writes. **Since:** cli-base 0.41.0 (a change of the source only: cli-core
   [#3862](https://github.com/WireCatLabs/cli-core/pull/3862)). **Rulings:** the owner's ruling that `readonly` stops
   only a change of the source (2026-12-08), which replaces the rulings that every local write is a write (2026-10-27,
