@@ -96,6 +96,8 @@ SignIn · type · readonly password: v.OptionalSchema<v.SchemaWithPipe<readonly 
 SignIn · type · readonly clientFile: v.OptionalSchema<v.LiteralSchema<"--client-file", undefined>, undefined>;
 SignIn · type · readonly clientId: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "a snake_case setting name">]>, undefined>;
 SignIn · type · readonly oauth: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
+SignIn · type · readonly readOnly: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
+SignIn · type · readonly readOnlyMinVersion: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "a version: 1.2.3">]>, undefined>;
 SignIn · type · readonly portal: v.OptionalSchema<v.LiteralSchema<"--portal", undefined>, undefined>;
 SignIn · type · readonly appId: v.OptionalSchema<v.LiteralSchema<"--client-id", undefined>, undefined>;
 SignIn · type · }, undefined>, undefined>, v.MinLengthAction<{
@@ -112,6 +114,8 @@ SignIn · type · password?: string | undefined;
 SignIn · type · clientFile?: "--client-file" | undefined;
 SignIn · type · clientId?: string | undefined;
 SignIn · type · oauth?: string[] | undefined;
+SignIn · type · readOnly?: string[] | undefined;
+SignIn · type · readOnlyMinVersion?: string | undefined;
 SignIn · type · portal?: "--portal" | undefined;
 SignIn · type · appId?: "--client-id" | undefined;
 SignIn · type · }[], 1, undefined>]>, undefined>;
@@ -200,6 +204,8 @@ manifestSchema · const · readonly password: v.OptionalSchema<v.SchemaWithPipe<
 manifestSchema · const · readonly clientFile: v.OptionalSchema<v.LiteralSchema<"--client-file", undefined>, undefined>;
 manifestSchema · const · readonly clientId: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "a snake_case setting name">]>, undefined>;
 manifestSchema · const · readonly oauth: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
+manifestSchema · const · readonly readOnly: v.OptionalSchema<v.SchemaWithPipe<readonly [v.ArraySchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.MaxLengthAction<string, 100, "a command word is at most 100 characters">, v.RegexAction<string, (issue: v.RegexIssue<string>) => string>]>, undefined>, v.MinLengthAction<string[], 1, undefined>]>, undefined>;
+manifestSchema · const · readonly readOnlyMinVersion: v.OptionalSchema<v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.RegexAction<string, "a version: 1.2.3">]>, undefined>;
 manifestSchema · const · readonly portal: v.OptionalSchema<v.LiteralSchema<"--portal", undefined>, undefined>;
 manifestSchema · const · readonly appId: v.OptionalSchema<v.LiteralSchema<"--client-id", undefined>, undefined>;
 manifestSchema · const · }, undefined>, undefined>, v.MinLengthAction<{
@@ -216,6 +222,8 @@ manifestSchema · const · password?: string | undefined;
 manifestSchema · const · clientFile?: "--client-file" | undefined;
 manifestSchema · const · clientId?: string | undefined;
 manifestSchema · const · oauth?: string[] | undefined;
+manifestSchema · const · readOnly?: string[] | undefined;
+manifestSchema · const · readOnlyMinVersion?: string | undefined;
 manifestSchema · const · portal?: "--portal" | undefined;
 manifestSchema · const · appId?: "--client-id" | undefined;
 manifestSchema · const · }[], 1, undefined>]>, undefined>;
