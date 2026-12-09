@@ -25,6 +25,7 @@ import {
   markdownFiles,
   packageVersion,
   readFragments,
+  readmeProblems,
   structureProblems,
 } from "../release/index.js"
 import { AUDIT_BLOCKS, defineParityGroups, PARITY_GROUPS, REQUIRED_ROOTS } from "../standards/audit.js"
@@ -129,7 +130,8 @@ const USAGE = `usage: cli-dev <command> [options]
                                        --next prints the version a release of x.y.z needs;
                                        --minor makes that at least a minor
   docs-check [--rules <module>] [--ids <A,B>] [--pages]
-                                       links, anchors and the changelog's shape; --pages also
+                                       links, anchors, the changelog's shape and the README's voice
+                                       and install line (WC-DOC-25, WC-DOC-26); --pages also
                                        docs/ against docs/meta.json, the docs portal's structure
   test-matrix --program <module> --untested <module> --name <cli> [--page <path>] [--check]
                                        docs/dev/test-matrix.md from coverage/argv.jsonl
@@ -219,6 +221,7 @@ const docsCheck = async (args: string[], io: DevIo) => {
     [
       ...changelogProblems(readFileSync(join(root, "CHANGELOG.md"), "utf8"), { ...changelog, release: false }),
       ...docsProblems(root, docs),
+      ...readmeProblems(root),
       ...(values.pages ? structureProblems(root) : []),
     ],
     "docs: ok",

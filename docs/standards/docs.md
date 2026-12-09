@@ -295,6 +295,71 @@ community. A link to examples or a comparison goes in the body, for example in "
 - **Exceptions:** a library or a kit keeps its own links row under WC-DOC-23.
 - **Applies to:** all CLIs. **Since:** cli-base 0.113.0. **Rulings:** none.
 
+### WC-DOC-25 · A README's prose has no long dash, no semicolon and no hype word
+
+A README is public text, so it follows the voice of everything WireCat publishes (`community/VOICE.md` in
+cli-private). Three of its rules a program can check, and `cli-dev docs-check` checks them in `README.md`:
+
+- no long dash (`—` or `–`). Use a full stop, a comma, or a spaced short hyphen (` - `) for an aside.
+- no semicolon (`;`). Use a full stop, a comma or "and".
+- no hype word: excited, thrilled, game changer, seamless, powerful, robust, supercharge, elevate, leverage, delve,
+  effortless, revolutionize, "in today's world", "whether you're a", "say goodbye to", "gone are the days".
+
+- **Why:** a README is often the first text of ours a person reads. These marks and words are what make a text read
+  as written by a machine, and a person who notices it trusts the rest of the page less.
+- **Enforced by:** `pnpm docs:check`.
+- **Example:** "Search runs over it; nothing leaves your computer" becomes "Search runs over it, and nothing leaves
+  your computer". "WhatsApp — from your terminal" becomes "WhatsApp from your terminal".
+- **Exceptions:** code is not prose. A fenced code block, an inline code span and a table row that starts with a
+  command in a code span are skipped, so `a; b` in a shell line is fine. So are link targets, HTML attributes and
+  entities such as `&nbsp;`, and HTML comments. "Unlock" is not on the list: a keyring is locked and unlocked. A
+  changelog heading quoted in a README goes in a code span, as in `Changed — may break callers`. The rest of VOICE
+  (no staged reveals, no groups of three) stays with review.
+- **Applies to:** every WireCat README, CLIs, libraries and kits alike. **Since:** the release after cli-base 3.5.0.
+  **Rulings:** NEED-3036.
+
+### WC-DOC-26 · A CLI's README installs with one standard block, pnpm first
+
+Every CLI's quick start has the same shape. amo-cli's README is the reference.
+
+````md
+In [WireCat Desktop](https://wirecat.dev/en/download), add amoCRM from the tool list and give it the account's
+address and a long-lived token when it asks. Or in a terminal:
+
+```sh
+pnpm add -g @wirecat/amo-cli   # or: npm install -g @wirecat/amo-cli
+amo skill install            # the agent skill, for Claude Code, Codex, Gemini CLI and OpenClaw
+amo work setup               # sign in with amoCRM in the browser, or paste a token
+amo work deals list status:open
+```
+
+You need Node.js 22.16 or a later 22.x, or Node.js 24 or later.
+
+More: [install and connect](https://wirecat.dev/en/docs/amo/installation), with every way to sign in.
+````
+
+In order:
+
+1. **The Desktop line**, when the tool is in WireCat Desktop's built-in tool list: where to add it and what it asks
+   for, then "Or in a terminal:".
+2. **The install line**, the first line of the code block: `pnpm add -g @wirecat/<package>`, then
+   `# or: npm install -g @wirecat/<package>` as its comment. A Russian README writes `# или:`. A tool that needs a
+   second package names both, in the same order, on both sides.
+3. **`<cmd> skill install`**, unless the sign-in command installs the skill itself and its comment says so.
+4. **The sign-in or setup** with a named profile, then **one first useful command**.
+5. **The Node line**, with the minimum from the tool's `engines`: "You need Node.js 22.16 or a later 22.x, or Node.js
+   24 or later." "Try it without installing: `npx @wirecat/<package> --help`." may follow it.
+6. **The "More:" link** to the install page (WC-DOC-24).
+
+- **Why:** a reader who installed one WireCat tool should find the next one installed the same way. pnpm keeps one
+  copy of the shared packages for all WireCat tools, and npm stays one comment away for whoever has only Node.
+- **Enforced by:** `pnpm docs:check`.
+- **Example:** the block above. "pnpm keeps one copy of each package for all WireCat tools" may follow the Node line
+  where the reader installs several.
+- **Exceptions:** the check reads only the install line (point 2), the rest is for review. It reads it only in a CLI,
+  a repository with a `contracts/wirecat.json` manifest. A library or a kit has none and follows WC-DOC-23 instead.
+- **Applies to:** all CLIs. **Since:** the release after cli-base 3.5.0. **Rulings:** NEED-3037.
+
 ## Sources
 
 These documents explain the rules on this page in more detail. Where one of them disagrees with this page, this page

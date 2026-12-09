@@ -23,9 +23,12 @@ export {
   type DocsRules,
   docsProblems,
   idPattern,
+  installBlockProblems,
   JOURNAL_IDS,
   markdownFiles,
+  readmeProblems,
   slug,
+  voiceProblems,
 } from "./markdown.js"
 export { REQUIRED_PAGES, type StructureRules, structureProblems } from "./structure.js"
 

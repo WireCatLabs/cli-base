@@ -197,6 +197,68 @@ export const frontmatterProblems = (name: string, text: string): string[] => {
   )
 }
 
+const HYPE =
+  /\b(?:excited|thrilled|game[- ]changers?|seamless(?:ly)?|powerful|robust|supercharg(?:e|es|ed|ing)|elevat(?:e|es|ed|ing)|leverag(?:e|es|ed|ing)|delv(?:e|es|ed|ing)|effortless(?:ly)?|revolutioni[sz](?:e|es|ed|ing)|in today's world|whether you're an?|say goodbye to|gone are the days)\b/gi
+
+// A `;` in a URL, an attribute or an entity such as `&nbsp;` is not prose, and neither is a comment.
+const withoutMarkup = (text: string) =>
+  withoutCode(text)
+    .replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, " "))
+    .replace(/\]\([^)\n]*\)|="[^"\n]*"|&#?\w+;|<https?:[^>\s]*>|\bhttps?:\/\/\S+/g, (part) => " ".repeat(part.length))
+
+/**
+ * WC-DOC-25: a README's prose has no long dash, no semicolon and no hype word. Code is exempt, and so is a table row
+ * that starts with a command in a code span.
+ */
+export const voiceProblems = (name: string, text: string): string[] => {
+  const raw = text.split("\n")
+  return withoutMarkup(text)
+    .split("\n")
+    .flatMap((line, index) => {
+      if (/^\s*\|\s*`/.test(raw[index] ?? "")) return []
+      const where = `${name}:${index + 1}`
+      const found: string[] = []
+      if (/[—–]/.test(line)) found.push(`${where}: a long dash: use a full stop, a comma or " - "`)
+      if (line.includes(";")) found.push(`${where}: a semicolon: use a full stop, a comma or "and"`)
+      for (const [word] of line.matchAll(HYPE)) found.push(`${where}: "${word}" is a hype word: say what it does`)
+      return found
+    })
+}
+
+const STANDARD_INSTALL = /^pnpm add -g ((?:@wirecat\/[\w.-]+ )*@wirecat\/[\w.-]+)\s+# (?:or|или): npm install -g (.+)$/
+const INSTALL = /^(?:pnpm add|npm install|npm i|yarn global add|bun add)\s+(?:-g|--global)\b/
+
+/**
+ * WC-DOC-26: the first global install a CLI's README shows is the standard line, pnpm first and npm beside it, in a
+ * code block: `pnpm add -g @wirecat/x-cli   # or: npm install -g @wirecat/x-cli` (`# или:` in Russian).
+ */
+export const installBlockProblems = (name: string, text: string, pkg: string): string[] => {
+  const masked = withoutCode(text).split("\n")
+  const lines = text.split("\n")
+  const index = lines.findIndex((line) => INSTALL.test(line.trim()) && line.includes(pkg))
+  const standard = `pnpm add -g ${pkg}   # or: npm install -g ${pkg}`
+  if (index === -1) return [`${name}: no install command for ${pkg}: add "${standard}" to the quick start`]
+  const line = (lines[index] ?? "").trim()
+  const found = STANDARD_INSTALL.exec(line)
+  const inCode = (masked[index] ?? "").trim() === ""
+  if (inCode && found && found[1] === found[2]?.trim() && found[1]?.split(" ").includes(pkg)) return []
+  return [`${name}:${index + 1}: the first install command is not the standard line in a code block: "${standard}"`]
+}
+
+/**
+ * The README checks for the repository at `root`: the voice for every README, and the install line only for a WireCat
+ * CLI, which is the one with a `contracts/wirecat.json` manifest. A library or kit follows WC-DOC-23 instead.
+ */
+export const readmeProblems = (root: string): string[] => {
+  const readme = join(root, "README.md")
+  if (!existsSync(readme)) return []
+  const text = readFileSync(readme, "utf8")
+  const problems = voiceProblems("README.md", text)
+  if (!existsSync(join(root, "contracts", "wirecat.json"))) return problems
+  const { name } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { name?: string }
+  return name ? [...problems, ...installBlockProblems("README.md", text, name)] : problems
+}
+
 export const docsProblems = (
   root: string,
   { files, ids, userPage = () => false, correction = /correction \d{4}/i, skipLink = () => false }: DocsRules,

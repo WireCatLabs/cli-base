@@ -7,6 +7,7 @@ import {
   changelogProblems,
   command,
   docsProblems,
+  installBlockProblems,
   JOURNAL_IDS,
   markdownFiles,
   packContents,
@@ -15,6 +16,7 @@ import {
   slug,
   structureProblems,
   versionScript,
+  voiceProblems,
 } from "./index.js"
 
 const rules = {
@@ -326,6 +328,65 @@ describe("docsProblems", () => {
       "docs/usage.md:5: a correction mark on a user page",
       "docs/usage.md:5: struck-out text on a user page",
       "docs/usage.md:5: internal id MAX-4 on a user page",
+    ])
+  })
+})
+
+describe("voiceProblems", () => {
+  it("names a long dash, a semicolon and a hype word in prose", () => {
+    expect(voiceProblems("README.md", "A tool — for you; a powerful one.\nAn en dash – too.\n")).toEqual([
+      `README.md:1: a long dash: use a full stop, a comma or " - "`,
+      `README.md:1: a semicolon: use a full stop, a comma or "and"`,
+      `README.md:1: "powerful" is a hype word: say what it does`,
+      `README.md:2: a long dash: use a full stop, a comma or " - "`,
+    ])
+  })
+
+  it("passes code, a command table row, a URL, an attribute, an entity and a comment", () => {
+    const text = [
+      "```sh",
+      "tg personal sync; tg personal inbox   # one — then the other",
+      "```",
+      "Run `a; b` to do both.",
+      "| `x list; x show` | shows it — all |",
+      "[a link](https://example.com/a;b) and <https://example.com/c;d>",
+      '<img src="x.png" alt="x — y">&nbsp;',
+      "<!-- cspell:ignore a;b — c -->",
+      "The keyring must be unlocked.",
+    ].join("\n")
+    expect(voiceProblems("README.md", text)).toEqual([])
+  })
+
+  it("still reads a table row that starts with prose", () => {
+    expect(voiceProblems("README.md", "| [docs](docs/a.md) | files; voice notes |\n")).toEqual([
+      `README.md:1: a semicolon: use a full stop, a comma or "and"`,
+    ])
+  })
+})
+
+describe("installBlockProblems", () => {
+  const pkg = "@wirecat/x-cli"
+  const block = (line: string) => `# x\n\n\`\`\`sh\n${line}\nx skill install\n\`\`\`\n`
+
+  it("passes the standard line, in English, in Russian and with a second package", () => {
+    expect(installBlockProblems("R", block(`pnpm add -g ${pkg}   # or: npm install -g ${pkg}`), pkg)).toEqual([])
+    expect(installBlockProblems("R", block(`pnpm add -g ${pkg}  # или: npm install -g ${pkg}`), pkg)).toEqual([])
+    const two = `pnpm add -g ${pkg} @wirecat/files-cli  # or: npm install -g ${pkg} @wirecat/files-cli`
+    expect(installBlockProblems("R", block(two), pkg)).toEqual([])
+  })
+
+  it("names npm first, a different npm line, a line outside code and no install at all", () => {
+    const standard = `"pnpm add -g ${pkg}   # or: npm install -g ${pkg}"`
+    const wrong = `the first install command is not the standard line in a code block: ${standard}`
+    expect(installBlockProblems("R", block(`npm install -g ${pkg}`), pkg)).toEqual([`R:4: ${wrong}`])
+    expect(installBlockProblems("R", block(`pnpm add -g ${pkg}  # or: npm install -g other`), pkg)).toEqual([
+      `R:4: ${wrong}`,
+    ])
+    expect(installBlockProblems("R", `pnpm add -g ${pkg}   # or: npm install -g ${pkg}\n`, pkg)).toEqual([
+      `R:1: ${wrong}`,
+    ])
+    expect(installBlockProblems("R", "# x\n", pkg)).toEqual([
+      `R: no install command for ${pkg}: add ${standard} to the quick start`,
     ])
   })
 })
