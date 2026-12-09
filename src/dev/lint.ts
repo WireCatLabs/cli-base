@@ -87,7 +87,6 @@ export const RESERVED_COMMANDS: readonly { path: string; leaves?: readonly strin
  */
 export const WARNING_RULES: ReadonlySet<string> = new Set([
   "reserved-shared-command",
-  "missing-account-remove",
   "skill-description-size",
   "skill-size",
   "skill-reference-size",

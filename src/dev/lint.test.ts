@@ -1188,6 +1188,14 @@ describe("cli-dev lint", () => {
     expect(err.join("\n")).not.toMatch(/^low {2}command-example-count/m)
   })
 
+  it("fails a CLI that signs in without account remove", async () => {
+    const tree = clean()
+    failing["missing-account-remove"]?.(tree)
+    document(tree)
+    expect(await lint()).not.toBe(0)
+    expect(err.join("\n")).toMatch(/^high {2}missing-account-remove {2}account remove: the CLI signs in/m)
+  })
+
   it("only warns about a reserved path built by hand, and takes its exception from the overrides alone", async () => {
     document(clean())
     const before = await lint()
