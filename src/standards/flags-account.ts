@@ -17,6 +17,13 @@ export const ACCOUNT_FLAGS: VocabularyFlag[] = [
     meaning: "sign in through the owner's own OAuth app read from this client JSON instead of WireCat's (WC-SECR-25)",
   },
   {
+    name: "--access",
+    value: "<level>",
+    role: "mode",
+    type: "choice",
+    meaning: "what a sign-in asks the provider for: write (the default) to read and change, or read only (WC-PERM-25)",
+  },
+  {
     name: "--keep-data",
     role: "mode",
     type: "switch",

@@ -250,7 +250,7 @@ export const HOW_FLAGS: VocabularyFlag[] = [
     name: "--allow-writes",
     role: "mode",
     type: "switch",
-    meaning: "permit writing: offer the profile's writing tools, or let a generic call change the source",
+    meaning: "let a generic call change the source (`mcp add` still takes it and ignores it, NEED-3032)",
     replaces: ["--allow-write"],
   },
   { name: "--as-file", role: "mode", type: "switch", meaning: "send every file as a plain file to download" },
