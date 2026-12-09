@@ -139,16 +139,18 @@ profile's permissions, the recipient list and the hourly limit decide.
 
 `mcp serve --permission <key=level>` may only make a level stricter for that server. An override that would loosen the
 profile is refused at start-up with `validation_error` naming the key. This includes a parent key that would hide a
-stricter key under it, and lifting a built-in `ask`. `mcp add <client> --allow-writes` only confirms, at install time, that
-the owner saw the profile offers writes.
+stricter key under it, and lifting a built-in `ask`. `mcp add <client>` installs the server without a confirming flag. It
+says how many of the profile's tools may write and how to turn writes off (`<cli> config set writes off`,
+[WC-PERM-24](permissions.md)). It still takes `--allow-writes` and ignores it, so an older script keeps working.
 
 - **Why:** whoever writes the agent's MCP config must not get more than the profile allows.
-- **Enforced by:** `cli-core: src/cli/messenger/mcp-command-http.test.ts`.
+- **Enforced by:** `cli-core: src/cli/messenger/mcp-command-http.test.ts` ·
+  `cli-core: src/cli/messenger/mcp-doctor.test.ts`.
 - **Example:** `max work mcp serve --permission messages=readonly` works. `max work mcp serve --permission messages.delete=allow`
   is refused, because the built-in level is `ask`.
-- **Exceptions:** `bot mcp serve` takes no `--permission` at all. cli-base's flag registry still describes `--allow-writes`
-  as "permit writing"; that wording is a gap.
-- **Applies to:** all CLIs. **Since:** cli-base 0.41.0. **Rulings:** NEED-1423.
+- **Exceptions:** `bot mcp serve` takes no `--permission` at all.
+- **Applies to:** all CLIs. **Since:** cli-base 0.41.0. **Rulings:** NEED-1423, NEED-3032 (`mcp add` needs no
+  `--allow-writes`, 2026-12-09).
 
 ### WC-MCP-9 · A server serves the profiles it is told, with one connection for each
 
