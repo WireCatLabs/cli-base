@@ -22,7 +22,7 @@ the [status](#status-on-2026-12-07) table at the end; the steps above it change 
 
 Nothing is published to Homebrew, winget, scoop, apt or skills.sh. skills.sh reads GitHub on its own
 (`npx skills add WireCatLabs/<repo> --skill <name>`). It also reads a plugin marketplace, so
-`npx skills add WireCatLabs/claude-plugins` offers every WireCat skill at once (25 on 2026-12-07).
+`npx skills add WireCatLabs/claude-plugins` offers every WireCat skill at once.
 
 ### Four version numbers
 
