@@ -64,7 +64,8 @@ const line = (max: number) => v.pipe(v.string(), v.regex(/^\S(?:[^\n\r]*\S)?$/, 
  * stdin, and for cli-core's application password sign-in the flags that take the site and the user name Desktop asks
  * for. The other flags and names say where Desktop passes what the person typed. Desktop takes them only from
  * WireCat's own tools, so a tool it did not build keeps to the words, `stdin`, `site`, `login`, `owner` and `kind`.
- * Desktop 0.12.13 and older refuse a tool whose method has `owner` or `kind`.
+ * Desktop 0.12.13 and older refuse a tool whose method has `owner` or `kind`. Desktop reads `readOnly` and
+ * `readOnlyMinVersion` from 0.12.16 on.
  */
 const signInMethodSchema = v.strictObject({
   id: v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,31}$/, "a lower-case method id")),
@@ -94,6 +95,10 @@ const signInMethodSchema = v.strictObject({
   clientId: v.optional(v.pipe(v.string(), v.regex(SNAKE_CASE, "a snake_case setting name"))),
   /** The words that make a new profile sign in in the browser with the CLI's own app: `["--method", "oauth"]`. */
   oauth: v.optional(words),
+  /** The words Desktop adds when the person turns changes off, so the provider grants reading only. */
+  readOnly: v.optional(words),
+  /** The first version that takes `readOnly`: Desktop's catalog serves older installs too, and the two must agree. */
+  readOnlyMinVersion: v.optional(v.pipe(v.string(), v.regex(/^\d+\.\d+\.\d+$/, "a version: 1.2.3"))),
   /** The flags for a local application: the portal it signs in to and its id. Its key goes on stdin. */
   portal: v.optional(v.literal("--portal")),
   appId: v.optional(v.literal("--client-id")),
@@ -132,7 +137,17 @@ const signInSchema = v.strictObject({
 export type SignIn = v.InferOutput<typeof signInSchema>
 
 /** The method keys Desktop refuses from a tool it did not build (wirecat-desktop docs/dev/cli-registry.md, rule 4). */
-const OURS_ONLY = ["address", "password", "clientFile", "clientId", "oauth", "portal", "appId"] as const
+const OURS_ONLY = [
+  "address",
+  "password",
+  "clientFile",
+  "clientId",
+  "oauth",
+  "readOnly",
+  "readOnlyMinVersion",
+  "portal",
+  "appId",
+] as const
 
 const duration = v.pipe(v.string(), v.regex(/^[1-9][0-9]*[mh]$/, "minutes or hours: 15m, 1h"))
 
@@ -667,13 +682,18 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
         `signIn method ${method.id}: Desktop takes ${passed.join(", ")} only from WireCat's own @wirecat packages`,
       ])
     const path = rest.slice(0, end + 1).join(" ")
-    const flags = [method.address, method.clientFile, method.portal, method.appId, method.owner].filter(
+    if (method.readOnlyMinVersion && !method.readOnly)
+      throw new ManifestError([`signIn method ${method.id}: readOnlyMinVersion goes with readOnly`])
+    const readOnlyFlag = method.readOnly?.[0]
+    if (readOnlyFlag !== undefined && !readOnlyFlag.startsWith("--"))
+      throw new ManifestError([`signIn method ${method.id}: readOnly starts with the flag the command takes`])
+    const flags = [method.address, method.clientFile, method.portal, method.appId, method.owner, readOnlyFlag].filter(
       (flag) => flag !== undefined,
     )
     const missing = flags.filter((flag) => !takes(path, flag))
     if (missing.length > 0)
       throw new ManifestError([`signIn method ${method.id}: \`${path}\` takes no ${missing.join(" or ")}`])
-    if (rest.some((word) => word.includes("{")))
+    if ([...rest, ...(method.readOnly ?? [])].some((word) => word.includes("{")))
       throw new ManifestError([`signIn method ${method.id}: {profile} is the only slot Desktop fills in a sign-in`])
   }
 
