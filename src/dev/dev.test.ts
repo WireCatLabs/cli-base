@@ -241,6 +241,32 @@ export const docsRules = (root: string) => ({
     expect(await main(["docs-check", "--rules", "scripts/rules.ts"], io)).toBe(1)
     expect(err).toEqual(["README.md:1: a correction mark on a user page"])
   })
+
+  it("checks a CLI's README for the voice and the install line, also with a rules module", async () => {
+    write("CHANGELOG.md", changelog)
+    write("package.json", JSON.stringify({ name: "@wirecat/x-cli" }))
+    write("contracts/wirecat.json", "{}")
+    write("README.md", "# x: a tool — for agents\n\n```sh\nnpm install -g @wirecat/x-cli\n```\n")
+    write(
+      "scripts/rules.ts",
+      `export const CHANGELOG = { headings: ["Fixed"], unreleased: "Unreleased", ids: [] }
+export const docsRules = (root: string) => ({ files: [root + "/README.md"], ids: [] })
+`,
+    )
+    expect(await main(["docs-check", "--rules", "scripts/rules.ts"], io)).toBe(1)
+    expect(err).toEqual([
+      `README.md:1: a long dash: use a full stop, a comma or " - "`,
+      `README.md:4: the first install command is not the standard line in a code block: "pnpm add -g @wirecat/x-cli   # or: npm install -g @wirecat/x-cli"`,
+    ])
+  })
+
+  it("checks only the voice of a library's README, which has no WireCat manifest", async () => {
+    write("CHANGELOG.md", changelog)
+    write("package.json", JSON.stringify({ name: "@wirecat/x-kit" }))
+    write("README.md", "# x-kit\n\nBuild a CLI; ship it.\n")
+    expect(await main(["docs-check"], io)).toBe(1)
+    expect(err).toEqual([`README.md:3: a semicolon: use a full stop, a comma or "and"`])
+  })
 })
 
 describe("test-matrix", () => {
