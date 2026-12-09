@@ -3,7 +3,8 @@
 ## Scope
 
 How a CLI chooses an account: the profile is always explicit, a read across accounts covers all of them and says so,
-scope flags work the same everywhere, and sign-in has the same four commands in every CLI.
+scope flags work the same everywhere, sign-in has the same four commands in every CLI, and every CLI that signs in
+can remove an account.
 
 A **profile** is the name of one login of a CLI on one computer, for example `personal` or `work`. One profile can
 hold a personal session, a bot token, or both.
@@ -236,6 +237,30 @@ facts), is visible in every group. Without the lock, a group is a convenience an
   (`config set account_groups.<name>`); they refuse `all` and `bots` but not a wcat command word.
 - **Applies to:** wcat, and cli-core's source lists in every CLI. **Since:** cli-base 0.86.0. **Rulings:** NEED-2378,
   NEED-2389.
+
+### WC-ACCT-14 · Every CLI that signs in has `account remove`
+
+A CLI with `session start` also has `<cli> <profile> account remove --keep-data|--delete-data`, with `--dry-run` and
+`--yes`. It is cli-core's `accountRemoveCommand`, mounted under the CLI's own `account` group
+([WC-CMD-34](commands.md#wc-cmd-34--mount-cli-cores-shared-command-at-a-reserved-path-never-one-of-your-own)). The
+CLI hands it a `signOut` hook that removes the profile's sign-in from the keyring the way the CLI keeps it, through
+cli-core's token store or its OAuth keeper, and names its per-profile files in the other hooks. cli-core then removes
+the profile's config section and its own files, and with `--delete-data` the account's data in the store.
+
+`session end` only signs out. `account remove` forgets the profile on this computer.
+
+- **Why:** WireCat Desktop removes an account with `account remove`, read from the manifest's `accountRemove.remove`.
+  A CLI without it leaves the owner a profile that Desktop can sign out but never remove. The audit of 07.12.2026 found
+  three CLIs that sign in without it: wordpress, linear and github.
+- **Enforced by:** `missing-account-remove`.
+- **How it is checked:** the lint and the family audit read the CLI's command tree and report a tree that has
+  `session start` and no `account remove`. For now it is a warning: the lint and the audit print it and pass. It
+  becomes an error in the cli-base release after cli-template mounts `accountRemoveCommand`, since every CLI made
+  from the template starts from its tree.
+- **Example:** `lnr personal account remove --keep-data --yes` forgets the Linear API key and the profile, and the
+  copied issues stay searchable. `--delete-data` deletes them too. The answer names what went under `removed`.
+- **Exceptions:** none. wcat signs in to no account (WC-ACCT-12), so it is not checked.
+- **Applies to:** every CLI that signs in. **Since:** the release after cli-base 3.5.0. **Rulings:** NEED-3034.
 
 ## Sources
 

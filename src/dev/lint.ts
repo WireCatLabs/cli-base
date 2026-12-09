@@ -87,6 +87,7 @@ export const RESERVED_COMMANDS: readonly { path: string; leaves?: readonly strin
  */
 export const WARNING_RULES: ReadonlySet<string> = new Set([
   "reserved-shared-command",
+  "missing-account-remove",
   "skill-description-size",
   "skill-size",
   "skill-reference-size",
@@ -580,6 +581,18 @@ const CHECKS: Record<string, Check> = {
             },
           ]
     })
+  },
+  "missing-account-remove": (document) => {
+    const paths = new Set(walk(document.commands).map(label))
+    return paths.has("session start") && !paths.has("account remove")
+      ? [
+          {
+            target: "account remove",
+            message:
+              "the CLI signs in but cannot remove an account: mount cli-core's `accountRemoveCommand` under `account`",
+          },
+        ]
+      : []
   },
   "raw-network": (_document, _vocabulary, context) => (context.network ? rawNetwork(context.network) : []),
   "undeclared-host": (_document, _vocabulary, context) => (context.network ? undeclaredHosts(context.network) : []),

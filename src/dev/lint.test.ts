@@ -85,6 +85,11 @@ const failing: Record<string, (root: Command) => void> = {
       1,
     )
   },
+  "missing-account-remove": (root) =>
+    ran(root.command("session").description("sign in").command("start").description("sign in"), {
+      examples: ["tool work session start"],
+      origin: "cli-core",
+    }),
   "reserved-shared-command": (root) =>
     ran(root.command("doctor").description("check this machine"), { examples: ["tool doctor"] }),
   "unknown-verb": (root) =>
@@ -484,6 +489,19 @@ describe("lint rules", () => {
           "session status, session list built by the CLI. Mount cli-core's `tokenSessionCommand`, `oauthSessionCommand` or `messengerSessionCommands`, or add an override with the reason",
       },
     ])
+  })
+
+  it("passes missing-account-remove for a CLI that signs in and removes, and for one that never signs in", () => {
+    const root = clean()
+    const session = root.command("session").description("sign in and out")
+    ran(session.command("start").description("sign in"), { examples: ["tool work session start"], origin: "cli-core" })
+    const account = root.command("account").description("this profile on this computer")
+    ran(account.command("remove").description("remove this profile"), {
+      examples: ["tool work account remove --keep-data"],
+      origin: "cli-core",
+    })
+    expect(lintOf(root).filter((one) => one.rule === "missing-account-remove")).toEqual([])
+    expect(lintOf(clean()).filter((one) => one.rule === "missing-account-remove")).toEqual([])
   })
 
   it("passes the guided first run, setup --agent, as tg and wa have it", () => {
@@ -1091,7 +1109,8 @@ describe("cli-dev lint", () => {
   const lint = async (...args: string[]) => main(["lint", "--commands", "commands.json", ...args], io)
   const broken = () => {
     const tree = clean()
-    for (const breakIt of Object.values(failing)) breakIt(tree)
+    // Its fixture marks `session start` as cli-core's, which turns on the baseline's ownership check these tests leave off.
+    for (const [rule, breakIt] of Object.entries(failing)) if (rule !== "missing-account-remove") breakIt(tree)
     return tree
   }
 
