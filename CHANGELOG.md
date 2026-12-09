@@ -8,6 +8,28 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.5.0 — 09.12.2026
+
+### Added
+
+- **`--access <level>` is in the shared flag list.** drive and gcal take `session start --access read|write`: write,
+  the default, asks the provider for read and write, and read asks for reading only
+  ([WC-PERM-25](docs/standards/permissions.md)). Audits and the generated docs now know the flag and its meaning.
+- **A WireCat tool's sign-in method may name its read-only words.** `signIn.methods[].readOnly` holds the words
+  Desktop adds when the person turns changes off (`["--access", "read"]`), and `readOnlyMinVersion` the first version
+  of the tool that takes them. Desktop's catalog already states both for drive and gcal, and a manifest without them
+  shows up as drift. The build refuses `readOnly` whose flag the sign-in command does not take, a slot in it, or
+  `readOnlyMinVersion` alone, and both keys come only from `@wirecat` packages. Desktop 0.12.15 and older refuse a
+  tool for a method key they do not read, so declare them once Desktop 0.12.16 is what people run.
+
+### Changed — may break callers
+
+- **WC-MCP-8: `mcp add` needs no `--allow-writes`.** WireCat tools read and write by default, with
+  switches that turn writes off, so `mcp add <client>` installs the server and says how many of its tools may write
+  and how to turn writes off. It still takes `--allow-writes` and ignores it. The flag list now describes
+  `--allow-writes` by its remaining use, a generic call that changes the source. cli-core makes the change to the
+  command.
+
 ## 3.4.1 — 09.12.2026
 
 ### Fixed
