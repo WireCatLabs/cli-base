@@ -8,6 +8,31 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.6.0 — 09.12.2026
+
+### Added
+
+- **WC-ACCT-14: every CLI that signs in has `account remove`.** WireCat Desktop removes an account with it, so a CLI
+  with `session start` also mounts cli-core's `accountRemoveCommand` under its own `account` group
+  ([WC-ACCT-14](docs/standards/accounts.md)).
+- **`cli-dev lint` checks it.** The new rule `missing-account-remove` reports a command tree with `session start` and
+  no `account remove`.
+- **The README checks are exported for a CLI's own docs script.** `readmeProblems(root)`, `voiceProblems` and
+  `installBlockProblems` come from `@wirecat/cli-base/release`. tg-cli and drive-cli, which run their own docs check,
+  call `readmeProblems(root)` to check what `cli-dev docs-check` checks.
+
+### Changed — may break callers
+
+- **`missing-account-remove` fails `cli-dev lint` and the family audit.** A CLI with `session start` and no
+  `account remove` now fails at its next bump. Mount cli-core's `accountRemoveCommand` under an `account` group, as
+  cli-template does in `src/commands/account.ts` ([WC-ACCT-14](docs/standards/accounts.md)).
+- **`cli-dev docs-check` checks the README's voice and install line.** `README.md` may have no long dash, no
+  semicolon and no hype word outside code ([WC-DOC-25](docs/standards/docs.md)). In a CLI, the repository with a
+  `contracts/wirecat.json` manifest, the first global install must be the standard line in a code block,
+  `pnpm add -g @wirecat/<package>   # or: npm install -g @wirecat/<package>`
+  ([WC-DOC-26](docs/standards/docs.md)). A CLI whose README breaks either rule fails `pnpm docs:check` after it
+  bumps cli-base. Fix the README first, and the failure lists each line to change.
+
 ## 3.5.0 — 09.12.2026
 
 ### Added
