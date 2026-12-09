@@ -164,6 +164,13 @@ export const LINT_RULES: LintRule[] = defineLintRules([
       "`session start|status|end|list`, `doctor`, `mcp`, `account remove`, `mirrors` and `complete` are cli-core's shared commands, never built by the CLI",
   },
   {
+    id: "missing-account-remove",
+    severity: "high",
+    scope: "group",
+    summary:
+      "a CLI that signs in (`session start`) also has `account remove`, which WireCat Desktop removes an account with",
+  },
+  {
     id: "skill-description-size",
     severity: "medium",
     scope: "skill",

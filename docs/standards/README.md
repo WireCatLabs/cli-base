@@ -32,7 +32,7 @@ the four steps that need a person. A new CLI is ready for its first release when
 | [Commands](commands.md) | `CMD` | 35 | Paths, vocabulary, flags, arguments, effects, lifetime, query, help, external references, joining `wcat`, settings in the config file, refs, network hosts, the generated `api` group, the paths cli-core reserves, the `WC` environment prefix |
 | [Output](output.md) | `OUT` | 25 | Data on stdout only, envelopes, errors, exit codes, partial answers, projection, list results in a TypeScript API |
 | [MCP](mcp.md) | `MCP` | 13 | The MCP tools, how they come from commands, what each permission shows |
-| [Accounts](accounts.md) | `ACCT` | 13 | The explicit profile, reads across accounts, scope flags, linked identities, sign-in commands, wcat's account groups |
+| [Accounts](accounts.md) | `ACCT` | 14 | The explicit profile, reads across accounts, scope flags, linked identities, sign-in commands, wcat's account groups, removing an account |
 | [Permissions](permissions.md) | `PERM` | 25 | Levels, keys, defaults, hard limits, the write guard and its journal, handing the keys to cli-core, the write switches, sign-in with write |
 | [Architecture](architecture.md) | `ARCH` | 19 | Layers, dependency direction, vendor types, what goes in which package, the command tree built once |
 | [Lifecycle](lifecycle.md) | `LIFE` | 17 | Opening late, who closes, deadlines, long-running commands, the `serve` relay, resumable syncs and their request budget, the run log, provider requests inside the run, request timeouts and retries |

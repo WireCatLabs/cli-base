@@ -581,6 +581,18 @@ const CHECKS: Record<string, Check> = {
           ]
     })
   },
+  "missing-account-remove": (document) => {
+    const paths = new Set(walk(document.commands).map(label))
+    return paths.has("session start") && !paths.has("account remove")
+      ? [
+          {
+            target: "account remove",
+            message:
+              "the CLI signs in but cannot remove an account: mount cli-core's `accountRemoveCommand` under `account`",
+          },
+        ]
+      : []
+  },
   "raw-network": (_document, _vocabulary, context) => (context.network ? rawNetwork(context.network) : []),
   "undeclared-host": (_document, _vocabulary, context) => (context.network ? undeclaredHosts(context.network) : []),
   "result-shape": (_document, _vocabulary, context) => (context.declarations ? resultShape(context.declarations) : []),
