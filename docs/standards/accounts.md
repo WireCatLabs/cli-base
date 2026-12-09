@@ -254,9 +254,8 @@ the profile's config section and its own files, and with `--delete-data` the acc
   three CLIs that sign in without it: wordpress, linear and github.
 - **Enforced by:** `missing-account-remove`.
 - **How it is checked:** the lint and the family audit read the CLI's command tree and report a tree that has
-  `session start` and no `account remove`. For now it is a warning: the lint and the audit print it and pass. It
-  becomes an error in the cli-base release after cli-template mounts `accountRemoveCommand`, since every CLI made
-  from the template starts from its tree.
+  `session start` and no `account remove`, and fail on it. cli-template mounts `accountRemoveCommand`, so every CLI
+  made from it starts with the command.
 - **Example:** `lnr personal account remove --keep-data --yes` forgets the Linear API key and the profile, and the
   copied issues stay searchable. `--delete-data` deletes them too. The answer names what went under `removed`.
 - **Exceptions:** none. wcat signs in to no account (WC-ACCT-12), so it is not checked.
