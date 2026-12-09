@@ -440,6 +440,40 @@ describe("buildManifest", () => {
     expect(() => built({ ...mail, clientId: "Google Client" })).toThrow("a snake_case setting name")
   })
 
+  it("passes the words that ask for reading only, when the sign-in command takes their flag", () => {
+    const tree = program()
+    tree.commands
+      .find((command) => command.name() === "session")
+      ?.commands.find((c) => c.name() === "start")
+      ?.option("--access <access>", "read or write")
+    const commands = describeProgram(tree)
+    const browser = {
+      id: "browser",
+      label: "Browser",
+      words: ["{profile}", "session", "start", "--json"],
+      readOnly: ["--access", "read"],
+      readOnlyMinVersion: "0.82.0",
+    } as const
+    const signIn = (method: object) => ({ ...identity.signIn, methods: [method] }) as ManifestIdentity["signIn"]
+    const built = (method: object, on = commands, name = "@wirecat/acme-cli") =>
+      buildManifest({
+        identity: { ...identity, signIn: signIn(method) },
+        commands: on,
+        pkg: { ...pkg, name },
+        skills: true,
+      })
+
+    expect(built(browser).desktop.signIn?.methods).toEqual([browser])
+    expect(() => built(browser, describeProgram(program()))).toThrow("`session start` takes no --access")
+    expect(() => built({ ...browser, readOnly: undefined })).toThrow("readOnlyMinVersion goes with readOnly")
+    expect(() => built({ ...browser, readOnly: ["read"] })).toThrow("readOnly starts with the flag")
+    expect(() => built({ ...browser, readOnly: ["--access", "{access}"] })).toThrow("the only slot")
+    expect(() => built({ ...browser, readOnlyMinVersion: "next" })).toThrow("a version: 1.2.3")
+    expect(() => built(browser, commands, "@example/acme-cli")).toThrow(
+      "Desktop takes readOnly, readOnlyMinVersion only from WireCat's own @wirecat packages",
+    )
+  })
+
   it("passes an application password sign-in's site and login flags, only when its command takes both", () => {
     const appPassword = {
       id: "app-password",
