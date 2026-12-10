@@ -619,6 +619,7 @@ export const HOW_FLAGS: VocabularyFlag[] = [
     type: "switch",
     meaning: "also connect once and read the account; sends nothing",
   },
+  { name: "--full-check", role: "action", type: "switch", meaning: "also read the whole store and every search index" },
   {
     name: "--sync-first",
     role: "action",
