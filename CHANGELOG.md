@@ -8,6 +8,22 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.6.1 — 10.12.2026
+
+### Added
+
+- **`--full-check` is a vocabulary flag** (role `action`, a switch): also read the whole store and every search index.
+  wcat's `doctor --full-check` uses it for the full store check that `--deep` used to name. `--deep <n>` keeps its
+  meaning, a count. The family audit records `doctor --full-check` as a wcat-only difference, as it did for
+  `doctor --deep`.
+
+### Fixed
+
+- **`cli-dev audit` no longer accepts `doctor --deep` as a wcat-only option.** wcat hid `doctor --deep` from help and
+  from `commands --json`, and `wcat store recover` is now its deep check of the store. The audit of wcat's build
+  reported the old difference as stale in the `all`, `mail-shared` and `shared-roots` groups. Until a wcat release
+  carries the change, an audit over the published wcat shows `doctor --deep` as a new finding.
+
 ## 3.6.0 — 09.12.2026
 
 ### Added
