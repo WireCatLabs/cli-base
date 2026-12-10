@@ -145,6 +145,15 @@ const WCAT_MCP_SUMMARIES = ["mcp", "mcp serve"].map((path) => ({
   reason: "wcat has no profiles, so its mcp commands serve wcat's commands rather than a profile's",
 }))
 
+const WCAT_DOCTOR_FULL_CHECK = {
+  rule: "same-path-contract",
+  target: "doctor --full-check",
+  only: "wcat",
+  reason:
+    "wcat's doctor also checks its own store in full (cli-memo #672); cli-core's shared doctor stays quick and " +
+    "leaves the full check to each CLI, and no other CLI has one",
+}
+
 // The family audit measured these first in cli-base 0.98.0, as warnings; they fail since NEED-2578. Reviewed on
 // 2026-11-30 against the 18 published CLIs: the entity and reason differences that no CLI shows any more were removed,
 // and these three still hold. The target names no CLI list: whoever shares the entity or reason, the difference holds.
@@ -181,7 +190,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
     name: "all",
     members: ["tg", "max", "wcat", "zm", "wa"],
     covers: ["commands", "doctor", "skill", "mcp", "upgrade", "search", "notes", "meetings"],
-    differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES],
+    differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES, WCAT_DOCTOR_FULL_CHECK],
   },
   // mail's `search messages` is cli-core's mail search, not the messengers' command: --complete took their 20-odd
   // differences as inherited (https://github.com/WireCatLabs/cli-base/issues/390). mail is compared everywhere else
@@ -190,7 +199,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
     name: "mail-shared",
     members: ["tg", "max", "wcat", "zm", "wa", "mail"],
     covers: ["commands", "doctor", "skill", "mcp", "upgrade", "notes", "meetings"],
-    differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES],
+    differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES, WCAT_DOCTOR_FULL_CHECK],
   },
   // gcal is compared on what it already shares with every CLI; doctor, mcp, search and skill wait until the published
   // CLIs agree there (https://github.com/WireCatLabs/cli-base/issues/390), then gcal moves back into "all".
@@ -235,7 +244,7 @@ export const PARITY_GROUPS: ParityGroup[] = defineParityGroups([
       "lnkd",
     ],
     covers: ["commands", "doctor", "skill", "mcp", "upgrade"],
-    differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES],
+    differences: [...WCAT_HAS_NO_PROFILES, ...WCAT_MCP_SUMMARIES, WCAT_DOCTOR_FULL_CHECK],
   },
   // The CRM CLIs on cli-core's shared CRM commands. hubspot-cli is not in the family packages, so `audit --family`
   // skips it, as beeline. Only b24 and hubspot have `leads` (amoCRM
