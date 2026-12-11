@@ -27,8 +27,13 @@ Related pages: which account a read covers, and how a read across accounts is as
 - **Why:** one file for every messenger and account lets search, backup and export see everything in one place.
 - **Enforced by:** review only.
 - **Example:** `openStore` opens `wirecat.db` in the WireCat folder (`~/.local/share/WireCat/` on Linux,
-  `%LOCALAPPDATA%\WireCat\Data\` on Windows). Rows are keyed by provider and account. `storePath` is the only code
-  that reads `MESSAGING_STORE` and `WIRECAT_STATE_DIR`.
+  `%LOCALAPPDATA%\WireCat\Data\` on Windows). Rows are keyed by provider and account. cli-core's
+  `src/store/path.ts` is the only code that reads `MESSAGING_STORE` and `WIRECAT_STATE_DIR`. A run that moves the
+  tool's own folders (`<PREFIX>_STATE_DIR`, `_CACHE_DIR` or `_CONFIG_DIR`, a moved run in the sense of
+  [WC-SECR-24](security.md#wc-secr-24--a-run-with-moved-folders-shares-the-owners-keyring-entry-and-never-deletes-it))
+  but sets neither variable never opens the owner's real store: cli-core's `run()` gives it
+  `<moved state folder>/wirecat-store` and says so on stderr (`movedRunStore`). A benchmark that moved only tg's
+  folders wrote 50 invented messages into the owner's store on 2026-12-11.
 - **Exceptions:** none. Older documents that name `messages.db` describe a store that is no longer used.
 - **Applies to:** CLIs that keep local data through cli-core (tg, max, wa, wcat, drive, zoom, gcal, b24). **Since:** cli-base 0.41.0.
   **Rulings:** NEED-383.
