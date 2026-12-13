@@ -40,6 +40,7 @@ BatchResult · type · error: ReturnType<typeof errorObjectOf>["error"];
 BatchResult · type · complete: false;
 BatchResult · type · });
 CREDENTIAL_STORAGE · const · export declare const CREDENTIAL_STORAGE: readonly ["auto", "keyring", "file"];
+CREDENTIAL_STORAGE_ENV · const · export declare const CREDENTIAL_STORAGE_ENV = "WIRECAT_CREDENTIAL_STORAGE";
 CatchCrashesOptions · interface · export interface CatchCrashesOptions extends FailureContext {
 CatchCrashesOptions · interface · cli: string;
 CatchCrashesOptions · interface · interactive: boolean;
@@ -70,7 +71,7 @@ CredentialSource · type · export type CredentialSource = "environment" | "keyr
 CredentialStorage · type · export type CredentialStorage = (typeof CREDENTIAL_STORAGE)[number];
 Credentials · class · export declare class Credentials {
 Credentials · class · constructor(options: CredentialsOptions);
-Credentials · class · read(account: string): StoredCredential | undefined;
+Credentials · class · read(account: string, options?: ReadOptions): StoredCredential | undefined;
 Credentials · class · write(account: string, secret: string, options?: WriteOptions): CredentialSource;
 Credentials · class · remove(account: string): CredentialSource[];
 Credentials · class · }
@@ -148,6 +149,9 @@ PrettyOptions · interface · export interface PrettyOptions {
 PrettyOptions · interface · color: boolean;
 PrettyOptions · interface · }
 RENDER_FORMATS · const · export declare const RENDER_FORMATS: readonly ["pretty", "json", "jsonl"];
+ReadOptions · interface · export interface ReadOptions {
+ReadOptions · interface · signIn?: boolean;
+ReadOptions · interface · }
 RecordInput · interface · export interface RecordInput {
 RecordInput · interface · severity: LogSeverity;
 RecordInput · interface · event: object;
@@ -224,6 +228,7 @@ configFilePath · const · export declare const configFilePath: (configDir: stri
 createDeadline · const · export declare const createDeadline: ({ timeoutMs, signal, sleep }?: DeadlineOptions) => Deadline;
 createRecordLog · const · export declare const createRecordLog: ({ to, runId, command, resource, traceId, redact, allow, onError, now, }: RecordLogOptions) => Logger;
 createRenderer · const · export declare const createRenderer: ({ format, color, streams, quiet, }: RendererOptions) => Renderer;
+credentialStorageOf · const · export declare const credentialStorageOf: (raw: string, given?: string) => "keyring" | "file";
 errorCodes · const · export declare const errorCodes: readonly ["validation_error", "configuration_error", "authentication_error", "permission_error", "not_found", "confirmation_required", "rate_limited", "timeout", "network_error", "provider_error", "provider_unavailable", "invalid_response", "outcome_unknown", "conflict", "cancelled"];
 errorObjectOf · const · export declare const errorObjectOf: (failure: unknown, context?: FailureContext) => ErrorObject;
 errorRecordOf · const · export declare const errorRecordOf: (failure: unknown, object: ErrorObject, options: ErrorRecordOptions) => ErrorRecord;
