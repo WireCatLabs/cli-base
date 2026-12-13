@@ -33,7 +33,13 @@ Related pages: which account a read covers, and how a read across accounts is as
   [WC-SECR-24](security.md#wc-secr-24--a-run-with-moved-folders-shares-the-owners-keyring-entry-and-never-deletes-it))
   but sets neither variable never opens the owner's real store: cli-core's `run()` gives it
   `<moved state folder>/wirecat-store` and says so on stderr (`movedRunStore`). A benchmark that moved only tg's
-  folders wrote 50 invented messages into the owner's store on 2026-12-11.
+  folders wrote 50 invented messages into the owner's store on 2026-12-11. The rule works both ways: a run that moves
+  the store into a temp folder (`WIRECAT_STATE_DIR` or `MESSAGING_STORE` under the system temp folder, `/tmp` or
+  `/var/tmp`) but not the tool's own `<PREFIX>_STATE_DIR` gets `<store folder>/<command>-state` for its runs,
+  schedules and locks, with one stderr line that names the variable (`movedStoreState`). A test run that set only
+  `WIRECAT_STATE_DIR` wrote its run records into the owner's `~/.local/share/wcat/runs` on 2026-12-13. A variable the
+  run sets always wins. A store moved anywhere else (another disk) is the owner's choice, and a normal run is
+  unchanged.
 - **Exceptions:** none. Older documents that name `messages.db` describe a store that is no longer used.
 - **Applies to:** CLIs that keep local data through cli-core (tg, max, wa, wcat, drive, zoom, gcal, b24). **Since:** cli-base 0.41.0.
   **Rulings:** NEED-383.
