@@ -375,6 +375,14 @@ describe("installBlockProblems", () => {
     expect(installBlockProblems("R", block(two), pkg)).toEqual([])
   })
 
+  it("passes the standard line of a CLI published outside @wirecat", () => {
+    const own = "@example/demo-cli"
+    expect(installBlockProblems("R", block(`pnpm add -g ${own}   # or: npm install -g ${own}`), own)).toEqual([])
+    expect(
+      installBlockProblems("R", block("pnpm add -g demo-cli   # or: npm install -g demo-cli"), "demo-cli"),
+    ).toEqual([])
+  })
+
   it("names npm first, a different npm line, a line outside code and no install at all", () => {
     const standard = `"pnpm add -g ${pkg}   # or: npm install -g ${pkg}"`
     const wrong = `the first install command is not the standard line in a code block: ${standard}`

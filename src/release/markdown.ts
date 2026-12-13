@@ -225,12 +225,15 @@ export const voiceProblems = (name: string, text: string): string[] => {
     })
 }
 
-const STANDARD_INSTALL = /^pnpm add -g ((?:@wirecat\/[\w.-]+ )*@wirecat\/[\w.-]+)\s+# (?:or|или): npm install -g (.+)$/
+// Any scope: a CLI made outside WireCat with `new --preset generic` publishes under its own.
+const STANDARD_INSTALL =
+  /^pnpm add -g ((?:@?[\w.-]+\/?[\w.-]* )*@?[\w.-]+\/?[\w.-]*)\s+# (?:or|или): npm install -g (.+)$/
 const INSTALL = /^(?:pnpm add|npm install|npm i|yarn global add|bun add)\s+(?:-g|--global)\b/
 
 /**
  * WC-DOC-26: the first global install a CLI's README shows is the standard line, pnpm first and npm beside it, in a
- * code block: `pnpm add -g @wirecat/x-cli   # or: npm install -g @wirecat/x-cli` (`# или:` in Russian).
+ * code block: `pnpm add -g @wirecat/x-cli   # or: npm install -g @wirecat/x-cli` (`# или:` in Russian), whatever the
+ * package's scope.
  */
 export const installBlockProblems = (name: string, text: string, pkg: string): string[] => {
   const masked = withoutCode(text).split("\n")
