@@ -179,6 +179,88 @@ describe("Credentials", () => {
     expect(caught(() => credentials.read("default"))).toMatchObject({ details: UNREACHABLE })
   })
 
+  it("lets a sign-in go on when the keyring does not answer, and lands it in the file with one warning", () => {
+    const configDir = dir()
+    const warnings: string[] = []
+    const credentials = make({ configDir, keyring: brokenKeyring(STALE_BUS), warn: (m) => warnings.push(m) })
+
+    expect(credentials.read("default", { signIn: true })).toBeUndefined()
+    expect(credentials.write("default", "new", { signIn: true })).toBe("file")
+    expect(credentials.read("default")).toEqual({ secret: "new", source: "file" })
+    expect(statSync(join(configDir, "credentials.json")).mode & 0o777).toBe(0o600)
+    expect(statSync(configDir).mode & 0o077).toBe(0)
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain(join(configDir, "credentials.json"))
+    expect(warnings[0]).toContain("WIRECAT_CREDENTIAL_STORAGE=file")
+  })
+
+  it("still refuses a sign-in's read when the caller demanded the keyring", () => {
+    const credentials = make({ keyring: brokenKeyring(STALE_BUS), storage: "keyring" })
+    expect(caught(() => credentials.read("default", { signIn: true }))).toMatchObject({ details: UNREACHABLE })
+  })
+
+  it("reads another account as absent once the file holds sign-ins on a computer without a keyring", () => {
+    const configDir = dir()
+    const warnings: string[] = []
+    make({ configDir, keyring: brokenKeyring() }).write("default", "kept")
+    const credentials = make({ configDir, keyring: brokenKeyring(), warn: (m) => warnings.push(m) })
+
+    expect(credentials.read("proxy")).toBeUndefined()
+    expect(credentials.read("default")).toEqual({ secret: "kept", source: "file" })
+    expect(warnings).toHaveLength(1)
+  })
+
+  it("names the flag and the variable in the unreachable error", () => {
+    const error = caught(() => make({ keyring: brokenKeyring(STALE_BUS) }).read("default"))
+    expect(error.message).toContain("--credential-storage file")
+    expect(error.message).toContain("WIRECAT_CREDENTIAL_STORAGE=file")
+  })
+
+  it("uses only the file when WIRECAT_CREDENTIAL_STORAGE is file", () => {
+    const configDir = dir()
+    const keyring = memoryKeyring({ "max-cli:default": "in-keyring" })
+    const warnings: string[] = []
+    const credentials = make({
+      configDir,
+      keyring,
+      env: { WIRECAT_CREDENTIAL_STORAGE: "file" },
+      warn: (m) => warnings.push(m),
+    })
+
+    expect(credentials.read("default")).toBeUndefined()
+    expect(credentials.write("work", "s3cret", { signIn: true })).toBe("file")
+    expect(keyring.entries.has("max-cli:work")).toBe(false)
+    expect(credentials.remove("work")).toEqual(["file"])
+    expect(keyring.entries.get("max-cli:default")).toBe("in-keyring")
+    expect(warnings).toEqual([])
+  })
+
+  it("never reaches a broken keyring when WIRECAT_CREDENTIAL_STORAGE is file", () => {
+    const credentials = make({ keyring: brokenKeyring(STALE_BUS), env: { WIRECAT_CREDENTIAL_STORAGE: "file" } })
+    expect(credentials.read("default")).toBeUndefined()
+    expect(credentials.write("default", "s3cret")).toBe("file")
+  })
+
+  it("keeps the default when WIRECAT_CREDENTIAL_STORAGE is keyring or empty", () => {
+    for (const value of ["keyring", ""]) {
+      const keyring = memoryKeyring()
+      make({ keyring, env: { WIRECAT_CREDENTIAL_STORAGE: value } }).write("default", "s3cret")
+      expect(keyring.entries.get("max-cli:default")).toBe("s3cret")
+    }
+  })
+
+  it("lets a storage the code passes win over WIRECAT_CREDENTIAL_STORAGE", () => {
+    const keyring = memoryKeyring()
+    make({ keyring, storage: "keyring", env: { WIRECAT_CREDENTIAL_STORAGE: "file" } }).write("default", "s3cret")
+    expect(keyring.entries.get("max-cli:default")).toBe("s3cret")
+  })
+
+  it("refuses a WIRECAT_CREDENTIAL_STORAGE it does not know, naming the variable", () => {
+    const error = caught(() => make({ env: { WIRECAT_CREDENTIAL_STORAGE: "disk" } }))
+    expect(error).toMatchObject({ code: "validation_error" })
+    expect(error.message).toContain("WIRECAT_CREDENTIAL_STORAGE takes keyring or file")
+  })
+
   it("warns once per run, however many profiles it opens", () => {
     const env = {}
     const warnings: string[] = []
