@@ -388,7 +388,8 @@ export const HOW_FLAGS: VocabularyFlag[] = [
     value: "<storage>",
     role: "mode",
     type: "choice",
-    meaning: "where a sign-in is kept: keyring, which falls back to a private file by itself, or file (WC-SECR-4)",
+    meaning:
+      "where sign-ins are kept: keyring, which falls back to a private file by itself, or file; on every command, as WIRECAT_CREDENTIAL_STORAGE (WC-SECR-4)",
   },
   { name: "--checkpoint", value: "<file>", role: "mode", type: "path", meaning: "keep resume progress in this file" },
   { name: "--site", value: "<address>", role: "mode", type: "string", meaning: "the owner's site a sign-in is for" },

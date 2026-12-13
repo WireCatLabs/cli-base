@@ -67,13 +67,27 @@ name. Any other top-level key is written as `[not allowed]`. A key that names co
 ### WC-SECR-4 · Secrets come from the environment, then the OS keyring, then a private file
 
 cli-base's `Credentials` reads the environment variable first (for CI), then the OS keyring, then a file with mode
-`0600` in the CLI's own folder. Storage is the keyring by default (`auto`): when the keyring fails (locked, not
-running, no D-Bus), the CLI uses the file without asking, warns once on stderr, and the answer that saved the secret
-says where it went (gcal: `credential_storage: "file"`). `--credential-storage file` on the sign-in command chooses
-the file outright; help and docs discourage it. Once the file holds a secret, it is read from the file, so a locked
-keyring is not tried again for it; the next sign-in that reaches the keyring moves it back and removes the file copy.
-`Credentials` in `auto` does all of this: the CLI passes `{ signIn: true }` to `write` for a new sign-in and nothing
-for a refresh.
+`0600` in the CLI's own folder (the folder `0700`). Storage is the keyring by default (`auto`): when the keyring fails
+(locked, not running, no D-Bus, no Secret Service), the CLI uses the file without asking, warns once on stderr naming
+the file, and the answer that saved the secret says where it went (gcal: `credential_storage: "file"`, tg:
+`app_keys: "file"`). Every CLI behaves the same way on a computer with no keyring at all, such as a headless Linux
+board reached over SSH:
+
+- **Sign-in.** `setup`, `session start` and every other sign-in read the old entry with `read(account, { signIn: true })`:
+  a keyring that does not answer counts as no old entry, so the sign-in goes on and lands in the file. No sign-in
+  stops on `keyring.unreachable`.
+- **Later commands.** A secret in the file is read from the file, so a locked keyring is not tried again for it. Once
+  the file holds sign-ins, an account the keyring cannot answer is absent, with the same one warning. With no file
+  at all, a failed read throws `keyring.unreachable`, which names the cause and the fix: a stale session bus must not
+  look like "not signed in".
+- **Choosing the file.** `--credential-storage file` chooses the file outright, on any command of any CLI (a global
+  option, from cli-core's program); `WIRECAT_CREDENTIAL_STORAGE=file` says the same for every WireCat CLI on the
+  computer. `keyring`, or the variable unset, is the default. The option wins over the variable, and a `storage` the
+  code passes wins over both. Help and docs discourage the file where a keyring exists.
+
+The next sign-in that reaches the keyring moves the secret back and removes the file copy. `Credentials` in `auto`
+does all of this: the CLI passes `{ signIn: true }` to `read` before a sign-in and to `write` for a new sign-in, and
+nothing for a refresh.
 No CLI asks which store to use, and none is keyring-only.
 The keyring service is the CLI's app name, `appName` in its identity (`max-cli`, `gcal-cli`, `wcat`), not
 the command word people type (`max`, `gcal`). A run with moved folders reads the same entry, writes a temporary one,
@@ -81,8 +95,9 @@ and never replaces or deletes the owner's
 ([WC-SECR-24](#wc-secr-24--a-run-with-moved-folders-shares-the-owners-keyring-entry-and-never-deletes-it)).
 
 - **Why:** the keyring is the safest store on the computer, and a sign-in that fails on a server or in a container
-  because no keyring runs there is a broken CLI, not a safe one.
-- **Enforced by:** `src/credentials.test.ts`.
+  because no keyring runs there is a broken CLI, not a safe one. `tg <profile> setup` on a headless board stopped at
+  once on `keyring.unreachable`, and tg had no option to choose the file (2026-12-13).
+- **Enforced by:** `src/credentials.test.ts` · `cli-core: src/cli/token-session.test.ts`.
 - **Example:** a bot token is read from `MAX_BOT_TOKEN`, then the keyring entry `bot:<profile>`, then the file.
   `gcal personal session start` on a computer without a keyring signs in, warns once, and answers
   `credential_storage: "file"`.
@@ -90,8 +105,10 @@ and never replaces or deletes the owner's
   the keyring (WhatsApp's `private.db`, tg's session file), is an owner-only file under
   [WC-SECR-10](#wc-secr-10--private-files-are-written-atomically-with-private-modes) instead. A copy between two
   profiles that must land in the keyring (cli-core's bot transfer) may use `storage: "keyring"`.
-- **Applies to:** all CLIs. **Since:** cli-base 0.41.0. **Rulings:** NEED-295; owner, 2026-10-31 (never ask, keyring
-  by default, fall back to a file on error, a discouraged flag for the file).
+- **Applies to:** all CLIs. **Since:** cli-base 0.41.0 (no-keyring sign-in and `WIRECAT_CREDENTIAL_STORAGE`: the
+  release after 3.6.1). **Rulings:** NEED-295; owner, 2026-10-31 (never ask, keyring by default, fall back to a file on
+  error, a discouraged flag for the file); owner, 2026-12-13 (every CLI falls back to the file with a warning during
+  setup, and every CLI takes the same flag for the file).
 
 ### WC-SECR-5 · A secret is never taken on the command line
 
