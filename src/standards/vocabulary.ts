@@ -173,6 +173,7 @@ const verbs: [string, string][] = [
   ["backup", "copy a file somewhere safe"],
   ["restore", "put a backup back in its place"],
   ["repair", "bring a file's tables to this build's shape without deleting anything"],
+  ["compact", "rewrite a file without its free space and with its parts in order, keeping everything it holds"],
   [
     "rebuild",
     "compute again, from what the store already holds, what the tool derives from it, keeping the owner's decisions",
