@@ -39,6 +39,7 @@ BatchResult · type · status: "error" | "not_run";
 BatchResult · type · error: ReturnType<typeof errorObjectOf>["error"];
 BatchResult · type · complete: false;
 BatchResult · type · });
+CREDENTIALS_UNREACHABLE · const · export declare const CREDENTIALS_UNREACHABLE = "credentials.unreachable";
 CREDENTIAL_STORAGE · const · export declare const CREDENTIAL_STORAGE: readonly ["auto", "keyring", "file"];
 CREDENTIAL_STORAGE_ENV · const · export declare const CREDENTIAL_STORAGE_ENV = "WIRECAT_CREDENTIAL_STORAGE";
 CatchCrashesOptions · interface · export interface CatchCrashesOptions extends FailureContext {
