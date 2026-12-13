@@ -8,6 +8,14 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.8.1 — 13.12.2026
+
+### Fixed
+
+- **`docs-check` takes the standard install line under any package scope.** The README install-line check accepted
+  only `@wirecat/` packages, so a CLI made outside WireCat (cli-template's own end-to-end check builds
+  `@example/demo-cli`) failed on a correct `pnpm add -g <package>   # or: npm install -g <package>` line.
+
 ## 3.8.0 — 13.12.2026
 
 ### Added
