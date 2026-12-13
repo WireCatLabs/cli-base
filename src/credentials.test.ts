@@ -241,12 +241,33 @@ describe("Credentials", () => {
     expect(credentials.write("default", "s3cret")).toBe("file")
   })
 
-  it("keeps the default when WIRECAT_CREDENTIAL_STORAGE is keyring or empty", () => {
-    for (const value of ["keyring", ""]) {
-      const keyring = memoryKeyring()
-      make({ keyring, env: { WIRECAT_CREDENTIAL_STORAGE: value } }).write("default", "s3cret")
-      expect(keyring.entries.get("max-cli:default")).toBe("s3cret")
-    }
+  it("keeps the default when WIRECAT_CREDENTIAL_STORAGE is empty", () => {
+    const keyring = memoryKeyring()
+    make({ keyring, env: { WIRECAT_CREDENTIAL_STORAGE: "" } }).write("default", "s3cret")
+    expect(keyring.entries.get("max-cli:default")).toBe("s3cret")
+  })
+
+  it("uses only the keyring when WIRECAT_CREDENTIAL_STORAGE is keyring, and asks to unlock a locked one", () => {
+    const configDir = dir()
+    make({ configDir, storage: "file" }).write("default", "in-file")
+    const warnings: string[] = []
+    const credentials = make({
+      configDir,
+      keyring: brokenKeyring(STALE_BUS),
+      env: { WIRECAT_CREDENTIAL_STORAGE: "keyring" },
+      warn: (m) => warnings.push(m),
+    })
+
+    const read = caught(() => credentials.read("default", { signIn: true }))
+    expect(read).toMatchObject({ code: "configuration_error", details: UNREACHABLE })
+    expect(read.message).toContain("unlock the keyring")
+    expect(read.message).toContain("WIRECAT_CREDENTIAL_STORAGE=keyring")
+    expect(caught(() => credentials.write("work", "s3cret", { signIn: true }))).toMatchObject({ details: UNREACHABLE })
+    expect(caught(() => credentials.remove("default"))).toMatchObject({ details: UNREACHABLE })
+    expect(JSON.parse(readFileSync(join(configDir, "credentials.json"), "utf8"))).toEqual({
+      default: { secret: "in-file" },
+    })
+    expect(warnings).toEqual([])
   })
 
   it("lets a storage the code passes win over WIRECAT_CREDENTIAL_STORAGE", () => {

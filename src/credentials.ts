@@ -9,9 +9,10 @@ export const CREDENTIAL_STORAGE = ["auto", "keyring", "file"] as const
 export type CredentialStorage = (typeof CREDENTIAL_STORAGE)[number]
 
 /**
- * Chooses the store for every WireCat CLI on the computer: `file`, or `keyring`, the default, which falls back to the
- * file by itself. One name for the whole family, since a computer without a keyring lacks it for every tool. It
- * replaces only the default: a `storage` the code passes wins.
+ * Chooses the store for every WireCat CLI on the computer: `file` only, or `keyring` only, where a locked keyring is an
+ * error and no secret ever touches the file. Unset, the keyring falls back to the file by itself. One name for the
+ * whole family, since a computer without a keyring lacks it for every tool. It replaces only the default: a `storage`
+ * the code passes wins.
  */
 export const CREDENTIAL_STORAGE_ENV = "WIRECAT_CREDENTIAL_STORAGE"
 
@@ -28,7 +29,7 @@ const storageFrom = (given: CredentialStorage | undefined, env: NodeJS.ProcessEn
   if (given !== undefined && given !== "auto") return given
   const chosen = env[CREDENTIAL_STORAGE_ENV]
   if (chosen === undefined || chosen.trim() === "") return "auto"
-  return credentialStorageOf(chosen, CREDENTIAL_STORAGE_ENV) === "file" ? "file" : "auto"
+  return credentialStorageOf(chosen, CREDENTIAL_STORAGE_ENV)
 }
 
 export type CredentialSource = "environment" | "keyring" | "file"
@@ -162,7 +163,7 @@ export class Credentials {
   write(account: string, secret: string, options: WriteOptions = {}): CredentialSource {
     const inFile = this.#storage === "auto" && this.#readFile()?.[account] !== undefined
     if (this.#storage === "keyring" || (this.#storage === "auto" && (options.signIn || !inFile))) {
-      const stored = this.#tryKeyring(() => {
+      const stored = this.#tryKeyring(account, () => {
         this.#keyring.set(this.#temporaryService ?? this.#service, account, secret)
         return true
       })
@@ -189,7 +190,7 @@ export class Credentials {
     const removed: CredentialSource[] = []
 
     if (this.#storage !== "file") {
-      if (this.#tryKeyring(() => this.#keyring.delete(this.#temporaryService ?? this.#service, account))) {
+      if (this.#tryKeyring(account, () => this.#keyring.delete(this.#temporaryService ?? this.#service, account))) {
         removed.push("keyring")
       }
       if (this.#temporaryService && this.#ownersEntryExists(account)) {
@@ -254,23 +255,33 @@ export class Credentials {
   }
 
   #unreachable(account: string, error: unknown): CliError {
-    const where = this.#storage === "keyring" ? "" : `, and ${this.#path()} holds no sign-in for ${account}`
+    const cause = `the OS keyring did not answer (${error instanceof Error ? error.message : String(error)})`
+    const staleBus =
+      "On Linux a restarted session bus is a known cause: log out and back in, or set " +
+      "DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus."
+    if (this.#storage === "keyring") {
+      return new CliError(
+        "configuration_error",
+        `${cause} while reaching ${account}. Only the keyring is used here (${CREDENTIAL_STORAGE_ENV}=keyring or ` +
+          "--credential-storage keyring), so nothing is read from or written to a file: unlock the keyring, or start " +
+          `its service, and try again. ${staleBus}`,
+        { reason: "keyring.unreachable" },
+      )
+    }
     return new CliError(
       "configuration_error",
-      `the OS keyring did not answer (${error instanceof Error ? error.message : String(error)})${where}. ` +
-        "On Linux a restarted session bus is a known cause: log out and back in, or set " +
-        `DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus. On a computer with no keyring, sign in again: the ` +
-        `sign-in goes to the file by itself, or choose it with --credential-storage file or ${CREDENTIAL_STORAGE_ENV}=file.`,
+      `${cause}, and ${this.#path()} holds no sign-in for ${account}. ${staleBus} On a computer with no keyring, sign ` +
+        "in again: the sign-in goes to the file by itself, or choose it with --credential-storage file or " +
+        `${CREDENTIAL_STORAGE_ENV}=file.`,
       { reason: "keyring.unreachable" },
     )
   }
 
-  #tryKeyring<T>(operation: () => T): T | undefined {
-    if (this.#storage === "keyring") return operation()
-
+  #tryKeyring<T>(account: string, operation: () => T): T | undefined {
     try {
       return operation()
     } catch (error) {
+      if (this.#storage === "keyring") throw this.#unreachable(account, error)
       this.#warnUnreachable(error)
       return undefined
     }

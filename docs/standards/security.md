@@ -80,15 +80,19 @@ board reached over SSH:
   the file holds sign-ins, an account the keyring cannot answer is absent, with the same one warning. With no file
   at all, a failed read throws `keyring.unreachable`, which names the cause and the fix: a stale session bus must not
   look like "not signed in".
-- **Choosing the file.** `--credential-storage file` chooses the file outright, on any command of any CLI (a global
+- **Choosing the store.** `--credential-storage file` chooses the file only, on any command of any CLI (a global
   option, from cli-core's program); `WIRECAT_CREDENTIAL_STORAGE=file` says the same for every WireCat CLI on the
-  computer. `keyring`, or the variable unset, is the default. The option wins over the variable, and a `storage` the
-  code passes wins over both. Help and docs discourage the file where a keyring exists.
+  computer. `keyring` (the option or the variable) chooses the keyring only: nothing is read from or written to the
+  file, and a locked or unreachable keyring is a `keyring.unreachable` error that asks to unlock it. A computer that
+  must never keep secrets in a file an agent can read sets `WIRECAT_CREDENTIAL_STORAGE=keyring`. Neither set is the
+  default, the keyring with the file behind it, as above. Any other value is a `validation_error` naming the variable
+  or option and the value. The option wins over the variable, and a `storage` the code passes wins over both. Help and
+  docs discourage the file where a keyring exists.
 
 The next sign-in that reaches the keyring moves the secret back and removes the file copy. `Credentials` in `auto`
 does all of this: the CLI passes `{ signIn: true }` to `read` before a sign-in and to `write` for a new sign-in, and
 nothing for a refresh.
-No CLI asks which store to use, and none is keyring-only.
+No CLI asks which store to use, and none is keyring-only unless the person chose `keyring` as above.
 The keyring service is the CLI's app name, `appName` in its identity (`max-cli`, `gcal-cli`, `wcat`), not
 the command word people type (`max`, `gcal`). A run with moved folders reads the same entry, writes a temporary one,
 and never replaces or deletes the owner's
