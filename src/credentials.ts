@@ -8,6 +8,29 @@ import { homeIsMoved } from "./paths.js"
 export const CREDENTIAL_STORAGE = ["auto", "keyring", "file"] as const
 export type CredentialStorage = (typeof CREDENTIAL_STORAGE)[number]
 
+/**
+ * Chooses the store for every WireCat CLI on the computer: `file`, or `keyring`, the default, which falls back to the
+ * file by itself. One name for the whole family, since a computer without a keyring lacks it for every tool. It
+ * replaces only the default: a `storage` the code passes wins.
+ */
+export const CREDENTIAL_STORAGE_ENV = "WIRECAT_CREDENTIAL_STORAGE"
+
+/** `--credential-storage` and `WIRECAT_CREDENTIAL_STORAGE` take the same two words. */
+export const credentialStorageOf = (raw: string, given = "--credential-storage"): "keyring" | "file" => {
+  const value = raw.trim()
+  if (value === "keyring" || value === "file") return value
+  throw new CliError("validation_error", `${given} takes keyring or file; got ${JSON.stringify(raw)}`, {
+    reason: "input.invalid",
+  })
+}
+
+const storageFrom = (given: CredentialStorage | undefined, env: NodeJS.ProcessEnv): CredentialStorage => {
+  if (given !== undefined && given !== "auto") return given
+  const chosen = env[CREDENTIAL_STORAGE_ENV]
+  if (chosen === undefined || chosen.trim() === "") return "auto"
+  return credentialStorageOf(chosen, CREDENTIAL_STORAGE_ENV) === "file" ? "file" : "auto"
+}
+
 export type CredentialSource = "environment" | "keyring" | "file"
 
 export interface StoredCredential {
@@ -30,6 +53,7 @@ export interface CredentialsOptions {
   isolated?: boolean
   /** Read before the keyring, for CI. */
   envVar?: string
+  /** `auto` or left out: `WIRECAT_CREDENTIAL_STORAGE` in `env` decides, else the keyring with the file behind it. */
   storage?: CredentialStorage
   keyring?: KeyringStore
   env?: NodeJS.ProcessEnv
@@ -54,6 +78,14 @@ export const movedRunService = (service: string, configDir: string): string => `
 
 type FileStore = Record<string, { secret?: string }>
 
+export interface ReadOptions {
+  /**
+   * The read before a sign-in: a keyring that does not answer counts as no previous entry, so the sign-in goes on and
+   * its write lands in the file. Any other read throws `keyring.unreachable` instead.
+   */
+  signIn?: boolean
+}
+
 export interface WriteOptions {
   /**
    * A new sign-in rather than a refresh: it tries the keyring even when the file holds the account, and once the
@@ -69,9 +101,11 @@ const warnedRuns = new WeakSet<NodeJS.ProcessEnv>()
  * Environment first, then the OS keyring, then a file. In `auto`, a file that holds the account is read before the
  * keyring and keeps its refreshes, so a locked keyring is not tried again for it; a sign-in moves it back.
  *
- * `auto` does not probe whether a keyring exists: it attempts the operation, and on a failed write or removal warns
- * once per run and falls through. A failed read with no file entry throws `keyring.unreachable`. A probe would touch the user's keychain for nothing and could still
- * succeed where the real operation fails.
+ * `auto` does not probe whether a keyring exists: it attempts the operation, and on a failure warns once per run and
+ * falls through to the file. A failed read with no file entry throws `keyring.unreachable`, unless it comes before a
+ * sign-in or the file already holds other sign-ins: then the file is in use on this computer and the account is
+ * simply absent. A probe would touch the user's keychain for nothing and could still succeed where the real
+ * operation fails.
  */
 export class Credentials {
   readonly #configDir: string
@@ -87,9 +121,9 @@ export class Credentials {
 
   constructor(options: CredentialsOptions) {
     this.#configDir = options.configDir
-    this.#storage = options.storage ?? "auto"
     this.#keyring = options.keyring ?? systemKeyring
     this.#env = options.env ?? process.env
+    this.#storage = storageFrom(options.storage, this.#env)
     this.#envVar = options.envVar
     this.#fileName = options.fileName ?? "credentials.json"
     this.#warn = options.warn ?? ((message) => process.stderr.write(`${message}\n`))
@@ -98,11 +132,12 @@ export class Credentials {
     this.#temporaryService = moved ? movedRunService(options.service, options.configDir) : undefined
   }
 
-  read(account: string): StoredCredential | undefined {
+  read(account: string, options: ReadOptions = {}): StoredCredential | undefined {
     const fromEnv = this.#envVar ? this.#env[this.#envVar]?.trim() : undefined
     if (fromEnv) return { secret: fromEnv, source: "environment" }
 
-    const fromFile = this.#storage === "keyring" ? undefined : this.#readFile()?.[account]?.secret
+    const store = this.#storage === "keyring" ? undefined : this.#readFile()
+    const fromFile = store?.[account]?.secret
     if (fromFile) return { secret: fromFile, source: "file" }
 
     if (this.#storage !== "file") {
@@ -111,8 +146,12 @@ export class Credentials {
       try {
         fromKeyring = (temporary && this.#keyring.get(temporary, account)) || this.#keyring.get(this.#service, account)
       } catch (error) {
-        // Answering "not signed in" here sends the owner to sign in again while the entry sits in the keyring.
-        throw this.#unreachable(account, error)
+        // Answering "not signed in" here sends the owner to sign in again while the entry sits in the keyring (a stale
+        // session bus). A file that already holds sign-ins says this computer keeps them there.
+        const fileInUse = store !== undefined && Object.keys(store).length > 0
+        if (this.#storage === "keyring" || !(options.signIn || fileInUse)) throw this.#unreachable(account, error)
+        this.#warnUnreachable(error)
+        return undefined
       }
       if (fromKeyring) return { secret: fromKeyring, source: "keyring" }
     }
@@ -220,8 +259,8 @@ export class Credentials {
       "configuration_error",
       `the OS keyring did not answer (${error instanceof Error ? error.message : String(error)})${where}. ` +
         "On Linux a restarted session bus is a known cause: log out and back in, or set " +
-        "DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus. On a machine with no keyring, sign in with file " +
-        "storage.",
+        `DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus. On a computer with no keyring, sign in again: the ` +
+        `sign-in goes to the file by itself, or choose it with --credential-storage file or ${CREDENTIAL_STORAGE_ENV}=file.`,
       { reason: "keyring.unreachable" },
     )
   }
@@ -232,15 +271,19 @@ export class Credentials {
     try {
       return operation()
     } catch (error) {
-      if (!warnedRuns.has(this.#env)) {
-        warnedRuns.add(this.#env)
-        this.#warn(
-          `could not reach the OS keyring — it may be locked, or no keyring service is running ` +
-            `(${error instanceof Error ? error.message : String(error)}); ` +
-            `using ${this.#path()} instead, readable only by you`,
-        )
-      }
+      this.#warnUnreachable(error)
       return undefined
     }
+  }
+
+  #warnUnreachable(error: unknown): void {
+    if (warnedRuns.has(this.#env)) return
+    warnedRuns.add(this.#env)
+    this.#warn(
+      `could not reach the OS keyring — it may be locked, or no keyring service is running ` +
+        `(${error instanceof Error ? error.message : String(error)}); ` +
+        `using ${this.#path()} instead, readable only by you. ` +
+        `On a computer without a keyring, set ${CREDENTIAL_STORAGE_ENV}=file to use the file without this warning`,
+    )
   }
 }
