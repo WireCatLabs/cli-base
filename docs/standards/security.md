@@ -112,7 +112,7 @@ and never replaces or deletes the owner's
   keyring locked after each reboot until the owner unlocks it, and a timed sync that failed there read as "signed
   out" (2026-12-13).
 - **Enforced by:** `src/credentials.test.ts` · `cli-core: src/cli/token-session.test.ts` ·
-  `cli-core: src/cli/schedule/schedule-command.test.ts`.
+  `cli-core: src/cli/schedule/schedule.test.ts`.
 - **Example:** a bot token is read from `MAX_BOT_TOKEN`, then the keyring entry `bot:<profile>`, then the file.
   `gcal personal session start` on a computer without a keyring signs in, warns once, and answers
   `credential_storage: "file"`.
