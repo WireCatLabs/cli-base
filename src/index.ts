@@ -24,6 +24,7 @@ export type {
 export {
   CREDENTIAL_STORAGE,
   CREDENTIAL_STORAGE_ENV,
+  CREDENTIALS_UNREACHABLE,
   Credentials,
   credentialStorageOf,
   keyringService,

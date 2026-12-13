@@ -16,6 +16,13 @@ export type CredentialStorage = (typeof CREDENTIAL_STORAGE)[number]
  */
 export const CREDENTIAL_STORAGE_ENV = "WIRECAT_CREDENTIAL_STORAGE"
 
+/**
+ * The reason of every failure to reach a locked or unreachable keyring, on a read, a write or a removal. Its code is
+ * `provider_unavailable`, never an authentication error: the sign-in may sit in the keyring, and a later try, once the
+ * keyring is unlocked, reaches it. Schedules retry on it, and WireCat Desktop shows "unlock the keyring" for it.
+ */
+export const CREDENTIALS_UNREACHABLE = "credentials.unreachable"
+
 /** `--credential-storage` and `WIRECAT_CREDENTIAL_STORAGE` take the same two words. */
 export const credentialStorageOf = (raw: string, given = "--credential-storage"): "keyring" | "file" => {
   const value = raw.trim()
@@ -82,7 +89,7 @@ type FileStore = Record<string, { secret?: string }>
 export interface ReadOptions {
   /**
    * The read before a sign-in: a keyring that does not answer counts as no previous entry, so the sign-in goes on and
-   * its write lands in the file. Any other read throws `keyring.unreachable` instead.
+   * its write lands in the file. Any other read throws `credentials.unreachable` instead.
    */
   signIn?: boolean
 }
@@ -103,7 +110,7 @@ const warnedRuns = new WeakSet<NodeJS.ProcessEnv>()
  * keyring and keeps its refreshes, so a locked keyring is not tried again for it; a sign-in moves it back.
  *
  * `auto` does not probe whether a keyring exists: it attempts the operation, and on a failure warns once per run and
- * falls through to the file. A failed read with no file entry throws `keyring.unreachable`, unless it comes before a
+ * falls through to the file. A failed read with no file entry throws `credentials.unreachable`, unless it comes before a
  * sign-in or the file already holds other sign-ins: then the file is in use on this computer and the account is
  * simply absent. A probe would touch the user's keychain for nothing and could still succeed where the real
  * operation fails.
@@ -255,25 +262,25 @@ export class Credentials {
   }
 
   #unreachable(account: string, error: unknown): CliError {
-    const cause = `the OS keyring did not answer (${error instanceof Error ? error.message : String(error)})`
+    const cause = `(${error instanceof Error ? error.message : String(error)})`
     const staleBus =
       "On Linux a restarted session bus is a known cause: log out and back in, or set " +
       "DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus."
     if (this.#storage === "keyring") {
       return new CliError(
-        "configuration_error",
-        `${cause} while reaching ${account}. Only the keyring is used here (${CREDENTIAL_STORAGE_ENV}=keyring or ` +
-          "--credential-storage keyring), so nothing is read from or written to a file: unlock the keyring, or start " +
-          `its service, and try again. ${staleBus}`,
-        { reason: "keyring.unreachable" },
+        "provider_unavailable",
+        `the OS keyring is locked or did not answer, so ${account} could not be reached: unlock the keyring, or start ` +
+          `its service, and try again ${cause}. Only the keyring is used here (${CREDENTIAL_STORAGE_ENV}=keyring or ` +
+          `--credential-storage keyring), so nothing is read from or written to a file. ${staleBus}`,
+        { reason: CREDENTIALS_UNREACHABLE },
       )
     }
     return new CliError(
-      "configuration_error",
-      `${cause}, and ${this.#path()} holds no sign-in for ${account}. ${staleBus} On a computer with no keyring, sign ` +
-        "in again: the sign-in goes to the file by itself, or choose it with --credential-storage file or " +
-        `${CREDENTIAL_STORAGE_ENV}=file.`,
-      { reason: "keyring.unreachable" },
+      "provider_unavailable",
+      `the OS keyring is locked or did not answer ${cause}, and ${this.#path()} holds no sign-in for ${account}: ` +
+        `unlock the keyring and try again. ${staleBus} On a computer with no keyring, sign in again: the sign-in goes ` +
+        `to the file by itself, or choose it with --credential-storage file or ${CREDENTIAL_STORAGE_ENV}=file.`,
+      { reason: CREDENTIALS_UNREACHABLE },
     )
   }
 

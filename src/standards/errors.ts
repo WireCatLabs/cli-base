@@ -74,9 +74,9 @@ export const BASE_REASONS: ErrorReason[] = defineReasons([
   { reason: "batch.output-budget", code: "validation_error", message: "batch output budget exhausted", details: [] },
   { reason: "config.invalid", code: "configuration_error", message: "the configuration is not valid", details: [] },
   {
-    reason: "keyring.unreachable",
-    code: "configuration_error",
-    message: "the OS keyring did not answer, and no file holds the sign-in",
+    reason: "credentials.unreachable",
+    code: "provider_unavailable",
+    message: "the OS keyring is locked or did not answer; unlock it and try again",
     details: [],
   },
   { reason: "auth.failed", code: "authentication_error", message: "the sign-in did not work", details: [] },

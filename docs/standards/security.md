@@ -75,19 +75,27 @@ board reached over SSH:
 
 - **Sign-in.** `setup`, `session start` and every other sign-in read the old entry with `read(account, { signIn: true })`:
   a keyring that does not answer counts as no old entry, so the sign-in goes on and lands in the file. No sign-in
-  stops on `keyring.unreachable`.
+  stops on `credentials.unreachable`.
 - **Later commands.** A secret in the file is read from the file, so a locked keyring is not tried again for it. Once
   the file holds sign-ins, an account the keyring cannot answer is absent, with the same one warning. With no file
-  at all, a failed read throws `keyring.unreachable`, which names the cause and the fix: a stale session bus must not
-  look like "not signed in".
+  at all, a failed read throws `credentials.unreachable`, which names the cause and the fix: a stale session bus must
+  not look like "not signed in".
 - **Choosing the store.** `--credential-storage file` chooses the file only, on any command of any CLI (a global
   option, from cli-core's program); `WIRECAT_CREDENTIAL_STORAGE=file` says the same for every WireCat CLI on the
   computer. `keyring` (the option or the variable) chooses the keyring only: nothing is read from or written to the
-  file, and a locked or unreachable keyring is a `keyring.unreachable` error that asks to unlock it. A computer that
+  file, and a locked or unreachable keyring is a `credentials.unreachable` error that asks to unlock it. A computer that
   must never keep secrets in a file an agent can read sets `WIRECAT_CREDENTIAL_STORAGE=keyring`. Neither set is the
   default, the keyring with the file behind it, as above. Any other value is a `validation_error` naming the variable
   or option and the value. The option wins over the variable, and a `storage` the code passes wins over both. Help and
   docs discourage the file where a keyring exists.
+
+- **A locked or unreachable keyring.** Every failure to reach the keyring that `Credentials` raises, on a read, a
+  write or a removal, is code `provider_unavailable` with reason `credentials.unreachable` (exported as
+  `CREDENTIALS_UNREACHABLE`), and its message asks to unlock the keyring. It is never an `authentication_error` or an
+  `auth.*` reason, and no CLI turns it into "not signed in": the sign-in may still be in the keyring. A schedule's
+  status keeps it as `provider_unavailable (credentials.unreachable)`, a timed run waits for the keyring to open, and
+  WireCat Desktop shows "unlock the keyring" for it. A schedule keeps the `WIRECAT_CREDENTIAL_STORAGE` it was created
+  with, so its timer uses the same store as the command that made it.
 
 The next sign-in that reaches the keyring moves the secret back and removes the file copy. `Credentials` in `auto`
 does all of this: the CLI passes `{ signIn: true }` to `read` before a sign-in and to `write` for a new sign-in, and
@@ -100,8 +108,11 @@ and never replaces or deletes the owner's
 
 - **Why:** the keyring is the safest store on the computer, and a sign-in that fails on a server or in a container
   because no keyring runs there is a broken CLI, not a safe one. `tg <profile> setup` on a headless board stopped at
-  once on `keyring.unreachable`, and tg had no option to choose the file (2026-12-13).
-- **Enforced by:** `src/credentials.test.ts` · `cli-core: src/cli/token-session.test.ts`.
+  once on the keyring error, and tg had no option to choose the file (2026-12-13). A headless home server keeps its
+  keyring locked after each reboot until the owner unlocks it, and a timed sync that failed there read as "signed
+  out" (2026-12-13).
+- **Enforced by:** `src/credentials.test.ts` · `cli-core: src/cli/token-session.test.ts` ·
+  `cli-core: src/cli/schedule/schedule-command.test.ts`.
 - **Example:** a bot token is read from `MAX_BOT_TOKEN`, then the keyring entry `bot:<profile>`, then the file.
   `gcal personal session start` on a computer without a keyring signs in, warns once, and answers
   `credential_storage: "file"`.
@@ -112,7 +123,8 @@ and never replaces or deletes the owner's
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0 (no-keyring sign-in and `WIRECAT_CREDENTIAL_STORAGE`: the
   release after 3.6.1). **Rulings:** NEED-295; owner, 2026-10-31 (never ask, keyring by default, fall back to a file on
   error, a discouraged flag for the file); owner, 2026-12-13 (every CLI falls back to the file with a warning during
-  setup, and every CLI takes the same flag for the file).
+  setup, and every CLI takes the same flag for the file); owner, 2026-12-13 (a locked keyring is its own error,
+  `credentials.unreachable`, and a schedule keeps the credential storage it was made with).
 
 ### WC-SECR-5 · A secret is never taken on the command line
 

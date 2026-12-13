@@ -7,7 +7,7 @@ import { CliError } from "./errors.js"
 import { brokenKeyring, memoryKeyring, systemKeyring } from "./keyring.js"
 
 const STALE_BUS = "Platform failure: DBus error: Did not receive a reply"
-const UNREACHABLE = { reason: "keyring.unreachable" }
+const UNREACHABLE = { reason: "credentials.unreachable" }
 
 const caught = (run: () => unknown): Error => {
   try {
@@ -158,7 +158,8 @@ describe("Credentials", () => {
 
     const error = caught(() => credentials.read("default"))
     expect(error).toBeInstanceOf(CliError)
-    expect(error).toMatchObject({ code: "configuration_error", details: UNREACHABLE })
+    expect(error).toMatchObject({ code: "provider_unavailable", details: UNREACHABLE })
+    expect(error.message).toContain("unlock the keyring")
     expect(error.message).toContain(STALE_BUS)
     expect(error.message).toContain(join(configDir, "credentials.json"))
     expect(error.message).toContain("DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus")
@@ -259,11 +260,16 @@ describe("Credentials", () => {
     })
 
     const read = caught(() => credentials.read("default", { signIn: true }))
-    expect(read).toMatchObject({ code: "configuration_error", details: UNREACHABLE })
+    expect(read).toMatchObject({ code: "provider_unavailable", details: UNREACHABLE })
     expect(read.message).toContain("unlock the keyring")
     expect(read.message).toContain("WIRECAT_CREDENTIAL_STORAGE=keyring")
-    expect(caught(() => credentials.write("work", "s3cret", { signIn: true }))).toMatchObject({ details: UNREACHABLE })
-    expect(caught(() => credentials.remove("default"))).toMatchObject({ details: UNREACHABLE })
+    for (const failed of [
+      caught(() => credentials.write("work", "s3cret", { signIn: true })),
+      caught(() => credentials.remove("default")),
+    ]) {
+      expect(failed).toMatchObject({ code: "provider_unavailable", details: UNREACHABLE })
+      expect(failed.message).toContain("unlock the keyring")
+    }
     expect(JSON.parse(readFileSync(join(configDir, "credentials.json"), "utf8"))).toEqual({
       default: { secret: "in-file" },
     })
