@@ -9,6 +9,12 @@
   counts as no previous entry, so the sign-in goes on, its write lands in the 0600 file, and one warning on stderr
   names the file. `storage: "keyring"` still throws.
 
+### Changed — may break callers
+
+- **`Credentials#read` takes an optional second argument, `{ signIn }`.** Existing calls are unaffected. Code that
+  replaces or wraps `read` (a test double, a subclass) should accept the options and pass them on, or a sign-in
+  through it still throws `keyring.unreachable` on a computer with no keyring.
+
 ### Fixed
 
 - **A CLI works on a computer with no keyring after its first sign-in.** Once the credentials file holds a sign-in,
