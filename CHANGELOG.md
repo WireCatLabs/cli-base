@@ -8,6 +8,13 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.8.3 — 15.12.2026
+
+### Added
+
+- **`wcat setup` reaches `wcat-wirecat` ahead of any `wcat-setup` program.** `setup` joins the words wcat's launcher
+  hands to wcat itself: wcat gains a `setup` command that downloads the search models and installs the agent skill.
+
 ## 3.8.2 — 14.12.2026
 
 ### Added
