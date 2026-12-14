@@ -67,6 +67,7 @@ export const WIRECAT_COMMANDS = [
   "runs",
   "schedule",
   "search",
+  "setup",
   "show",
   "skill",
   "stages",
