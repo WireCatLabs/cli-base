@@ -8,6 +8,16 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.8.2 — 14.12.2026
+
+### Added
+
+- **`compact` is a verb.** It rewrites a file without its free space and with its parts in order, keeping everything
+  it holds: cli-core's `store compact`, which gives a store's free pages back and makes cold searches faster.
+- **`--no-rerank` is in the flag vocabulary** (role `mode`, switch): keep the order words and meaning found, with no
+  reranker model reading the first hits. cli-core's and wcat's `search all` rerank their first messages by default
+  and take it to turn that off for one search.
+
 ## 3.8.1 — 13.12.2026
 
 ### Fixed
