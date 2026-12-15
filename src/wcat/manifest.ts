@@ -550,7 +550,9 @@ export const buildManifest = ({ identity, commands, pkg, skills }: ManifestInput
     return { every: schedule.every, choices: [...schedule.choices], args }
   }
 
-  const setupPath = ["setup", "session start"].find((path) => at.has(path))
+  // Desktop's `setup` sets up an account (its Sign in step, a new profile), so a CLI with no accounts states none: wcat's
+  // `setup` downloads models and must not show as a sign-in.
+  const setupPath = profiles ? ["setup", "session start"].find((path) => at.has(path)) : undefined
   const serves = has("mcp server start", "mcp server stop", "mcp server status", "mcp revoke")
   if (identity.mcpPort !== undefined && !serves)
     throw new ManifestError([
