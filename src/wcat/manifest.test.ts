@@ -129,6 +129,23 @@ describe("buildManifest", () => {
     })
   })
 
+  it("states no setup for a CLI without accounts, so Desktop never shows its own setup as a sign-in", () => {
+    const leaf = (name: string) => new Command(name).action(() => {})
+    const tree = (accounts: boolean) => {
+      const root = new Command("acme").addCommand(leaf("doctor")).addCommand(leaf("setup"))
+      return accounts ? root.addCommand(new Command("session").addCommand(leaf("list"))) : root
+    }
+    const setupOf = (accounts: boolean) =>
+      buildManifest({
+        identity: { ...identity, signIn: undefined },
+        commands: describeProgram(tree(accounts)),
+        pkg,
+        skills: false,
+      }).desktop.setup
+    expect(setupOf(false)).toBeNull()
+    expect(setupOf(true)).toEqual(["{profile}", "setup"])
+  })
+
   it("leaves {profile} out and the key null when the CLI has no such command", () => {
     const bare = new Command("acme").addCommand(new Command("doctor").action(() => {}))
     const { desktop } = buildManifest({
