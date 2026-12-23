@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir, userInfo } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -493,10 +493,10 @@ describe("a credentials file that cannot be parsed", () => {
     })
   }
 
-  it("removes nothing from it", () => {
+  it("removes nothing from it, and says so", () => {
     const configDir = dir()
     writeFileSync(join(configDir, "credentials.json"), broken)
-    expect(make({ configDir, storage: "file" }).remove("other")).toEqual([])
+    expect(() => make({ configDir, storage: "file" }).remove("other")).toThrow("cannot be read as a credentials file")
     expect(readFileSync(join(configDir, "credentials.json"), "utf8")).toBe(broken)
   })
 })
@@ -511,5 +511,51 @@ describe("keyringService", () => {
   it("names the app's own entry for a moved run too", () => {
     expect(keyringService("max-cli", "/tmp/x", true)).toBe("max-cli")
     expect(keyringService("max-cli", "/home/me/.config/max-cli", false)).toBe("max-cli")
+  })
+})
+
+describe("a credentials file that cannot be read", () => {
+  const states = {
+    missing: () => dir(),
+    broken: () => {
+      const configDir = dir()
+      writeFileSync(join(configDir, "credentials.json"), '{"default":')
+      return configDir
+    },
+    unreadable: () => {
+      const configDir = dir()
+      mkdirSync(join(configDir, "credentials.json"))
+      return configDir
+    },
+  }
+  const outcome = (run: () => unknown) => {
+    try {
+      return run()
+    } catch (error) {
+      return (error as CliError).code
+    }
+  }
+  const FAILS = "configuration_error"
+
+  it.each([
+    ["missing", "file", undefined, undefined, "file", []],
+    ["broken", "file", FAILS, undefined, FAILS, FAILS],
+    ["unreadable", "file", FAILS, undefined, FAILS, FAILS],
+    ["missing", "auto", undefined, undefined, "keyring", []],
+    ["broken", "auto", FAILS, undefined, "keyring", FAILS],
+    ["unreadable", "auto", FAILS, undefined, "keyring", FAILS],
+    ["broken", "keyring", undefined, undefined, "keyring", []],
+  ] as const)("%s, storage %s", (state, storage, read, beforeSignIn, write, remove) => {
+    const on = () => make({ configDir: states[state](), storage })
+    expect(outcome(() => on().read("default"))).toEqual(read)
+    expect(outcome(() => on().read("default", { signIn: true }))).toEqual(beforeSignIn)
+    expect(outcome(() => on().write("default", "token"))).toEqual(write)
+    expect(outcome(() => on().remove("default"))).toEqual(remove)
+  })
+
+  it("does not keep a sign-in in the keyring from being read", () => {
+    const keyring = memoryKeyring()
+    keyring.set("max-cli", "default", "kept")
+    expect(make({ configDir: states.broken(), keyring }).read("default")).toEqual({ secret: "kept", source: "keyring" })
   })
 })
