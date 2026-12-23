@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto"
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import * as v from "valibot"
+import { CliError } from "./errors.js"
 
 /**
  * Atomic, and a directory it creates is `0o700`; a directory that already exists keeps its mode.
@@ -27,6 +28,8 @@ export const writeSecurely = (path: string, contents: string | Uint8Array, mode:
   }
 }
 
+const invalid = (message: string) => new CliError("configuration_error", message, { reason: "config.invalid" })
+
 /**
  * Reads and validates a JSON config. A missing file is not an error — it is a program that has not
  * been configured yet — but a malformed one is, and it says which field and why.
@@ -42,21 +45,22 @@ export const loadConfigFile = <TSchema extends v.GenericSchema>(
   try {
     text = readFileSync(path, "utf8")
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
-    return fallback()
+    const { code } = error as NodeJS.ErrnoException
+    if (code === "ENOENT") return fallback()
+    throw invalid(`${path} cannot be read (${code})`)
   }
 
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw new Error(`${path} is not valid JSON`)
+    throw invalid(`${path} is not valid JSON`)
   }
 
   const result = v.safeParse(schema, parsed)
   if (!result.success) {
     const problems = result.issues.map((issue) => `${v.getDotPath(issue) ?? "(root)"}: ${issue.message}`)
-    throw new Error(`${path} is not a valid config:\n  ${problems.join("\n  ")}`)
+    throw invalid(`${path} is not a valid config:\n  ${problems.join("\n  ")}`)
   }
   return result.output
 }

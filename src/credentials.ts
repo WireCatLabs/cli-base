@@ -164,6 +164,8 @@ export class Credentials {
       if (fromKeyring) return { secret: fromKeyring, source: "keyring" }
     }
 
+    // After the keyring, which may still answer. Before a sign-in the account may be absent: the write tells.
+    if (this.#storage !== "keyring" && !store && !options.signIn) throw this.#unreadable()
     return undefined
   }
 
@@ -204,7 +206,10 @@ export class Credentials {
       }
     }
 
-    if (this.#storage !== "keyring" && this.#removeFromFile(account)) removed.push("file")
+    if (this.#storage !== "keyring") {
+      if (this.#readFile() === undefined) throw this.#unreadable()
+      if (this.#removeFromFile(account)) removed.push("file")
+    }
 
     return removed
   }
@@ -267,8 +272,9 @@ export class Credentials {
   #unreadable(): CliError {
     return new CliError(
       "configuration_error",
-      `${this.#path()} cannot be read as a credentials file; storing now would replace every secret in it. ` +
+      `${this.#path()} cannot be read as a credentials file, so no sign-in in it can be used, replaced or removed. ` +
         "Fix the file or move it aside, then try again.",
+      { reason: "config.invalid" },
     )
   }
 

@@ -4,6 +4,7 @@ import { join } from "node:path"
 import * as v from "valibot"
 import { describe, expect, it, vi } from "vitest"
 import { loadConfigFile, saveConfigFile, writeSecurely } from "./config.js"
+import { errorObjectOf } from "./failure.js"
 
 const Schema = v.object({ version: v.literal(1), profiles: v.optional(v.record(v.string(), v.object({}))) })
 const empty = () => ({ version: 1 as const })
@@ -26,6 +27,24 @@ describe("loadConfigFile", () => {
     const path = join(dir(), "config.json")
     writeSecurely(path, "{ not json", 0o644)
     expect(() => loadConfigFile(path, Schema, empty)).toThrow(/is not valid JSON/)
+  })
+
+  it("reports each unusable file as the owner's configuration error, not as a crash", () => {
+    const folder = dir()
+    const write = (name: string, text: string) => {
+      writeFileSync(join(folder, name), text)
+      return join(folder, name)
+    }
+    for (const path of [write("a.json", "{ not json"), write("b.json", '{"version":2}'), folder]) {
+      let thrown: unknown
+      try {
+        loadConfigFile(path, Schema, empty)
+      } catch (error) {
+        thrown = error
+      }
+      expect(errorObjectOf(thrown).error).toMatchObject({ code: "configuration_error", reason: "config.invalid" })
+      expect((thrown as Error).message).toContain(path)
+    }
   })
 
   it("names the field and the reason when validation fails", () => {
