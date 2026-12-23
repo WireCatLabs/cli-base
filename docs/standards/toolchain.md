@@ -83,8 +83,8 @@ plus community itself. cli-template follows every rule here as a CLI does
 
 - **Why:** users install the CLIs with either runtime, and a static import of one runtime's module fails to load on
   the other.
-- **Enforced by:** `pnpm smoke:bun` · `node-ci.yml:bun` · `node-ci.yml:platforms` (the unit suite on Windows and
-  macOS).
+- **Enforced by:** `pnpm smoke:bun` · `node-ci.yml:bun` · `node-ci.yml:platforms` (the unit suite on Windows,
+  on macOS, and on Linux with the newest Node LTS) · `monthly.yml:newest-node` in cli-base.
 - **Example:** `"engines": { "node": "^22.16.0 || >=24" }` in `package.json`, as cli-core and cli-template have it:
   Node 22 from 22.16.0, then 24 and later. Full validation runs on Node 24. `bun test` cannot run the vitest suite, so
   `scripts/smoke.ts` runs the built exports with plain assertions, and the Bun job runs it
