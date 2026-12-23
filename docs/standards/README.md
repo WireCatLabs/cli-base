@@ -1,7 +1,8 @@
 # WireCat CLI standards
 
 This handbook holds the rules every WireCat CLI follows: tools, layout, commands, output, MCP, accounts,
-permissions, architecture, the data model, time, tests, security, documents, guidance for agents, releases and CI.
+permissions, architecture, the data model, time, search, tests, security, documents, guidance for agents, releases
+and CI.
 Read this page first. Then read the page for the area you are about to change.
 
 It ships in the `@wirecat/cli-base` package. A CLI that depends on cli-base has it at
@@ -46,6 +47,7 @@ the four steps that need a person. A new CLI is ready for its first release when
 | [Releases](releases.md) | `REL` | 16 | `bin/release`, the release lock, versions, the owner's yes, trusted publishing |
 | [CI](ci.md) | `CI` | 13 | Hooks, the pull request budget, full validation, monthly runs, conflict markers |
 | [Time](time.md) | `TIME` | 7 | UTC in the store and in answers, the zone at input and display edges, date-only filters, tests in another zone, the time in answers agents plan by |
+| [Search](search.md) | `SRCH` | 21 | Every kind findable after one sync, a fair first page with the matched passage, dates and newer records, the agent skill's search rules, imports that keep every fact, a warm model, a replayed query set |
 | [Style](style.md) | `STYLE` | 10 | Comments, TypeScript habits, commit messages |
 | [New CLI](new-cli.md) | — | — | Starting a new CLI from the template: the command, the four manual steps, the checks |
 | [Kit surface](kit-surface.md) | — | — | The cli-base and cli-core exports the template is built on, and how a change to one reaches you |
