@@ -198,9 +198,10 @@ whole or partial.
 ### WC-OUT-15 · Branch on `code` and `reason`, never on `message`
 
 - **Why:** the message is for a person and may change. The code and reason are the contract.
-- **Enforced by:** `same-error-reason` (the family audit, which reads every CLI's reasons).
+- **Enforced by:** `same-error-reason` (the family audit, which reads every CLI's reasons) · `unregistered-reason`
+  (a warning).
 - **Example:** `reason` is a registered dotted id, such as `query.too-large`, defined with `defineReasons` where it is
-  raised. `details` keeps only registered keys, and never a `cause`.
+  raised. An unregistered one is replaced by its code's own reason. `details` keeps only registered keys, and never a `cause`.
 - **Exceptions:** none.
 - **Applies to:** all CLIs. **Since:** cli-base 0.41.0. **Rulings:** none.
 

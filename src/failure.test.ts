@@ -1,7 +1,7 @@
 import * as v from "valibot"
 import { describe, expect, it } from "vitest"
 import { createDeadline } from "./deadline.js"
-import { CliError, type errorCodes } from "./errors.js"
+import { CliError, errorCodes } from "./errors.js"
 import {
   catchCrashes,
   errorObjectOf,
@@ -212,6 +212,29 @@ describe("errorObjectOf", () => {
     expect(errorObjectOf(new CliError("timeout", "slow", { reason: "query_limit" })).error.reason).toBe(
       "command.timed-out",
     )
+  })
+
+  it("pins the reason of each code when the site named none: an outage is never a locked keyring", () => {
+    const named = Object.fromEntries(
+      errorCodes.map((code) => [code, errorObjectOf(new CliError(code, "x")).error.reason]),
+    )
+    expect(named).toEqual({
+      validation_error: "input.invalid",
+      configuration_error: "config.invalid",
+      authentication_error: "auth.failed",
+      permission_error: "access.denied",
+      not_found: "item.not-found",
+      confirmation_required: "confirmation.required",
+      rate_limited: "provider.rate-limited",
+      timeout: "command.timed-out",
+      network_error: "network.failed",
+      provider_error: "provider.refused",
+      provider_unavailable: "provider.unavailable",
+      invalid_response: "provider.invalid-response",
+      outcome_unknown: "outcome.unknown",
+      conflict: "write.conflict",
+      cancelled: "command.cancelled",
+    })
   })
 
   it("keeps only registered details and never the cause", () => {

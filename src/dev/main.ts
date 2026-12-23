@@ -30,7 +30,7 @@ import {
 } from "../release/index.js"
 import { AUDIT_BLOCKS, defineParityGroups, PARITY_GROUPS, REQUIRED_ROOTS } from "../standards/audit.js"
 import type { ErrorReason } from "../standards/errors.js"
-import { defineReasons } from "../standards/errors.js"
+import { BASE_REASONS, defineReasons } from "../standards/errors.js"
 import {
   baselineProblems,
   baselineSchema,
@@ -444,6 +444,15 @@ const firstScreen = (cwd: string, bin: string): string | undefined => {
   return run.status === 0 ? String(run.stdout) : undefined
 }
 
+/** The reasons the built CLI knows, from `commands info`; undefined for a CLI that lists none there. */
+const registeredReasons = (cwd: string, bin: string): Set<string> | undefined => {
+  const run = inEmptyHome(cwd, bin, process.env, (call) => call(["commands", "info", "--json"]))
+  if (run.error || run.status !== 0) return undefined
+  const { reasons } = JSON.parse(String(run.stdout)) as { reasons?: { reason: string }[] }
+  if (!Array.isArray(reasons)) return undefined
+  return new Set([...BASE_REASONS, ...reasons].map((entry) => entry.reason))
+}
+
 const PROBE_FLAG = "--cli-dev-run-log-probe"
 
 /**
@@ -568,6 +577,7 @@ const lintRun = (args: string[], io: DevIo) => {
   const paths = new Set(walk(parsed.document.commands).map((command) => command.path.join(" ")))
   const hasRuns = RUN_LOG_COMMANDS.every((path) => paths.has(path))
   const declarations = readDeclarations(io.cwd)
+  const registered = values.cli ? registeredReasons(io.cwd, values.cli) : undefined
   const violations = lintCommands(parsed.document, VOCABULARY, LINT_RULES, {
     raw,
     schemas: schemas as Record<string, unknown> | undefined,
@@ -576,6 +586,7 @@ const lintRun = (args: string[], io: DevIo) => {
     declarations,
     skills: { ...readSkills(io.cwd), shipsManifest: existsSync(join(io.cwd, MANIFEST_FILE)) },
     ...(values.cli ? { firstScreen: firstScreen(io.cwd, values.cli) } : {}),
+    ...(registered ? { reasons: { sources: readSources(io.cwd), registered } } : {}),
   })
   const severity = new Map(LINT_RULES.map((rule) => [rule.id, rule.severity]))
 

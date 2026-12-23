@@ -1,5 +1,5 @@
 import * as v from "valibot"
-import { errorCodes } from "../errors.js"
+import { type ErrorCode, errorCodes } from "../errors.js"
 import { MAX_NEXT_STEPS, nextStepSchema } from "./output.js"
 import { dottedId, duplicates, parseRegistry, placeholders, SNAKE_CASE, text } from "./registry.js"
 
@@ -62,7 +62,7 @@ export const defineReasons = (input: unknown): ErrorReason[] =>
  */
 export const COMMON_DETAILS = ["attempts", "status", "request_id", "operation", "operation_id"] as const
 
-/** One reason per code, used when the code site named none, the crash, and the reasons cli-base raises itself. */
+/** Each code's default reason (`DEFAULT_REASONS`), the crash, and the reasons cli-base raises itself. */
 export const BASE_REASONS: ErrorReason[] = defineReasons([
   { reason: "input.invalid", code: "validation_error", message: "the input is not valid", details: [] },
   {
@@ -127,3 +127,26 @@ export const BASE_REASONS: ErrorReason[] = defineReasons([
   { reason: "command.cancelled", code: "cancelled", message: "the command was cancelled", details: [] },
   { reason: CRASH_REASON, code: CRASH_CODE, message: "the command failed; this is a bug", details: [] },
 ])
+
+/**
+ * The reason of a failure whose thrower named none, or one nobody registered. It must hold for every failure with the
+ * code: a schedule waits for the owner to unlock the keyring on `credentials.unreachable`, so an outage may not get it.
+ */
+export const DEFAULT_REASONS = {
+  validation_error: "input.invalid",
+  configuration_error: "config.invalid",
+  authentication_error: "auth.failed",
+  permission_error: "access.denied",
+  not_found: "item.not-found",
+  confirmation_required: "confirmation.required",
+  rate_limited: "provider.rate-limited",
+  timeout: "command.timed-out",
+  network_error: "network.failed",
+  provider_error: "provider.refused",
+  provider_unavailable: "provider.unavailable",
+  invalid_response: "provider.invalid-response",
+  outcome_unknown: "outcome.unknown",
+  conflict: "write.conflict",
+  cancelled: "command.cancelled",
+  [CRASH_CODE]: CRASH_REASON,
+} as const satisfies Record<ErrorCode | typeof CRASH_CODE, string>

@@ -7,6 +7,7 @@ import {
   COMMON_DETAILS,
   CRASH_CODE,
   CRASH_REASON,
+  DEFAULT_REASONS,
   type ErrorObject,
   type ErrorReason,
 } from "./standards/errors.js"
@@ -49,8 +50,7 @@ const recognise = (failure: unknown): Recognised | undefined => {
 const reasonFor = (code: ErrorObject["error"]["code"], named: unknown, reasons: readonly ErrorReason[]) =>
   reasons.find((entry) => entry.reason === named && entry.code === code) ??
   BASE_REASONS.find((entry) => entry.reason === named && entry.code === code) ??
-  // The first base reason for each code is its fallback.
-  (BASE_REASONS.find((entry) => entry.code === code) as ErrorReason)
+  (BASE_REASONS.find((entry) => entry.reason === DEFAULT_REASONS[code]) as ErrorReason)
 
 const nextFor = (reason: ErrorReason, details: CliErrorDetails, context: FailureContext): NextStep[] => {
   const definition = reason.step ? context.steps?.find((step) => step.id === reason.step) : undefined

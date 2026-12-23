@@ -228,10 +228,26 @@ describe("lint rules", () => {
               "skill-wcat-line",
               "skill-description-wcat",
               "help-first-screen-size",
+              "unregistered-reason",
             ].includes(id),
         )
         .sort(),
     )
+  })
+
+  it("names a reason a CliError is raised with that nobody registered", () => {
+    const text = [
+      'throw new CliError("provider_error", "refused :(", { status, reason: "tool.refused" })',
+      'throw new CliError("not_found", "no such chat :)", {',
+      '  reason: "chat.gone",',
+      "})",
+      'throw new CliError("timeout", "slow", { reason: "command.timed-out" })',
+      'issues.push({ code: "timeout", reason: "page.skipped" })',
+      'log({ error: new CliError("timeout", "slow"), reason: "log.only" })',
+    ].join("\n")
+    const reasons = { sources: [{ path: "src/a.ts", text }], registered: new Set(["command.timed-out"]) }
+    const found = lintOf(clean(), { reasons }).filter((one) => one.rule === "unregistered-reason")
+    expect(found.map((one) => one.target)).toEqual(["src/a.ts chat.gone", "src/a.ts tool.refused"])
   })
 
   it("fails raw-network for a network module or the global fetch, and passes hostFetch and type imports", () => {
@@ -1367,6 +1383,31 @@ describe("cli-dev lint", () => {
     expect(await main(["lint", "--cli", "bin.mjs", "--write-baseline"], io)).toBe(0)
     expect(await main(["lint"], io)).toBe(2)
     expect(err).toContain("lint needs one of --cli <bin> or --commands <file>")
+  })
+
+  it("warns about a reason that `commands info` does not list, and reads none from a CLI without that command", async () => {
+    const tree = JSON.stringify(commandsDocument(clean(), { cli: "tool", version: "1.0.0", contract: 0 }))
+    const info = JSON.stringify({ reasons: [{ reason: "tool.known" }] })
+    const cli = (answer: string) =>
+      writeFileSync(
+        join(root, "bin.mjs"),
+        `process.stdout.write(process.argv[3] === "info" ? ${JSON.stringify(answer)} : ${JSON.stringify(tree)})\n`,
+      )
+    mkdirSync(join(root, "src"))
+    writeFileSync(
+      join(root, "src/a.ts"),
+      ["tool.known", "network.failed", "tool.refused"]
+        .map((reason) => `new CliError("network_error", "x", { reason: "${reason}" })`)
+        .join("\n"),
+    )
+    const warned = () => err.filter((line) => line.includes("unregistered-reason"))
+    cli(info)
+    expect(await main(["lint", "--cli", "bin.mjs", "--write-baseline"], io)).toBe(0)
+    expect(warned()).toEqual([expect.stringMatching(/^warning .*src\/a\.ts tool\.refused: nobody registered/)])
+    err.length = 0
+    cli("{}")
+    expect(await main(["lint", "--cli", "bin.mjs"], io)).toBe(0)
+    expect(warned()).toEqual([])
   })
 
   it("warns, without failing, about a short command name and a CLI that does not answer --wcat-describe", async () => {

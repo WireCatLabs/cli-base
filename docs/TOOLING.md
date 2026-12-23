@@ -104,6 +104,9 @@ shipped `contracts/wirecat.json` does not cover, the target the host alone and t
 `invalid` names, and the schema and XML namespace names `json-schema.org`, `www.w3.org` and `schemas.openxmlformats.org`. Without `network.hosts` it is skipped: a shipped manifest that
 lacks them gets the `wcat-hosts` warning, which does not fail the run, and a CLI with no manifest gets a note. Both are lints, not a sandbox: a dependency or a computed URL passes them.
 
+`unregistered-reason` reads the same source and, with `--cli`, the reasons `<cli> commands info --json` lists: it warns
+about a reason written as text inside `new CliError(...)` that is not in that list, with the target `<file> <reason>`.
+
 `cli-dev audit` reads two or more commands documents (`--cli <bin>` or `--commands <file>`, repeated) and prints a
 scorecard: per CLI and rule, what it found, what the baseline holds, what is overridden, what is new and what was
 fixed; `--json` prints it as the list envelope. Every lint rule judges each CLI alone; `AUDIT_RULES` in `/standards/tables`
