@@ -79,7 +79,8 @@ files to today's violations. Permanent exceptions go in
 `review_after`. An entry that does not fit that shape fails the run by its number and is ignored; the others still
 apply. The `wcat-bin-name`, `wcat-describe` and `wcat-hosts` warnings are overridden the same way; a short name beside a `wcat-<name>` that runs the same file draws no warning, and an override never covers a CLI without `wcat-<name>`, which `cli-dev release-pr` refuses at its first release. `cli-dev audit` names a rule overridden more than three times across the CLIs it reads, for review.
 
-In a CLI's repository (one with `contracts/wirecat.json`), `cli-dev lint` also fails when no test calls a cli-core
+In a CLI's repository (one with `contracts/wirecat.json` and no `src/sample`, which a CLI fresh from cli-template
+still has), `cli-dev lint` also fails when no test calls a cli-core
 contract of the CLI's category
 ([WC-TEST-21](standards/testing.md#wc-test-21--run-every-cli-core-contract-of-the-clis-category)); `--allow-stale` only
 warns.

@@ -77,6 +77,8 @@ const CATEGORY_CONTRACTS: { names: string[]; contracts: string[] }[] = [
   },
   { names: ["messenger"], contracts: ["contractCases", "syncAfterInstallCases", "serveEventCases"] },
   { names: ["notes"], contracts: [] },
+  // Its contracts are those of the `code` kind.
+  { names: ["code", "code host (pull requests, reviews, releases)"], contracts: [] },
 ]
 
 /** Contracts only a CLI with one of these commands runs: slack-cli has no `serve`. */
@@ -353,7 +355,7 @@ const contractPlan = (cwd: string, design: string): ContractPlan | { problem: st
       problem: `kinds in ${DESIGN} that cli-core has not: ${unknown.join(", ")}`,
       fix: `name the kinds in ${DESIGN} as ones of ${[...Object.keys(KIND_CATEGORIES), "code"].join(", ")}`,
     }
-  const ofKinds = kindContracts(cwd, kinds)
+  const ofKinds = kindContracts(cwd, /^code\b/i.test(category) ? [...kinds, "code"] : kinds)
   const { contracts, notes } = fitting(cwd, [...new Set([...ofCategory, ...ofKinds.contracts])])
   return {
     named: [category, ...kinds].map((name) => `"${name}"`).join(", "),
@@ -390,7 +392,10 @@ const contractGaps = (cwd: string, { named, contracts }: ContractPlan, done: Rea
  * exception covers. It reads files only; that the called cases ran is `ready`'s to prove.
  */
 export const contractProblems = (cwd: string): string[] => {
-  const plan = contractPlan(cwd, readDesign(cwd))
+  const design = readDesign(cwd)
+  // `new` writes `other: …` for a service of no shared category, so there is no contract to ask for.
+  if (/^other:/i.test(designCategory(design) ?? "")) return []
+  const plan = contractPlan(cwd, design)
   if ("problem" in plan) return [`contracts: ${plan.problem}; ${plan.fix}`]
   const { missing, wrong } = contractGaps(cwd, plan, new Set(plan.calls.map((call) => call.contract)))
   return [
