@@ -8,6 +8,56 @@ Versions before 0.8.0 are in the [git tags](https://github.com/WireCatLabs/cli-b
 Every entry says what changed as a caller sees it, why, and what to watch for — the rules are
 [`docs/dev/CONVENTIONS.md`](docs/dev/CONVENTIONS.md#the-changelog).
 
+## 3.9.0 — 23.12.2026
+
+### Added
+
+- **`node-ci.yml` with `platforms: true` also runs the unit suite and the built binary on Linux with the newest Node
+  LTS.** `engines` allows every Node from 24 on, and CI tested 24 only. A repository gets it when its pin moves.
+- **`cli-dev lint` warns about a shared Biome rule your CLI does not switch on.** Biome runs only the plugins a CLI's own
+  `biome.json` names, and seven CLIs never added `no-own-settings`. When you upgrade, add each rule the lint names to
+  `plugins`, or leave it off with a reason in `lint/overrides.json` (`shared-rule`). It never fails the run.
+- **Three more shared Biome rules in `config/lint/`.** `no-chunk-to-string`: a piece of a stream decoded on its own.
+  `no-silent-catch`: a failure dropped with no reason written down. `no-command-write-file`, for `src/commands`: a write
+  that replaces a file without asking. None is on until a CLI adds it.
+- **`cli-dev lint` fails when no test calls a cli-core contract of the CLI's category.** Only `cli-dev ready` asked, and
+  no CI runs it, so a messenger could ship a `serve` that saved nothing. The category is the `- **Category:**` line of
+  `docs/dev/DESIGN.md`. When you upgrade, add that line if it is missing, then run each contract the lint names or
+  except it with a reason in `lint/contract-exceptions.json`. `--allow-stale` only warns. A CLI that still has
+  cli-template's `src/sample`, or whose category is `other: …`, is asked for nothing.
+- **A messenger and a tracker have contracts to run.** A messenger: `contractCases`, `syncAfterInstallCases` when it has a
+  sync, and `serveEventCases` when it has a `serve` and its cli-core exports them. A tracker: `trackerWriteContract`
+  too. `cli-dev ready` counts `contractCases` as run when it skips a case for a method the adapter lacks.
+- **`updateFile(path, change)` changes a file that several processes write.** It reads the file, replaces it with what
+  `change` returns and lets no other `updateFile` in between, also after a process died holding its lock. A CLI that
+  reads its config, changes one key and calls `saveConfigFile` can still lose a change made at the same moment; move
+  such a place to `updateFile`.
+- **`cli-dev lint --cli` warns about `unregistered-reason`: a `CliError` raised with a reason that the CLI's
+  `commands info` does not list.** Such a reason never reaches the caller: the error prints its code's general reason
+  instead. The rule reads reasons written as text inside `new CliError(...)`. Add each one it names to the CLI's
+  `defineReasons` list.
+
+### Fixed
+
+- **Two processes that save sign-ins to `credentials.json` at the same moment keep both.** Each one read the whole file,
+  changed its own account and replaced the file, so the later one put the other's old token back, or dropped a new
+  account. It showed on a computer without a keyring, where timers of two profiles refresh together. Nothing to change
+  in a CLI.
+- **A connection that breaks or stalls in the middle of an answer is `network_error` or `timeout`, not "the command
+  failed; this is a bug".** `hostFetch` named only the failures before the headers, and `response.json()`, `text()` and
+  `arrayBuffer()` threw Node's raw error after them. For a GET, HEAD or OPTIONS the error is `retryable`; for any other
+  request it says `sent: true`, since the service took it, and a caller that writes reports `outcome_unknown`. A caller
+  that aborts its own signal still gets its own reason.
+- **`retrying` tries a read again after a 5xx that carries `x-ratelimit-reset`.** The header says when the allowance
+  renews, so a 502 with most of the allowance left was given up after one attempt. It now counts only on a 429 or with
+  `x-ratelimit-remaining: 0`. `Retry-After: 0` waits the usual backoff instead of nothing.
+- **`realSleep` takes its listener off the signal when the time is up.** A long process that waits many times on one
+  signal kept one listener for each wait.
+- **A service outage is `provider.unavailable`, not `credentials.unreachable`.** Since 3.8.0 a `provider_unavailable`
+  error without a reason of its own was printed with the reason of a locked keyring, and a schedule that met a 503 waited
+  for the owner to unlock the keyring, for up to 12 hours. Each code now names its default reason in one table that the
+  compiler checks for completeness.
+
 ## 3.8.4 — 15.12.2026
 
 ### Fixed
