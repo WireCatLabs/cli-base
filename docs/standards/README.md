@@ -38,7 +38,7 @@ the four steps that need a person. A new CLI is ready for its first release when
 | [Lifecycle](lifecycle.md) | `LIFE` | 17 | Opening late, who closes, deadlines, long-running commands, the `serve` relay, resumable syncs and their request budget, the run log, provider requests inside the run, request timeouts and retries |
 | [Store](store.md) | `STORE` | 14 | Store areas, account scope, migrations, test isolation |
 | [Data model](data-model.md) | `DATA` | 9 | Core entities, entities and source records, `external_id`, field names, links and duplicates, files, calendar entries |
-| [Testing](testing.md) | `TEST` | 19 | Sandbox, no network, no real waits, one test time limit, leak tests, coverage, contracts, test matrix, parity, fakes as strict as the service |
+| [Testing](testing.md) | `TEST` | 20 | Sandbox, no network, no real waits, one test time limit, leak tests, coverage, contracts, test matrix, parity, fakes as strict as the service |
 | [Security](security.md) | `SECR` | 25 | Secrets, logs, keyring, argv, error text, untrusted text, scanners, workflow hardening, reporting, OAuth sign-in and which app it uses, a provider token the owner pastes, meeting secrets, keyring in moved-folder runs |
 | [Documents](docs.md) | `DOC` | 25 | User pages and developer pages, generated pages, current facts, changelog, repository page, README voice and install block |
 | [Guidance](guidance.md) | `GUIDE` | 11 | The levels an agent reads and their size caps: skill, references, first screen, command list, one command's help |

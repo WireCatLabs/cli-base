@@ -198,7 +198,8 @@ All of these pass on `main`, before the first release. `cli-dev ready` runs the 
 order and prints what each one proves: verified (a script passed, a test runs the category's cli-core contract, the
 live-check record is of this code), partially, not verified, or unsupported (a check that cannot apply: the live
 check in cli-template itself). A contract call counts only when vitest's report shows its test file ran with no test
-skipped, and every contract of the category must run. A CLI whose records are of more than one kind names them
+skipped, and every contract of the category must run. `contractCases` may skip a case for an optional method the
+adapter lacks. A CLI whose records are of more than one kind names them
 all on a `- **Kinds:** tracker, documents` line in `docs/dev/DESIGN.md` (cli-core's kind words, or `code`); every
 contract of each kind must run too, and `code`'s only once the installed cli-core exports it. A CLI that cannot
 run a contract lists it in `lint/contract-exceptions.json` as `[{ "contract": "crmSyncContract", "reason": "…" }]`;

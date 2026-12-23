@@ -290,6 +290,22 @@ merged report when the tests run in shards, and never fails the job.
   `--testTimeout=20000` because those runners are slower for every test, not for one.
 - **Applies to:** all CLIs and the shared packages. **Since:** cli-base 0.107.0. **Rulings:** owner, 2026-11-16.
 
+### WC-TEST-21 · Run every cli-core contract of the CLI's category
+
+`docs/dev/DESIGN.md` names the category, `- **Category:** messenger`, and any further `- **Kinds:**`. A messenger runs
+`contractCases`; with a `messages sync` or `sync` command also `syncAfterInstallCases`; with a `serve` command also
+`serveEventCases`, once its installed cli-core exports it. The other categories' contracts are in
+[`ready.ts`](https://github.com/WireCatLabs/cli-base/blob/main/src/dev/ready.ts).
+
+- **Why:** max-cli shipped a `serve` that acknowledged messages and saved none. Its adapter's tests passed, and nothing
+  asked for a test of `serve`.
+- **Enforced by:** `<app>: pnpm lint:commands`, which looks for a call in a test file · `src/dev/ready.ts`, which also
+  reads that the cases ran.
+- **Example:** `for (const one of serveEventCases({ start })) it(one.name, () => one.run())`.
+- **Exceptions:** `lint/contract-exceptions.json`, `[{ "contract": "crmWriteContract", "reason": "…" }]`: a contract that
+  does not fit, or does not run yet, with the reason. An entry for a contract that a test calls fails.
+- **Applies to:** all CLIs. **Since:** cli-base 3.9.0. **Rulings:** none.
+
 ## Sources
 
 These documents explain the rules on this page in more detail. Where one of them disagrees with this page, this page

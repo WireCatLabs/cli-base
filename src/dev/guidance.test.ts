@@ -102,6 +102,8 @@ else process.exitCode = 2\n`,
     const root = mkdtempSync(join(tmpdir(), "cli-dev-guidance-"))
     mkdirSync(join(root, "contracts"))
     writeFileSync(join(root, "contracts/wirecat.json"), JSON.stringify({ network: { hosts: [] } }))
+    mkdirSync(join(root, "docs/dev"), { recursive: true })
+    writeFileSync(join(root, "docs/dev/DESIGN.md"), "- **Category:** notes\n")
     skill(root, "tool-cli", "x".repeat(7_000), "ч".repeat(401))
     writeFileSync(join(root, "skills/tool-cli/references/chats.md"), "a line\n".repeat(2_000))
     skill(root, "wcat", "wcat's own skill needs no wcat line")

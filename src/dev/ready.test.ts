@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { liveTree } from "./conformance.js"
 import type { Shell } from "./land.js"
-import { designCategory, designKinds, READY_TESTS, ready, readyReport } from "./ready.js"
+import { contractProblems, designCategory, designKinds, READY_TESTS, ready, readyReport } from "./ready.js"
 
 const SCRIPTS = [
   "typecheck",
@@ -42,7 +42,7 @@ const cli = (files: Record<string, string>, scripts: readonly string[] = SCRIPTS
   return cwd
 }
 
-/** The CLI's tests as vitest reports them: each file's test statuses. */
+/** The CLI's tests as vitest reports them: each file's test statuses, `skipped itself` for a `context.skip()`. */
 type Ran = Record<string, string[]>
 
 const shell = (cwd: string, ran: Ran = { "src/crm.test.ts": ["passed"] }, failing: Record<string, string> = {}) => {
@@ -55,7 +55,9 @@ const shell = (cwd: string, ran: Ran = { "src/crm.test.ts": ["passed"] }, failin
       if (report) {
         const testResults = Object.entries(ran).map(([file, statuses]) => ({
           name: join(cwd, file),
-          assertionResults: statuses.map((status) => ({ title: "t", status })),
+          assertionResults: statuses.map((status) =>
+            status === "skipped itself" ? { title: "t", status: "skipped", duration: 1 } : { title: "t", status },
+          ),
         }))
         mkdirSync(join(report, ".."), { recursive: true })
         writeFileSync(report, JSON.stringify({ testResults }))
@@ -222,14 +224,10 @@ describe("cli-dev ready", () => {
       const cwd = cli({ "docs/dev/DESIGN.md": design })
       expect(row(cwd, shell(cwd).run, "contracts")?.status).toBe("not verified")
     }
-    const messenger = cli({ "docs/dev/DESIGN.md": "- **Category:** messenger\n" })
-    expect(row(messenger, shell(messenger).run, "contracts")).toMatchObject({
+    const notes = cli({ "docs/dev/DESIGN.md": "- **Category:** notes\n" })
+    expect(row(notes, shell(notes).run, "contracts")).toMatchObject({
       status: "verified",
-      evidence: [
-        "pnpm test: passed",
-        "pnpm contracts:check: passed",
-        'cli-core has no category contract for "messenger"',
-      ],
+      evidence: ["pnpm test: passed", "pnpm contracts:check: passed", 'cli-core has no category contract for "notes"'],
     })
   })
 
@@ -270,7 +268,7 @@ describe("cli-dev ready", () => {
 
   it("asks a tracker that also holds documents, as linear's sign-in does, for the contracts of each kind", () => {
     const design = "- **Category:** issue tracker (issues, projects, teams)\n- **Kinds:** tracker, documents\n"
-    const tracker = "trackerSourceContract(make)\n"
+    const tracker = "trackerSourceContract(make)\ntrackerManifestWriteContract(make)\n"
     const documents = "documentCommandsContract(make)\ndocumentSourceContract(make)\n"
     const ran = { "src/tracker.test.ts": ["passed"], "src/documents.test.ts": ["passed"] }
     const linear = cli({
@@ -285,6 +283,7 @@ describe("cli-dev ready", () => {
       status: "verified",
       evidence: expect.arrayContaining([
         "src/tracker.test.ts:1 calls trackerSourceContract",
+        "src/tracker.test.ts:2 calls trackerWriteContract",
         "src/documents.test.ts:2 calls documentSourceContract",
       ]),
     })
@@ -295,12 +294,24 @@ describe("cli-dev ready", () => {
     })
   })
 
-  it("asks a messenger's kind for no contract, and does not verify a kind it does not know", () => {
-    const messenger = cli({ "docs/dev/DESIGN.md": "- **Category:** messenger\n- **Kinds:** messages\n" })
-    expect(row(messenger, shell(messenger).run, "contracts")).toMatchObject({
-      status: "verified",
-      evidence: expect.arrayContaining(['cli-core has no category contract for "messenger", "messages"']),
-    })
+  it("counts contractCases that skip a case for a method the adapter lacks, and no other skipped test", () => {
+    const ranOf = (contract: string, category: string, statuses: string[]) => {
+      const cwd = cli({ "docs/dev/DESIGN.md": `- **Category:** ${category}\n`, "src/a.test.ts": `${contract}(make)\n` })
+      return row(cwd, shell(cwd, { "src/a.test.ts": statuses }).run, "contracts")?.evidence
+    }
+    expect(ranOf("contractCases", "messenger", ["passed", "skipped itself"])).toContain(
+      "src/a.test.ts:1 calls contractCases",
+    )
+    const notCounted = " — not counted: 1 of its tests skipped"
+    expect(ranOf("contractCases", "messenger", ["passed", "skipped"])).toContain(
+      `src/a.test.ts:1 calls contractCases${notCounted}`,
+    )
+    expect(ranOf("mailSyncContract", "mail", ["passed", "skipped itself"])).toContain(
+      `src/a.test.ts:1 calls mailSyncContract${notCounted}`,
+    )
+  })
+
+  it("does not verify a kind it does not know", () => {
     const unknown = cli({ "docs/dev/DESIGN.md": "- **Category:** tracker\n- **Kinds:** tracker, wiki\n" })
     expect(row(unknown, shell(unknown).run, "contracts")).toMatchObject({
       status: "not verified",
@@ -319,7 +330,7 @@ describe("cli-dev ready", () => {
       "node_modules/@wirecat/cli-core/testing.js": `const a = 1\nexport { ${names} };\n`,
     })
     const design = "- **Category:** tracker\n- **Kinds:** tracker, code\n"
-    const tracker = { "src/tracker.test.ts": "trackerSourceContract(make)\n" }
+    const tracker = { "src/tracker.test.ts": "trackerSourceContract(make)\ntrackerWriteContract(make)\n" }
     const ran = { "src/tracker.test.ts": ["passed"] }
     const before = cli({ "docs/dev/DESIGN.md": design, ...tracker, ...core("a as trackerSourceContract", "./testing") })
     expect(row(before, shell(before, ran).run, "contracts")).toMatchObject({
@@ -419,5 +430,55 @@ describe("cli-dev ready", () => {
       "documents",
     ])
     expect(designKinds("- **Category:** tracker\n")).toEqual([])
+  })
+})
+
+describe("contractProblems, what cli-dev lint fails on", () => {
+  const messenger = (commands: string[], files: Record<string, string> = {}) =>
+    cli({
+      "docs/dev/DESIGN.md": "- **Category:** messenger\n",
+      "contracts/wirecat.json": JSON.stringify({ commands: commands.map((path) => ({ path: path.split(" ") })) }),
+      ...files,
+    })
+  const missing = (cwd: string) =>
+    contractProblems(cwd).map((problem) => problem.match(/no test calls cli-core's (\w+)/)?.[1] ?? problem)
+
+  it("asks a messenger for the suites of the commands it has", () => {
+    expect(missing(messenger(["messages sync", "serve"]))).toEqual([
+      "contractCases",
+      "syncAfterInstallCases",
+      "serveEventCases",
+    ])
+    expect(missing(messenger(["messages sync", "mcp serve"]))).toEqual(["contractCases", "syncAfterInstallCases"])
+    expect(missing(messenger(["messages send"]))).toEqual(["contractCases"])
+  })
+
+  it("asks for serveEventCases only once the installed cli-core exports them", () => {
+    const core = (names: string) => ({
+      "node_modules/@wirecat/cli-core/package.json": JSON.stringify({ exports: { "./testing": "./testing.js" } }),
+      "node_modules/@wirecat/cli-core/testing.js": `export { ${names} };\n`,
+    })
+    expect(missing(messenger(["serve"], core("a as contractCases")))).toEqual(["contractCases"])
+    expect(missing(messenger(["serve"], core("a as contractCases, b as serveEventCases")))).toEqual([
+      "contractCases",
+      "serveEventCases",
+    ])
+  })
+
+  it("passes a suite that is called or excepted with a reason, and names a stale exception", () => {
+    const called = { "src/a.test.ts": "contractCases({ connect })\n" }
+    const except = (...contracts: string[]) => ({
+      "lint/contract-exceptions.json": JSON.stringify(contracts.map((contract) => ({ contract, reason: "why" }))),
+    })
+    expect(contractProblems(messenger(["serve"], { ...called, ...except("serveEventCases") }))).toEqual([])
+    expect(contractProblems(messenger([], { ...called, ...except("contractCases") }))).toEqual([
+      "contracts: lint/contract-exceptions.json: contractCases runs now",
+    ])
+  })
+
+  it("fails a CLI that names no category, so none is left out unseen", () => {
+    expect(contractProblems(messenger([], { "docs/dev/DESIGN.md": "# Design\n" }))).toEqual([
+      expect.stringMatching(/^contracts: no "- \*\*Category:\*\*" line in docs\/dev\/DESIGN\.md; name the category/),
+    ])
   })
 })

@@ -1107,6 +1107,11 @@ describe("cli-dev lint", () => {
     )
   }
   const lint = async (...args: string[]) => main(["lint", "--commands", "commands.json", ...args], io)
+  const manifest = (text: string, category: string) => {
+    for (const folder of ["contracts", "docs/dev"]) mkdirSync(join(root, folder), { recursive: true })
+    writeFileSync(join(root, "contracts/wirecat.json"), text)
+    writeFileSync(join(root, "docs/dev/DESIGN.md"), `- **Category:** ${category}\n`)
+  }
   const broken = () => {
     const tree = clean()
     // Its fixture marks `session start` as cli-core's, which turns on the baseline's ownership check these tests leave off.
@@ -1125,6 +1130,21 @@ describe("cli-dev lint", () => {
     document(broken())
     expect(await lint()).toBe(1)
     expect(err).toContain('high  unknown-verb  chats grab: "grab" is not a verb or view noun in the vocabulary')
+  })
+
+  it("fails a contract of the CLI's category that no test calls; --allow-stale only warns", async () => {
+    document(clean())
+    expect(await lint("--write-baseline")).toBe(0)
+    manifest("{}", "messenger")
+    err.length = 0
+    expect(await lint()).toBe(1)
+    const problem = expect.stringContaining("no test calls cli-core's contractCases")
+    expect(err).toContainEqual(problem)
+    err.length = 0
+    expect(await lint("--allow-stale")).toBe(0)
+    expect(err).toContainEqual(expect.stringMatching(/^warning {2}contracts: no test calls cli-core's contractCases/))
+    mkdirSync(join(root, "kit"))
+    expect(await lint()).toBe(0)
   })
 
   it("writes one baseline file per rule with violations, then passes until one is fixed", async () => {
@@ -1390,8 +1410,7 @@ describe("cli-dev lint", () => {
 else if (process.argv[2] === "--help") process.stdout.write("Usage: tool\\n")
 else process.stdout.write(${JSON.stringify(tree)})\n`,
     )
-    mkdirSync(join(root, "contracts"))
-    writeFileSync(join(root, "contracts/wirecat.json"), JSON.stringify({ network: { hosts: [] } }))
+    manifest(JSON.stringify({ network: { hosts: [] } }), "notes")
     expect(await main(["lint", "--cli", "bin.mjs"], io)).toBe(0)
     expect(err.filter((line) => line.startsWith("warning"))).toEqual([])
   })
@@ -1401,8 +1420,7 @@ else process.stdout.write(${JSON.stringify(tree)})\n`,
     const bin = (bin: Record<string, string>) =>
       writeFileSync(join(root, "package.json"), JSON.stringify({ name: "@wirecat/tool-cli", bin }))
     bin({ tool: "bin.mjs", "wcat-tool": "other.mjs" })
-    mkdirSync(join(root, "contracts"))
-    writeFileSync(join(root, "contracts/wirecat.json"), JSON.stringify({ network: { hosts: [] } }))
+    manifest(JSON.stringify({ network: { hosts: [] } }), "notes")
     writeFileSync(
       join(root, "overrides.json"),
       JSON.stringify([
