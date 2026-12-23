@@ -44,6 +44,21 @@ describe("retrying", () => {
     expect(waits).toEqual([2_000])
   })
 
+  it.each([
+    ["502, reset far off, allowance left", 502, { "x-ratelimit-remaining": "4999" }, 2, [100]],
+    ["502, reset far off, allowance unknown", 502, {}, 2, [100]],
+    ["502, reset far off, allowance spent", 502, { "x-ratelimit-remaining": "0" }, 1, []],
+    ["429, reset far off", 429, { "x-ratelimit-remaining": "4999" }, 1, []],
+    ["503, Retry-After beside the reset", 503, { "retry-after": "2" }, 2, [2_000]],
+    ["503, Retry-After: 0", 503, { "retry-after": "0" }, 2, [100]],
+  ])("reads the reset header only once the allowance is spent: %s", async (_, code, headers, attempts, expected) => {
+    const reset = String(now().getTime() / 1000 + 2_400)
+    const { fetch, sent, waits } = harness([status(code, { "x-ratelimit-reset": reset, ...headers }), status(200)])
+    await fetch(URL_)
+    expect(sent).toHaveLength(attempts)
+    expect(waits).toEqual(expected)
+  })
+
   it("hands back the last answer once the retries are spent", async () => {
     const { fetch, sent } = harness([status(503), status(503), status(503)])
     expect((await fetch(URL_)).status).toBe(503)

@@ -1,3 +1,4 @@
+import { getEventListeners } from "node:events"
 import { describe, expect, it } from "vitest"
 import { monotonic, realSleep, wallClock } from "./time.js"
 
@@ -13,6 +14,12 @@ describe("realSleep", () => {
     const sleeping = realSleep(10_000, controller.signal)
     controller.abort()
     await expect(sleeping).rejects.toMatchObject({ name: "AbortError" })
+  })
+
+  it("leaves no listener on a signal that never fires", async () => {
+    const { signal } = new AbortController()
+    for (let i = 0; i < 20; i++) await realSleep(0, signal)
+    expect(getEventListeners(signal, "abort")).toHaveLength(0)
   })
 
   it("rejects immediately when the signal has already fired", async () => {
