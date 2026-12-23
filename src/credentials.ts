@@ -1,9 +1,9 @@
-import { readFileSync, rmSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
-import { writeSecurely } from "./config.js"
 import { CliError } from "./errors.js"
 import { type KeyringStore, systemKeyring } from "./keyring.js"
 import { homeIsMoved } from "./paths.js"
+import { updateFile } from "./update-file.js"
 
 export const CREDENTIAL_STORAGE = ["auto", "keyring", "file"] as const
 export type CredentialStorage = (typeof CREDENTIAL_STORAGE)[number]
@@ -180,16 +180,9 @@ export class Credentials {
       }
     }
 
-    const store = this.#readFile()
-    if (!store) {
-      throw new CliError(
-        "configuration_error",
-        `${this.#path()} cannot be read as a credentials file; storing now would replace every secret in it. ` +
-          "Fix the file or move it aside, then try again.",
-      )
-    }
-    store[account] = { secret }
-    this.#writeFile(store)
+    this.#updateFile((store) => {
+      store[account] = { secret }
+    })
     return "file"
   }
 
@@ -217,12 +210,11 @@ export class Credentials {
   }
 
   #removeFromFile(account: string): boolean {
-    const store = this.#readFile()
-    if (store?.[account] === undefined) return false
-    delete store[account]
-    // A file left as `{}` is still a credentials file: a test session in a moved run must leave nothing behind.
-    if (Object.keys(store).length === 0) rmSync(this.#path(), { force: true })
-    else this.#writeFile(store)
+    // Looked at first: a removal with nothing to remove must not create the folder.
+    if (this.#readFile()?.[account] === undefined) return false
+    this.#updateFile((store) => {
+      delete store[account]
+    })
     return true
   }
 
@@ -248,6 +240,10 @@ export class Credentials {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return {}
       return undefined
     }
+    return this.#parse(text)
+  }
+
+  #parse(text: string): FileStore | undefined {
     try {
       const parsed: unknown = JSON.parse(text)
       return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as FileStore) : undefined
@@ -257,8 +253,23 @@ export class Credentials {
     }
   }
 
-  #writeFile(store: FileStore): void {
-    writeSecurely(this.#path(), `${JSON.stringify(store, null, 2)}\n`, 0o600)
+  #updateFile(change: (store: FileStore) => void): void {
+    if (this.#readFile() === undefined) throw this.#unreadable()
+    updateFile(this.#path(), (text) => {
+      const store = text === undefined ? {} : this.#parse(text)
+      if (!store) throw this.#unreadable()
+      change(store)
+      // A file left as `{}` is still a credentials file: a test session in a moved run must leave nothing behind.
+      return Object.keys(store).length === 0 ? null : `${JSON.stringify(store, null, 2)}\n`
+    })
+  }
+
+  #unreadable(): CliError {
+    return new CliError(
+      "configuration_error",
+      `${this.#path()} cannot be read as a credentials file; storing now would replace every secret in it. ` +
+        "Fix the file or move it aside, then try again.",
+    )
   }
 
   #unreachable(account: string, error: unknown): CliError {
