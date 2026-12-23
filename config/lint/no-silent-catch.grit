@@ -1,9 +1,7 @@
 language js
 
 or {
-  JsCatchClause() as $silent where {
-    $silent <: r"catch\s*(?:\([^)]*\)\s*)?\{\s*\}"
-  },
+  JsCatchClause() as $silent where { $silent <: r"catch\s*(?:\([^)]*\)\s*)?\{\s*\}" },
   `$failing.catch($handler)` as $silent where {
     $handler <: r"(?:async\s*)?\(?[\w\s:]*\)?\s*=>\s*(?:\{\s*\}|undefined)",
     $failing <: not r"(?s).*\.cancel\([^()]*\)"

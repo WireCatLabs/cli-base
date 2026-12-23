@@ -10,7 +10,10 @@ or {
     $chunk <: r"^chunk$",
     and {
       $chunk <: r"^(?:data|buffer|buf|piece)$",
-      $call <: within or { JsAssignmentExpression(), `$text + $added` }
+      $call <: within or {
+        JsAssignmentExpression(),
+        `$text + $added`
+      }
     },
     $call <: within `$_.on("data", $handler)` where {
       $handler <: or {
