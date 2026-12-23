@@ -8,6 +8,7 @@ import { createRequire } from "node:module"
 import { join, relative } from "node:path"
 import { parseArgs } from "node:util"
 import { packageVersion } from "../release/index.js"
+import { MANIFEST_FILE } from "../wcat/manifest.js"
 import { LIVE_FILE, liveCheckProblems, parseLiveRecords, renumberedRecord } from "./conformance.js"
 import type { Shell } from "./land.js"
 import type { VitestReport } from "./slow-tests.js"
@@ -66,13 +67,26 @@ const CATEGORY_CONTRACTS: { names: string[]; contracts: string[] }[] = [
       "meetingTranscriptStoreContract",
     ],
   },
-  { names: ["tracker", "issue tracker (issues, projects, teams)"], contracts: ["trackerSourceContract"] },
+  {
+    names: ["tracker", "issue tracker (issues, projects, teams)"],
+    contracts: ["trackerSourceContract", "trackerWriteContract"],
+  },
   {
     names: ["content", "blog or site content (posts, pages, tags)"],
     contracts: ["contentSourceContract", "contentSyncContract", "contentWriteContract"],
   },
-  { names: ["messenger", "notes"], contracts: [] },
+  { names: ["messenger"], contracts: ["contractCases", "syncAfterInstallCases", "serveEventCases"] },
+  { names: ["notes"], contracts: [] },
 ]
+
+/** Contracts only a CLI with one of these commands runs: slack-cli has no `serve`. */
+const COMMAND_CONTRACTS: Record<string, string[]> = {
+  syncAfterInstallCases: ["messages sync", "sync"],
+  serveEventCases: ["serve"],
+}
+
+/** The form for an adapter described by a manifest runs the same cases. */
+const MANIFEST_FORMS: Record<string, string> = { trackerWriteContract: "trackerManifestWriteContract" }
 
 /** cli-core's kinds, by the category cli-template's `new` gives each; `code` has its own contracts below. */
 const KIND_CATEGORIES: Record<string, string> = {
@@ -91,7 +105,8 @@ const KIND_CATEGORIES: Record<string, string> = {
  * held back. The code-domain design puts them in their own `/code/testing` entry; the shared `/testing` is read too.
  */
 const CODE_CONTRACTS = ["codeSourceContract", "codeSyncContract"]
-const CODE_ENTRIES = ["@wirecat/cli-core/code/testing", "@wirecat/cli-core/testing"]
+const TESTING_ENTRY = "@wirecat/cli-core/testing"
+const CODE_ENTRIES = ["@wirecat/cli-core/code/testing", TESTING_ENTRY]
 
 const DESIGN = "docs/dev/DESIGN.md"
 
@@ -162,7 +177,9 @@ const contractCalls = (cwd: string, contracts: readonly string[]): ContractCall[
         .split("\n")
         .flatMap((text, index) => {
           if (/^\s*(\/\/|\*|\/\*)/.test(text)) return []
-          const contract = contracts.find((name) => new RegExp(`\\b${name}\\s*[(<]`).test(text))
+          const contract = contracts.find((name) =>
+            new RegExp(`\\b(${[name, MANIFEST_FORMS[name]].filter(Boolean).join("|")})\\s*[(<]`).test(text),
+          )
           return contract ? [{ file, line: index + 1, contract }] : []
         }),
     ),
@@ -170,15 +187,22 @@ const contractCalls = (cwd: string, contracts: readonly string[]): ContractCall[
 
 /**
  * A call in the source proves nothing until the test run shows it ran: the file's tests in vitest's report, at least
- * one passed and none skipped, so a call under `describe.skip` or outside the vitest config does not count.
+ * one passed and none skipped, so a call under `describe.skip` or outside the vitest config does not count. Only
+ * `contractCases` may skip, for an optional method the adapter lacks, and from inside the test: vitest gives such a
+ * test a duration, and `it.skip` none.
  */
-const ranInReport = (report: VitestReport | undefined, file: string): string | undefined => {
+const ranInReport = (report: VitestReport | undefined, { file, contract }: ContractCall): string | undefined => {
   const result = report?.testResults.find((entry) => entry.name === file)
   if (!result) return "not in the test run's report"
-  const statuses = result.assertionResults.map((test) => test.status)
-  const skipped = statuses.filter((status) => status === "skipped" || status === "pending" || status === "todo")
+  const tests = result.assertionResults
+  const skipped = tests.filter(
+    ({ status, duration }) =>
+      (status === "skipped" && !(contract === "contractCases" && duration !== undefined)) ||
+      status === "pending" ||
+      status === "todo",
+  )
   if (skipped.length > 0) return `${skipped.length} of its tests skipped`
-  return statuses.includes("passed") ? undefined : "no test of it passed"
+  return tests.some(({ status }) => status === "passed") ? undefined : "no test of it passed"
 }
 
 const lastLines = (out: string, count = 3) =>
@@ -280,88 +304,155 @@ const kindContracts = (cwd: string, kinds: readonly string[]): { contracts: stri
   }
 }
 
+/** The first words of each command in the committed manifest, which `contracts:check` or `generate:check` keeps current. */
+const manifestCommands = (cwd: string): string[] => {
+  const path = join(cwd, MANIFEST_FILE)
+  if (!existsSync(path)) return []
+  const { commands } = JSON.parse(readFileSync(path, "utf8")) as { commands?: { path: string[] }[] }
+  return (commands ?? []).map((command) => command.path.join(" "))
+}
+
+/** Whether this CLI has the command a contract is about, and its installed cli-core has the contract. */
+const fitting = (cwd: string, contracts: readonly string[]): { contracts: string[]; notes: string[] } => {
+  if (!contracts.some((contract) => COMMAND_CONTRACTS[contract])) return { contracts: [...contracts], notes: [] }
+  const commands = manifestCommands(cwd)
+  const exported = coreExports(cwd, [TESTING_ENTRY])
+  const wanted = contracts.filter(
+    (contract) => COMMAND_CONTRACTS[contract]?.some((path) => commands.includes(path)) ?? true,
+  )
+  const missing = wanted.filter((contract) => COMMAND_CONTRACTS[contract] && exported?.has(contract) === false)
+  return {
+    contracts: wanted.filter((contract) => !missing.includes(contract)),
+    notes: missing.length > 0 ? [`the installed cli-core exports no ${missing.join(", ")} yet`] : [],
+  }
+}
+
+interface ContractPlan {
+  /** The category and kinds, quoted, for a message. */
+  named: string
+  contracts: string[]
+  notes: string[]
+  calls: ContractCall[]
+}
+
+/** The contracts this CLI must run and where its tests call them, or why its DESIGN.md does not say. */
+const contractPlan = (cwd: string, design: string): ContractPlan | { problem: string; fix: string } => {
+  const category = designCategory(design)
+  const kinds = [...new Set(designKinds(design))]
+  const ofCategory = category ? contractsOf(category) : undefined
+  if (!category || !ofCategory)
+    return {
+      problem: category
+        ? `"${category}" in ${DESIGN} is no category new writes`
+        : `no "- **Category:**" line in ${DESIGN}`,
+      fix: `name the category in ${DESIGN} as one of ${CATEGORY_NAMES.join(", ")}`,
+    }
+  const unknown = kinds.filter((kind) => kind !== "code" && KIND_CATEGORIES[kind] === undefined)
+  if (unknown.length > 0)
+    return {
+      problem: `kinds in ${DESIGN} that cli-core has not: ${unknown.join(", ")}`,
+      fix: `name the kinds in ${DESIGN} as ones of ${[...Object.keys(KIND_CATEGORIES), "code"].join(", ")}`,
+    }
+  const ofKinds = kindContracts(cwd, kinds)
+  const { contracts, notes } = fitting(cwd, [...new Set([...ofCategory, ...ofKinds.contracts])])
+  return {
+    named: [category, ...kinds].map((name) => `"${name}"`).join(", "),
+    contracts,
+    notes: [...ofKinds.notes, ...notes],
+    calls: contractCalls(cwd, contracts),
+  }
+}
+
+/** The plan's contracts that are not in `done`, by whether an exception with a reason covers each, and bad exceptions. */
+const contractGaps = (cwd: string, { named, contracts }: ContractPlan, done: ReadonlySet<string>) => {
+  const { entries, problems } = contractExceptions(cwd)
+  const reasonOf = (contract: string) => entries.find((entry) => entry.contract === contract)?.reason
+  const notDone = contracts.filter((contract) => !done.has(contract))
+  return {
+    excepted: notDone.flatMap((contract) => {
+      const reason = reasonOf(contract)
+      return reason ? [{ contract, reason }] : []
+    }),
+    missing: notDone.filter((contract) => !reasonOf(contract)),
+    wrong: [
+      ...problems,
+      ...entries.filter((entry) => !entry.reason).map((entry) => `${entry.contract} has no reason`),
+      ...entries
+        .filter((entry) => !contracts.includes(entry.contract))
+        .map((entry) => `${entry.contract} is no contract of ${named}`),
+      ...entries.filter((entry) => done.has(entry.contract)).map((entry) => `${entry.contract} runs now`),
+    ],
+  }
+}
+
+/**
+ * What `cli-dev lint` fails on in every pull request: a contract of the CLI's category that no test file calls and no
+ * exception covers. It reads files only; that the called cases ran is `ready`'s to prove.
+ */
+export const contractProblems = (cwd: string): string[] => {
+  const plan = contractPlan(cwd, readDesign(cwd))
+  if ("problem" in plan) return [`contracts: ${plan.problem}; ${plan.fix}`]
+  const { missing, wrong } = contractGaps(cwd, plan, new Set(plan.calls.map((call) => call.contract)))
+  return [
+    ...missing.map(
+      (contract) =>
+        `contracts: no test calls cli-core's ${contract}, a contract of ${plan.named} (WC-TEST-21): ` +
+        `run it in a test, or except it in ${EXCEPTIONS} with its reason`,
+    ),
+    ...wrong.map((problem) => `contracts: ${EXCEPTIONS}: ${problem}`),
+  ]
+}
+
+const readDesign = (cwd: string) => (existsSync(join(cwd, DESIGN)) ? readFileSync(join(cwd, DESIGN), "utf8") : "")
+
 const contractsRow = (
   cwd: string,
-  category: string | undefined,
-  kinds: readonly string[],
+  design: string,
   runs: readonly ScriptRun[],
   report: VitestReport | undefined,
 ): ReadyRow => {
+  const id = "contracts"
   const title = "Tests and category contracts"
-  const categoryContracts = category ? contractsOf(category) : undefined
-  if (categoryContracts === undefined)
+  const again = ", then run cli-dev ready again"
+  const plan = contractPlan(cwd, design)
+  if ("problem" in plan)
     return {
-      id: "contracts",
+      id,
       title,
       status: "not verified",
-      evidence: [
-        category ? `"${category}" in ${DESIGN} is no category new writes` : `no "- **Category:**" line in ${DESIGN}`,
-        ...runs.map((run) => run.evidence),
-      ],
-      fix: `name the category in ${DESIGN} as one of ${CATEGORY_NAMES.join(", ")}, then run cli-dev ready again`,
+      evidence: [plan.problem, ...runs.map((run) => run.evidence)],
+      fix: `${plan.fix}${again}`,
     }
-  const unknownKinds = kinds.filter((kind) => kind !== "code" && KIND_CATEGORIES[kind] === undefined)
-  if (unknownKinds.length > 0)
-    return {
-      id: "contracts",
-      title,
-      status: "not verified",
-      evidence: [
-        `kinds in ${DESIGN} that cli-core has not: ${unknownKinds.join(", ")}`,
-        ...runs.map((run) => run.evidence),
-      ],
-      fix:
-        `name the kinds in ${DESIGN} as ones of ${[...Object.keys(KIND_CATEGORIES), "code"].join(", ")}, ` +
-        "then run cli-dev ready again",
-    }
-  const named = [category, ...new Set(kinds)].map((name) => `"${name}"`).join(", ")
-  const { contracts: ofKinds, notes: codeNote } = kindContracts(cwd, [...new Set(kinds)])
-  const contracts = [...new Set([...categoryContracts, ...ofKinds])]
+  const { named, contracts, notes, calls } = plan
   if (contracts.length === 0)
-    return scriptRow("contracts", title, runs, [`cli-core has no category contract for ${named}`, ...codeNote])
-  const calls = contractCalls(cwd, contracts)
-  const evidence = calls.map(({ file, line, contract }) => {
-    const notRun = ranInReport(report, file)
-    return `${relative(cwd, file)}:${line} calls ${contract}${notRun ? ` — not counted: ${notRun}` : ""}`
+    return scriptRow(id, title, runs, [`cli-core has no category contract for ${named}`, ...notes])
+  const evidence = calls.map((call) => {
+    const notRun = ranInReport(report, call)
+    return `${relative(cwd, call.file)}:${call.line} calls ${call.contract}${notRun ? ` — not counted: ${notRun}` : ""}`
   })
-  const ran = new Set(calls.filter(({ file }) => ranInReport(report, file) === undefined).map((call) => call.contract))
-  const notRun = contracts.filter((contract) => !ran.has(contract))
-  const { entries: exceptions, problems } = contractExceptions(cwd)
-  const reasonOf = (contract: string) => exceptions.find((entry) => entry.contract === contract)?.reason
-  const wrong = [
-    ...problems,
-    ...exceptions.filter((entry) => !entry.reason).map((entry) => `${entry.contract} has no reason`),
-    ...exceptions
-      .filter((entry) => !contracts.includes(entry.contract))
-      .map((entry) => `${entry.contract} is no contract of ${named}`),
-    ...exceptions.filter((entry) => ran.has(entry.contract)).map((entry) => `${entry.contract} runs now`),
-  ]
-  const excepted = notRun.filter((contract) => reasonOf(contract))
-  const missing = notRun.filter((contract) => !reasonOf(contract))
-  const row = scriptRow("contracts", title, runs, [
+  const ran = new Set(calls.filter((call) => ranInReport(report, call) === undefined).map((call) => call.contract))
+  const { excepted, missing, wrong } = contractGaps(cwd, plan, ran)
+  const row = scriptRow(id, title, runs, [
     ...evidence,
-    ...codeNote,
-    ...excepted.map((contract) => `not run, excepted in ${EXCEPTIONS}: ${contract} — ${reasonOf(contract)}`),
+    ...notes,
+    ...excepted.map(({ contract, reason }) => `not run, excepted in ${EXCEPTIONS}: ${contract} — ${reason}`),
     ...(missing.length > 0 ? [`not run: ${missing.join(", ")}`] : []),
     ...wrong.map((problem) => `${EXCEPTIONS}: ${problem}`),
   ])
   if (row.fix) return row
-  if (wrong.length > 0)
-    return { ...row, status: "not verified", fix: `correct ${EXCEPTIONS}: ${wrong[0]}, then run cli-dev ready again` }
+  if (wrong.length > 0) return { ...row, status: "not verified", fix: `correct ${EXCEPTIONS}: ${wrong[0]}${again}` }
   if (missing.length > 0)
     return {
       ...row,
       status: ran.size > 0 ? "partially" : "not verified",
-      fix:
-        `run cli-core's ${missing[0]} in a test (testing.md), or except it in ${EXCEPTIONS} with its reason, ` +
-        "then run cli-dev ready again",
+      fix: `run cli-core's ${missing[0]} in a test (testing.md), or except it in ${EXCEPTIONS} with its reason${again}`,
     }
   // Every contract excepted leaves the row checking nothing.
   if (ran.size === 0)
     return {
       ...row,
       status: "not verified",
-      fix: `run at least one of ${contracts.join(", ")} in a test (testing.md), then run cli-dev ready again`,
+      fix: `run at least one of ${contracts.join(", ")} in a test (testing.md)${again}`,
     }
   // An exception is a known gap, not a check that passed; it needs no fix, so it does not hold back `next`.
   return excepted.length > 0 ? { ...row, status: "partially" } : row
@@ -419,7 +510,7 @@ export const readyReport = (io: DevIo, shell: Shell): ReadyReport => {
   const { cwd } = io
   const pkg = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8")) as { scripts?: Record<string, string> }
   const scripts = pkg.scripts ?? {}
-  const design = existsSync(join(cwd, DESIGN)) ? readFileSync(join(cwd, DESIGN), "utf8") : ""
+  const design = readDesign(cwd)
   const category = designCategory(design)
   const kinds = designKinds(design)
   const run = (...names: string[]) => names.map((name) => runScript(io, shell, scripts, name))
@@ -434,7 +525,7 @@ export const readyReport = (io: DevIo, shell: Shell): ReadyReport => {
 
   const rows: ReadyRow[] = [
     scriptRow("types", "Typecheck and lint", run("typecheck", "lint")),
-    contractsRow(cwd, category, kinds, [tests, ...run("contracts:check")], report),
+    contractsRow(cwd, design, [tests, ...run("contracts:check")], report),
     scriptRow("audit", "Family audit of the commands", run("audit:commands")),
     scriptRow("docs", "Documents", run("docs:check")),
     scriptRow("generated", "Generated files: commands page, manifest, API spec", run("generate:check")),

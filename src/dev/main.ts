@@ -67,7 +67,7 @@ import {
 } from "./lint.js"
 import { type NetworkContext, readSources } from "./network.js"
 import { levelCommand, nextVersion } from "./next-version.js"
-import { READY_USAGE, ready } from "./ready.js"
+import { contractProblems, READY_USAGE, ready } from "./ready.js"
 import { readDeclarations } from "./result-shape.js"
 import { inEmptyHome } from "./sandbox.js"
 import type { ContractEdit } from "./shared-contracts.js"
@@ -142,9 +142,10 @@ const USAGE = `usage: cli-dev <command> [options]
   lint (--cli <bin> | --commands <file>) [--baseline <dir>] [--overrides <file>] [--budget <n>]
        [--schemas <file>] [--write-baseline] [--allow-stale]
                                        the command tree against the standard's rules; fails on a
-                                       new violation, a stale baseline entry or override, or more
-                                       overrides than the budget (10); --allow-stale only warns on a
-                                       stale entry. --write-baseline rewrites
+                                       new violation, a stale baseline entry or override, more
+                                       overrides than the budget (10), or a cli-core contract of the
+                                       CLI's category that no test calls; --allow-stale only warns on
+                                       a stale entry and a contract. --write-baseline rewrites
                                        lint/baseline/<rule>.json to today's violations. --schemas
                                        is a JSON object of the CLI's own JSON Schemas by name
   audit (--cli <bin> | --commands <file>)... [--schemas <cli>=<file>]... [--reasons <cli>=<file>]...
@@ -608,7 +609,10 @@ const lintRun = (args: string[], io: DevIo) => {
   advised.push(...overridesDueSoon(overrides, today(io)).map((line) => `${values.overrides}: ${line}`))
   // Like a stale entry, a misfiled one is the CLI's cleanup when a shared package's CI lints it.
   for (const line of misfiled(parsed.document, baseline, ruleOverrides)) stale.push(line)
-  if (!values["allow-stale"]) problems.push(...stale)
+  // cli-template's own repository has no service; `new` never copies kit/.
+  const contracts =
+    existsSync(join(io.cwd, MANIFEST_FILE)) && !existsSync(join(io.cwd, "kit")) ? contractProblems(io.cwd) : []
+  if (!values["allow-stale"]) problems.push(...stale, ...contracts)
 
   const warnings = wcatWarnings(io.cwd, values.cli)
   const warned = new Set(warnings.map((warning) => `${warning.rule} ${warning.target}`))
@@ -628,7 +632,7 @@ const lintRun = (args: string[], io: DevIo) => {
     if (WCAT_ERRORS.has(warning.rule)) problems.push(`error  ${line}`)
     else io.err(`warning  ${line}`)
   }
-  if (values["allow-stale"]) for (const line of stale) io.err(`warning  ${line}`)
+  if (values["allow-stale"]) for (const line of [...stale, ...contracts]) io.err(`warning  ${line}`)
   for (const line of advised) io.err(`warning  ${line}`)
   if (!existsSync(join(io.cwd, MANIFEST_FILE))) io.err(`undeclared-host: skipped, no ${MANIFEST_FILE}`)
   if (declarations.files.length === 0)
