@@ -80,3 +80,4 @@ export {
   type WallClock,
   wallClock,
 } from "./time.js"
+export { updateFile } from "./update-file.js"
