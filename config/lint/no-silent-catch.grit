@@ -1,0 +1,13 @@
+language js
+
+or {
+  JsCatchClause() as $silent where {
+    $silent <: r"catch\s*(?:\([^)]*\)\s*)?\{\s*\}"
+  },
+  `$failing.catch($handler)` as $silent where {
+    $handler <: r"(?:async\s*)?\(?[\w\s:]*\)?\s*=>\s*(?:\{\s*\}|undefined)",
+    $failing <: not r"(?s).*\.cancel\([^()]*\)"
+  }
+} where {
+  register_diagnostic(span=$silent, message="This failure disappears without a trace. Handle it, or say in a comment inside the braces why nobody needs to know.", severity="error")
+}

@@ -71,6 +71,7 @@ import { contractProblems, READY_USAGE, ready } from "./ready.js"
 import { readDeclarations } from "./result-shape.js"
 import { inEmptyHome } from "./sandbox.js"
 import type { ContractEdit } from "./shared-contracts.js"
+import { sharedRuleWarnings } from "./shared-rules.js"
 import { slowTests, type VitestReport } from "./slow-tests.js"
 import { matrixPage, matrixRows, type ProgramNode, parseArgvLog, type Untested } from "./test-matrix.js"
 import { versionCommand } from "./version-command.js"
@@ -609,9 +610,7 @@ const lintRun = (args: string[], io: DevIo) => {
   advised.push(...overridesDueSoon(overrides, today(io)).map((line) => `${values.overrides}: ${line}`))
   // Like a stale entry, a misfiled one is the CLI's cleanup when a shared package's CI lints it.
   for (const line of misfiled(parsed.document, baseline, ruleOverrides)) stale.push(line)
-  // cli-template's own repository has no service; `new` never copies kit/.
-  const contracts =
-    existsSync(join(io.cwd, MANIFEST_FILE)) && !existsSync(join(io.cwd, "kit")) ? contractProblems(io.cwd) : []
+  const contracts = isCli(io.cwd) ? contractProblems(io.cwd) : []
   if (!values["allow-stale"]) problems.push(...stale, ...contracts)
 
   const warnings = wcatWarnings(io.cwd, values.cli)
@@ -670,6 +669,9 @@ const networkContext = (cwd: string): NetworkContext => {
   }
 }
 
+// cli-template's own repository has no service; `new` never copies kit/.
+const isCli = (cwd: string) => existsSync(join(cwd, MANIFEST_FILE)) && !existsSync(join(cwd, "kit"))
+
 const wcatWarnings = (cwd: string, cli: string | undefined): WcatWarning[] => {
   const pkgPath = join(cwd, "package.json")
   const pkg = existsSync(pkgPath) ? (readJson(pkgPath) as { name?: unknown; bin?: unknown }) : {}
@@ -678,6 +680,7 @@ const wcatWarnings = (cwd: string, cli: string | undefined): WcatWarning[] => {
     ...binNameWarnings(pkg),
     ...hostsWarnings(manifest),
     ...envPrefixWarnings(manifest),
+    ...(isCli(cwd) ? sharedRuleWarnings(cwd) : []),
     ...(cli ? describeWarnings(inEmptyHome(cwd, cli, process.env, (call) => call(["--wcat-describe"]))) : []),
   ]
 }

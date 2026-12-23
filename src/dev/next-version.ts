@@ -26,7 +26,9 @@ export const nextVersion = (
   let published: unknown[] = []
   try {
     published = [JSON.parse(versionsJson || "[]")].flat()
-  } catch {}
+  } catch {
+    // npm did not answer; bin/release checks the version again before it publishes.
+  }
   const taken = new Set(published)
 
   const top = parse(latest)

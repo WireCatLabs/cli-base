@@ -9,7 +9,7 @@ import { MANIFEST_FILE } from "../wcat/manifest.js"
 import { DESCRIBE_FLAG, PROGRAM_PREFIX, RESERVED_NAMES, TOOL_NAME } from "../wcat/names.js"
 
 /** Warnings, not lint rules: an entry in `lint/overrides.json` silences one, with its reason, like any override. */
-export const WCAT_RULES = ["wcat-bin-name", "wcat-describe", "wcat-hosts", "wcat-env-prefix"] as const
+export const WCAT_RULES = ["wcat-bin-name", "wcat-describe", "wcat-hosts", "wcat-env-prefix", "shared-rule"] as const
 
 /** The ones that fail the run like a lint rule. */
 export const WCAT_ERRORS: ReadonlySet<(typeof WCAT_RULES)[number]> = new Set(["wcat-env-prefix"])

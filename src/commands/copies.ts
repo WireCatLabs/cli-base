@@ -60,6 +60,8 @@ export const cliBaseCopies = (main = process.argv[1]): Copy[] => {
     const core = packageFrom(start, "@wirecat/cli-core")
     const viaCore = core && packageFrom(core, "@wirecat/cli-base")
     if (viaCore) folders.add(viaCore)
-  } catch {}
+  } catch {
+    // No copy to compare: the caller lists what was found.
+  }
   return [...folders].map((path) => ({ version: versionAt(path), path }))
 }
