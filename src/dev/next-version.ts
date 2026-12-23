@@ -27,7 +27,7 @@ export const nextVersion = (
   try {
     published = [JSON.parse(versionsJson || "[]")].flat()
   } catch {
-    // npm did not answer; bin/release checks the version again before it publishes.
+    // Not JSON, so nothing is known to be taken; bin/release asks npm for the chosen version before it publishes.
   }
   const taken = new Set(published)
 
