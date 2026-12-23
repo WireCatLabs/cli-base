@@ -1,0 +1,13 @@
+language js
+
+or {
+  `writeFileSync($path, $data)`,
+  `writeFileSync($path, $data, $options)`,
+  `$_.writeFileSync($path, $data)`,
+  `$_.writeFileSync($path, $data, $options)`,
+  `writeFile($path, $data)`,
+  `writeFile($path, $data, $options)`
+} as $call where {
+  $call <: not contains `flag: "wx"`,
+  register_diagnostic(span=$call, message="A plain write replaces the owner's file without asking, and a crash leaves half of it. Write with flag \"wx\" to refuse an existing file, or with cli-base's writeSecurely to replace it in one step.", severity="error")
+}

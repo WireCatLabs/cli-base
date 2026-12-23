@@ -28,11 +28,19 @@ Write the specifier without `.json`: Biome reads anything ending in `.json` as a
 { "extends": ["@wirecat/cli-base/biome"], "files": { "includes": ["**", "!**/dist", "!**/node_modules", "!pnpm-lock.yaml"] } }
 ```
 
-**Biome plugin for a CLI on cli-core.** `config/lint/no-own-settings.grit` refuses a call to `resolveSettings` outside
-`baseContext(…)`: a context built that way skips the run, `--timeout` and the profile's permissions
-([WC-LIFE-17](standards/lifecycle.md#wc-life-17--send-every-request-to-the-provider-inside-cli-cores-command-run-with-the-runs-events)).
-Add it to your own `plugins`, for `src/` without its tests; a read that has no command yet, such as the update check,
-takes `// biome-ignore lint/plugin/no-own-settings: <why>`.
+**Biome plugins for a CLI.** Biome runs only the plugins your own `biome.json` names. `cli-dev lint` warns
+(`shared-rule`) about each rule of `config/lint/` that is not in it. Fix what a rule finds, then add it; to leave one off,
+put `shared-rule` with the rule's name as `target` in `lint/overrides.json`.
+
+| Rule | Refuses | Where |
+|---|---|---|
+| `no-own-settings` | a call to `resolveSettings` outside `baseContext(…)`: a context built that way skips the run, `--timeout` and the profile's permissions ([WC-LIFE-17](standards/lifecycle.md#wc-life-17--send-every-request-to-the-provider-inside-cli-cores-command-run-with-the-runs-events)) | `src/` |
+| `no-chunk-to-string` | a piece of a stream turned into text on its own, which breaks a character cut between two pieces | `src/` |
+| `no-silent-catch` | `catch {}` and `.catch(() => {})` with no comment inside that says why; a cancelled response body is fine | `src/` |
+| `no-command-write-file` | `writeFile` and `writeFileSync` without `flag: "wx"`, which replace the owner's file without asking | `src/commands/` |
+
+An exception takes `// biome-ignore lint/plugin/<rule>: <why>`; for `no-own-settings` that is a read with no command yet,
+such as the update check.
 
 ```json
 { "plugins": [{ "path": "./node_modules/@wirecat/cli-base/config/lint/no-own-settings.grit", "includes": ["src/**", "!**/*.test.ts"] }] }

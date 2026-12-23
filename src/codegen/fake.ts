@@ -102,7 +102,9 @@ const regexOf = (pattern: string): RegExp | undefined => {
   for (const flags of ["u", ""]) {
     try {
       return new RegExp(pattern, flags)
-    } catch {}
+    } catch {
+      // Tried with the next flags.
+    }
   }
   return undefined
 }

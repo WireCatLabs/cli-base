@@ -3,5 +3,9 @@
   "extends": ["./config/wirecat/biome.base.json"],
   "files": {
     "includes": ["**", "!**/dist", "!**/node_modules", "!pnpm-lock.yaml", "!.worktrees", "!.claude", "!config/wirecat"]
-  }
+  },
+  "plugins": [
+    { "path": "./config/lint/no-chunk-to-string.grit", "includes": ["src/**", "!**/*.test.ts", "!src/testing/**"] },
+    { "path": "./config/lint/no-silent-catch.grit", "includes": ["src/**", "!**/*.test.ts", "!src/testing/**"] }
+  ]
 }

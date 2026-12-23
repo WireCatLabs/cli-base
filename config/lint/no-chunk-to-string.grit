@@ -1,0 +1,28 @@
+language js
+
+or {
+  `String($chunk)`,
+  `$chunk.toString()`,
+  `$chunk.toString("utf8")`,
+  `$chunk.toString("utf-8")`
+} as $call where {
+  or {
+    $chunk <: r"^chunk$",
+    and {
+      $chunk <: r"^(?:data|buffer|buf|piece)$",
+      $call <: within or {
+        JsAssignmentExpression(),
+        `$text + $added`
+      }
+    },
+    $call <: within `$_.on("data", $handler)` where {
+      $handler <: or {
+        `($chunk) => $_`,
+        `$chunk => $_`,
+        `function ($chunk) { $_ }`,
+        contains JsFormalParameter(binding=$chunk)
+      }
+    }
+  },
+  register_diagnostic(span=$call, message="A chunk can end in the middle of a character, and each half then decodes to a wrong one. Call setEncoding(\"utf8\") on the stream, keep a StringDecoder, or join the chunks with Buffer.concat first.", severity="error")
+}

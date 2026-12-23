@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Command } from "commander"
@@ -73,6 +73,9 @@ const messageQuery: QueryRegistry = {
   defaults: ["-kind:dialog"],
 }
 
+const SHARED_RULES = readdirSync(join(import.meta.dirname, "../../config/lint")).map((file) =>
+  file.replace(".grit", ""),
+)
 const KEPT = { owner: "@octocat", review_after: "2099-01-01" }
 
 const chatsOf = (root: Command): Command => root.commands.find((one) => one.name() === "chats") ?? root
@@ -1123,10 +1126,15 @@ describe("cli-dev lint", () => {
     )
   }
   const lint = async (...args: string[]) => main(["lint", "--commands", "commands.json", ...args], io)
+  const switchOn = (...rules: string[]) => {
+    const plugins = rules.map((rule) => ({ path: `./node_modules/@wirecat/cli-base/config/lint/${rule}.grit` }))
+    writeFileSync(join(root, "biome.json"), JSON.stringify({ plugins }))
+  }
   const manifest = (text: string, category: string) => {
     for (const folder of ["contracts", "docs/dev"]) mkdirSync(join(root, folder), { recursive: true })
     writeFileSync(join(root, "contracts/wirecat.json"), text)
     writeFileSync(join(root, "docs/dev/DESIGN.md"), `- **Category:** ${category}\n`)
+    switchOn(...SHARED_RULES)
   }
   const broken = () => {
     const tree = clean()
@@ -1161,6 +1169,32 @@ describe("cli-dev lint", () => {
     expect(err).toContainEqual(expect.stringMatching(/^warning {2}contracts: no test calls cli-core's contractCases/))
     mkdirSync(join(root, "src/sample"), { recursive: true })
     expect(await lint()).toBe(0)
+  })
+
+  it("names each shared Biome rule the CLI does not switch on, until it does or an override says why", async () => {
+    document(clean())
+    manifest(JSON.stringify({ network: { hosts: [] } }), "notes")
+    const [off, ...on] = SHARED_RULES
+    switchOn(...on)
+    await lint("--write-baseline")
+    err.length = 0
+    const warned = () => err.filter((line) => line.startsWith("warning  shared-rule"))
+    expect(await lint()).toBe(0)
+    expect(warned()).toEqual([expect.stringContaining(`shared-rule  ${off}: biome.json does not switch it on`)])
+
+    err.length = 0
+    const entry = { rule: "shared-rule", target: off, reason: "forty places to clear first", ...KEPT }
+    writeFileSync(join(root, "overrides.json"), JSON.stringify([entry]))
+    expect(await lint("--overrides", "overrides.json")).toBe(0)
+    expect(warned()).toEqual([])
+
+    rmSync(join(root, "biome.json"))
+    await lint()
+    expect(warned()).toHaveLength(SHARED_RULES.length)
+
+    switchOn(...SHARED_RULES)
+    expect(await lint("--overrides", "overrides.json")).toBe(1)
+    expect(err).toContain(`stale override, no such warning — remove it: shared-rule "${off}"`)
   })
 
   it("writes one baseline file per rule with violations, then passes until one is fixed", async () => {

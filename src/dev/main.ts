@@ -71,6 +71,7 @@ import { contractProblems, READY_USAGE, ready } from "./ready.js"
 import { readDeclarations } from "./result-shape.js"
 import { inEmptyHome } from "./sandbox.js"
 import type { ContractEdit } from "./shared-contracts.js"
+import { sharedRuleWarnings } from "./shared-rules.js"
 import { slowTests, type VitestReport } from "./slow-tests.js"
 import { matrixPage, matrixRows, type ProgramNode, parseArgvLog, type Untested } from "./test-matrix.js"
 import { versionCommand } from "./version-command.js"
@@ -689,6 +690,7 @@ const wcatWarnings = (cwd: string, cli: string | undefined): WcatWarning[] => {
     ...binNameWarnings(pkg),
     ...hostsWarnings(manifest),
     ...envPrefixWarnings(manifest),
+    ...(manifest ? sharedRuleWarnings(cwd) : []),
     ...(cli ? describeWarnings(inEmptyHome(cwd, cli, process.env, (call) => call(["--wcat-describe"]))) : []),
   ]
 }
