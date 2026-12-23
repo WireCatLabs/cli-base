@@ -476,6 +476,17 @@ describe("contractProblems, what cli-dev lint fails on", () => {
     ])
   })
 
+  it("knows every category cli-template's new writes", () => {
+    const of = (category: string) =>
+      missing(messenger([], { "docs/dev/DESIGN.md": `- **Category:** ${category}\n`, ...code }))
+    const code = {
+      "node_modules/@wirecat/cli-core/package.json": JSON.stringify({ exports: { "./testing": "./testing.js" } }),
+      "node_modules/@wirecat/cli-core/testing.js": "export { a as codeSourceContract };\n",
+    }
+    expect(of("other: api")).toEqual([])
+    expect(of("code host (pull requests, reviews, releases)")).toEqual(["codeSourceContract"])
+  })
+
   it("fails a CLI that names no category, so none is left out unseen", () => {
     expect(contractProblems(messenger([], { "docs/dev/DESIGN.md": "# Design\n" }))).toEqual([
       expect.stringMatching(/^contracts: no "- \*\*Category:\*\*" line in docs\/dev\/DESIGN\.md; name the category/),

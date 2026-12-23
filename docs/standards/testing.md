@@ -304,7 +304,7 @@ merged report when the tests run in shards, and never fails the job.
 - **Example:** `for (const one of serveEventCases({ start })) it(one.name, () => one.run())`.
 - **Exceptions:** `lint/contract-exceptions.json`, `[{ "contract": "crmWriteContract", "reason": "…" }]`: a contract that
   does not fit, or does not run yet, with the reason. An entry for a contract that a test calls fails.
-- **Applies to:** all CLIs. **Since:** cli-base 3.9.0. **Rulings:** none.
+- **Applies to:** all CLIs, once `src/sample` is gone and unless the category is `other: …`. **Since:** cli-base 3.9.0. **Rulings:** none.
 
 ## Sources
 

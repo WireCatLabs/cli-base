@@ -609,9 +609,9 @@ const lintRun = (args: string[], io: DevIo) => {
   advised.push(...overridesDueSoon(overrides, today(io)).map((line) => `${values.overrides}: ${line}`))
   // Like a stale entry, a misfiled one is the CLI's cleanup when a shared package's CI lints it.
   for (const line of misfiled(parsed.document, baseline, ruleOverrides)) stale.push(line)
-  // cli-template's own repository has no service; `new` never copies kit/.
+  // cli-template and a CLI fresh from its `new` have no service of their own until the sample is gone.
   const contracts =
-    existsSync(join(io.cwd, MANIFEST_FILE)) && !existsSync(join(io.cwd, "kit")) ? contractProblems(io.cwd) : []
+    existsSync(join(io.cwd, MANIFEST_FILE)) && !existsSync(join(io.cwd, "src/sample")) ? contractProblems(io.cwd) : []
   if (!values["allow-stale"]) problems.push(...stale, ...contracts)
 
   const warnings = wcatWarnings(io.cwd, values.cli)

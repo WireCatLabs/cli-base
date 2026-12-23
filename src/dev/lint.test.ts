@@ -1143,7 +1143,7 @@ describe("cli-dev lint", () => {
     err.length = 0
     expect(await lint("--allow-stale")).toBe(0)
     expect(err).toContainEqual(expect.stringMatching(/^warning {2}contracts: no test calls cli-core's contractCases/))
-    mkdirSync(join(root, "kit"))
+    mkdirSync(join(root, "src/sample"), { recursive: true })
     expect(await lint()).toBe(0)
   })
 
