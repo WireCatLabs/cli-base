@@ -20,6 +20,7 @@ export interface HostFetchOptions {
 export const HOST_FETCH_TIMEOUT_MS = 30_000
 const REDIRECTS = 5
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+const READS = new Set(["GET", "HEAD", "OPTIONS"])
 const CREDENTIAL_HEADERS = ["authorization", "cookie", "proxy-authorization"]
 
 const NO_BODY = new Set([204, 205, 304])
@@ -33,18 +34,35 @@ const deadline = (ms: number) => {
   return { signal: controller.signal, clear: () => clearTimeout(timer) }
 }
 
-/** The response with its body read through a stream that clears the timer at its end. */
-const released = (response: Response, clear: () => void): Response => {
+/** The response with its body read through a stream that clears the timer at its end and names what cut it short. */
+const released = (response: Response, clear: () => void, failure: (error: unknown) => unknown): Response => {
   if (!response.body || NO_BODY.has(response.status) || response.status < 200 || response.status > 599) {
     clear()
     return response
   }
   const { status, statusText, headers, url, redirected } = response
-  const wrapped = new Response(response.body.pipeThrough(new TransformStream({ flush: clear })), {
-    status,
-    statusText,
-    headers,
-  })
+  const reader = response.body.getReader()
+  const body = new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        try {
+          const { done, value } = await reader.read()
+          if (!done) return controller.enqueue(value)
+          clear()
+          controller.close()
+        } catch (error) {
+          clear()
+          controller.error(failure(error))
+        }
+      },
+      cancel(reason) {
+        clear()
+        return reader.cancel(reason)
+      },
+    },
+    { highWaterMark: 0 },
+  )
+  const wrapped = new Response(body, { status, statusText, headers })
   return Object.defineProperties(wrapped, { url: { value: url }, redirected: { value: redirected } })
 }
 
@@ -109,6 +127,8 @@ export const hostFetch = (options: HostFetchOptions): FetchLike => {
     const signal = caller ? AbortSignal.any([caller, timeout.signal]) : timeout.signal
     const follow = (init.redirect ?? request?.redirect ?? "follow") === "follow"
     let method = (init.method ?? request?.method ?? "GET").toUpperCase()
+    // Of the request as the caller made it: a 303 turns a write into a GET, and the write still arrived.
+    const read = READS.has(method)
     let body = init.body ?? request?.body ?? undefined
     const headers = new Headers(init.headers ?? request?.headers)
     if (inScope && signedHeaders(headers) && !inScope(url))
@@ -119,6 +139,14 @@ export const hostFetch = (options: HostFetchOptions): FetchLike => {
           sent: false,
         },
       )
+    const cutShort = (error: unknown): unknown => {
+      // The caller stopped it, and tells its own reason apart from ours.
+      if (isCliError(error) || caller?.aborted) return error
+      const details = read ? { retryable: true } : { sent: true }
+      return timeout.signal.aborted
+        ? new CliError("timeout", `${url.hostname} did not finish its answer within ${timeoutMs} ms`, details)
+        : new CliError("network_error", `the connection to ${url.hostname} broke during its answer`, details)
+    }
     // A redirect means the first request arrived: a later hop's failure no longer proves nothing was sent.
     let answered = false
 
@@ -127,7 +155,7 @@ export const hostFetch = (options: HostFetchOptions): FetchLike => {
       answered = true
       for (let hop = 0; follow && REDIRECT_STATUSES.has(response.status); hop += 1) {
         const location = response.headers.get("location")
-        if (!location) return released(response, timeout.clear)
+        if (!location) return released(response, timeout.clear, cutShort)
         if (hop >= redirects)
           throw new CliError("invalid_response", `more than ${redirects} redirects from ${url.hostname}`)
         void response.body?.cancel().catch(() => {})
@@ -147,7 +175,7 @@ export const hostFetch = (options: HostFetchOptions): FetchLike => {
         url = next
         response = await send(url, { ...init, method, headers, body, signal, redirect: "manual" })
       }
-      return released(response, timeout.clear)
+      return released(response, timeout.clear, cutShort)
     } catch (error) {
       timeout.clear()
       if (isCliError(error)) throw error

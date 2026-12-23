@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest"
+import { createServer } from "node:http"
+import type { AddressInfo } from "node:net"
+import { describe, expect, it, onTestFinished, vi } from "vitest"
+import { CliError } from "../errors.js"
 import { hostCovered, hostFetch, hostProblems } from "./index.js"
 
 interface Sent {
@@ -145,7 +148,7 @@ describe("hostFetch", () => {
     const response = await hostFetch({ hosts: ["api.acme.example"], fetch: stalls, timeoutMs: 5 })(
       "https://api.acme.example/",
     )
-    await expect(response.text()).rejects.toMatchObject({ name: "TimeoutError" })
+    await expect(response.text()).rejects.toMatchObject({ code: "timeout" })
   })
 
   it("names a timeout and a failed connection as CliErrors", async () => {
@@ -188,5 +191,54 @@ describe("hostFetch", () => {
     }).catch((error: unknown) => error)
     expect(failed).toMatchObject({ code: "network_error" })
     expect((failed as { details: Record<string, unknown> }).details.sent).toBeUndefined()
+  })
+})
+
+/** Sends its headers and half an answer, then breaks the connection or goes silent. */
+const halfAnswer = async () => {
+  const server = createServer((request, response) => {
+    if (request.url === "/moved") return void response.writeHead(303, { location: "/reset" }).end()
+    response.writeHead(200, { "content-type": "application/json" })
+    response.write('{"items":[')
+    if (request.url === "/reset") setTimeout(() => response.destroy(), 20)
+  }).listen(0, "127.0.0.1")
+  await new Promise((resolve) => server.once("listening", resolve))
+  onTestFinished(() => {
+    server.closeAllConnections()
+    server.close()
+  })
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+}
+
+describe("an answer cut short", () => {
+  const fetch = hostFetch({ hosts: ["127.0.0.1"], timeoutMs: 200 })
+
+  it.each([
+    ["GET", "/reset", "network_error", { retryable: true }],
+    ["GET", "/stall", "timeout", { retryable: true }],
+    ["POST", "/reset", "network_error", { sent: true }],
+    ["POST", "/stall", "timeout", { sent: true }],
+    ["POST", "/moved", "network_error", { sent: true }],
+  ])(
+    "is the same error as an unreachable host, and never retryable for a write: %s %s",
+    async (method, path, code, details) => {
+      const origin = await halfAnswer()
+      for (const read of ["json", "text", "arrayBuffer"] as const) {
+        const response = await fetch(`${origin}${path}`, { method })
+        const error = await response[read]().catch((caught: unknown) => caught)
+        expect(error).toBeInstanceOf(CliError)
+        expect(error).toMatchObject({ code })
+        expect((error as CliError).details).toEqual(details)
+      }
+    },
+  )
+
+  it("keeps the caller's own reason when the caller stopped it", async () => {
+    const stop = new AbortController()
+    const response = await fetch(`${await halfAnswer()}/stall`, { signal: stop.signal })
+    const read = response.json()
+    const reason = new DOMException("the run's time is up", "TimeoutError")
+    stop.abort(reason)
+    await expect(read).rejects.toBe(reason)
   })
 })

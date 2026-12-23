@@ -135,7 +135,13 @@ export const retrying = (send: FetchLike, options: RetryingOptions = {}): FetchL
       try {
         const response = await send(request && !last ? request.clone() : input, init)
         if (last || !retryableStatus(response.status) || !(read || response.status === 429)) return response
-        const wait = providerWaitMs(response.headers, now) ?? backoffMs(attempt, retry, random)
+        // The reset header tells when the allowance renews, which says nothing about a 5xx while some of it is left.
+        const spent = response.status === 429 || response.headers.get("x-ratelimit-remaining")?.trim() === "0"
+        const asked = spent
+          ? providerWaitMs(response.headers, now)
+          : parseRetryAfter(response.headers.get("retry-after"), now)
+        // `Retry-After: 0` too gets the backoff, or every retry would go out at once.
+        const wait = asked || backoffMs(attempt, retry, random)
         if (wait > retry.maxRetryAfterMs || waited + wait > budget) return response
         await response.body?.cancel().catch(() => {})
         if (response.status === 429) await pacer?.holdFor(wait)
