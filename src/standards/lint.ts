@@ -214,6 +214,12 @@ export const LINT_RULES: LintRule[] = defineLintRules([
     summary:
       "a command's `--help`, estimated from the commands document, is at most 4,096 bytes and 80 lines (WC-GUIDE-8)",
   },
+  {
+    id: "unregistered-reason",
+    severity: "medium",
+    scope: "command",
+    summary: "every reason a CliError is raised with is registered, or it is replaced by its code's own (WC-OUT-15)",
+  },
 ])
 
 /**

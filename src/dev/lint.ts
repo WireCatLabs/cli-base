@@ -22,6 +22,7 @@ import {
   skillWcatLine,
 } from "./guidance.js"
 import { type NetworkContext, rawNetwork, undeclaredHosts } from "./network.js"
+import { type RaisedReasons, unregisteredReasons } from "./raised-reasons.js"
 import { type Declarations, resultShape } from "./result-shape.js"
 
 export interface Violation {
@@ -94,6 +95,7 @@ export const WARNING_RULES: ReadonlySet<string> = new Set([
   "skill-description-wcat",
   "help-first-screen-size",
   "help-command-size",
+  "unregistered-reason",
 ])
 
 /** Rules whose exception must carry a reason and a date: a baseline entry has neither, so it is refused. */
@@ -117,6 +119,8 @@ export interface LintContext {
   skills?: Skills & { shipsManifest: boolean }
   /** What `<cli> --help` printed; absent with `--commands`, and `help-first-screen-size` finds nothing. */
   firstScreen?: string
+  /** The CLI's source and the reasons `<cli> commands info` lists; absent, `unregistered-reason` finds nothing. */
+  reasons?: RaisedReasons
 }
 
 export interface RunLogProbe {
@@ -607,6 +611,8 @@ const CHECKS: Record<string, Check> = {
     context.skills ? skillDescriptionWcat(context.skills, context.skills.shipsManifest) : [],
   "help-first-screen-size": (_document, _vocabulary, context) => firstScreenSize(context.firstScreen),
   "help-command-size": (document) => helpCommandSize(document),
+  "unregistered-reason": (_document, _vocabulary, context) =>
+    context.reasons ? unregisteredReasons(context.reasons) : [],
 }
 
 export const lintRuleIds = (): string[] => Object.keys(CHECKS)
